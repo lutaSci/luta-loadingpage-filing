@@ -2,6 +2,7 @@ import { lazy, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { useLanguage } from '../contexts/LanguageContext.jsx'
+import { explicitPageLanguage } from '../lib/pageLocale.js'
 import { resolveRootHomepage } from '../lib/rootHomepage.js'
 import MarketingLanding from './MarketingLanding.jsx'
 
@@ -12,7 +13,8 @@ export default function RootHomepage() {
     const navigate = useNavigate()
     const { currentLanguage } = useLanguage()
     const transitionLanguage = location.state?.preferredLanguage
-    const preferredLanguage = transitionLanguage || currentLanguage
+    const routeLanguage = explicitPageLanguage(location.pathname, location.search)
+    const preferredLanguage = routeLanguage || transitionLanguage || currentLanguage
     const homepage = resolveRootHomepage(preferredLanguage)
 
     useEffect(() => {

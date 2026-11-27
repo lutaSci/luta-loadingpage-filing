@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 
+import { localizedPageHref } from '../lib/pageLocale.js'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import {
     MEASUREMENT_CONSENT_VALUES,
@@ -24,9 +25,9 @@ const COPY = {
     },
     zhTW: {
         title: '廣告成效衡量',
-        body: '允許 Meta 與 Google 衡量頁面到達和下載點擊。',
+        body: '允許 Meta 與 Google 衡量頁面到達和下載點選。',
         compactTitle: '廣告衡量',
-        compactBody: 'Meta/Google：到達/下載點擊',
+        compactBody: 'Meta/Google：到達/下載點選',
         necessary: '僅必要',
         allow: '允許衡量',
         close: '關閉設定',
@@ -153,12 +154,12 @@ export default function MeasurementConsentBanner() {
                     <p className="min-w-0 text-[11px] leading-4 text-slate-600 lg:text-sm lg:leading-5">
                         <span className="lg:hidden">{copy.compactBody}</span>
                         <span className="hidden lg:inline">{copy.body}{' '}
-                            <Link className="font-semibold text-emerald-700 underline underline-offset-2" to="/privacy">
+                            <Link className="font-semibold text-emerald-700 underline underline-offset-2" to={localizedPageHref('/privacy', currentLanguage)}>
                                 {copy.privacy}
                             </Link>
                         </span>
                     </p>
-                    <Link className="shrink-0 text-[11px] font-semibold leading-4 text-emerald-700 underline underline-offset-2 lg:hidden" to="/privacy">
+                    <Link className="shrink-0 text-[11px] font-semibold leading-4 text-emerald-700 underline underline-offset-2 lg:hidden" to={localizedPageHref('/privacy', currentLanguage)}>
                         {copy.privacy}
                     </Link>
                 </div>

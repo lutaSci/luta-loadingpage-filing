@@ -34,7 +34,7 @@ test('root route uses the compatibility dispatcher and keeps explicit marketing 
     assert.match(source, /path="\/terms" element=\{<Terms \/>\}/)
     assert.match(source, /path="\/contact" element=\{<Contact \/>\}/)
     assert.match(rootHomepage, /const transitionLanguage = location\.state\?\.preferredLanguage/)
-    assert.match(rootHomepage, /const preferredLanguage = transitionLanguage \|\| currentLanguage/)
+    assert.match(rootHomepage, /const preferredLanguage = routeLanguage \|\| transitionLanguage \|\| currentLanguage/)
     assert.match(rootHomepage, /transitionLanguage !== currentLanguage/)
     assert.match(rootHomepage, /replace: true/)
     assert.match(rootHomepage, /state: null/)
@@ -138,7 +138,7 @@ test('marketing routes persist explicit locales but never persist root defaults'
     const landing = await readFile(new URL('../src/pages/MarketingLanding.jsx', import.meta.url), 'utf8')
     const provider = await readFile(new URL('../src/contexts/LanguageContext.jsx', import.meta.url), 'utf8')
 
-    assert.match(landing, /changeLanguage\(content\.languageKey, \{ persist: Boolean\(getMarketingLocaleByPath\(pathname\)\) \}\)/)
+    assert.match(landing, /changeLanguage\(content\.languageKey, \{ persist: Boolean\(explicitPageLanguage\(pathname, search\)\) \}\)/)
     assert.doesNotMatch(landing, /currentLanguage !== language/)
     assert.match(provider, /isMarketingPath\(window\.location\.pathname\)/)
     assert.match(provider, /if \(!isMarketingLanding\)/)

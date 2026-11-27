@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import { explicitPageLanguage } from '../lib/pageLocale.js';
 import { resolvePreferredLanguage } from '../lib/languagePreference.js';
 import {
-    getMarketingLocaleByPath,
     isActiveMarketingLanguage,
     isMarketingPath,
     MARKETING_LANGUAGE_KEYS,
@@ -564,7 +564,7 @@ const detectLanguage = () => {
     try { savedLanguage = localStorage.getItem('preferred-language'); } catch { /* Storage is optional. */ }
 
     return resolvePreferredLanguage({
-        explicitLanguage: getMarketingLocaleByPath(window.location.pathname)?.languageKey,
+        explicitLanguage: explicitPageLanguage(window.location.pathname, window.location.search),
         savedLanguage,
         timeZone,
     });

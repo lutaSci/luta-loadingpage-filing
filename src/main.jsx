@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
+import { PublicPageLanguage, PageLoading } from './components/PublicPageLanguage.jsx'
 import MeasurementConsentBanner from './components/MeasurementConsentBanner.jsx'
 import MobileAppHandoff from './components/MobileAppHandoff.jsx'
 
@@ -19,8 +20,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <LanguageProvider>
       <Router>
+        <PublicPageLanguage />
         <SmartLinkJourneyProvider>
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-center text-slate-700" role="status">正在准备页面…</div>}>
+          <Suspense fallback={<PageLoading />}>
             {/* Commit the destination page before starting a native handoff so
                 returning from a store does not restore an unloaded route. */}
             <MobileAppHandoff />

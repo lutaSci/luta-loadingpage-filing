@@ -28,7 +28,7 @@ import {
     resolveMarketingCtaCopyExperiment,
 } from '../lib/marketingCtaExperiment.js'
 import { applyMarketingMetadata } from '../lib/marketingSeo.js'
-import { getMarketingLocaleByPath } from '../lib/marketingLocales.js'
+import { explicitPageLanguage } from '../lib/pageLocale.js'
 import '../components/marketing/marketing.css'
 
 function LineTitle({ lines }) {
@@ -91,7 +91,7 @@ function FinalCallToAction({ content, adapter, storeActions }) {
 }
 
 export default function MarketingLanding({ locale }) {
-    const { pathname } = useLocation()
+    const { pathname, search } = useLocation()
     const content = getMarketingContent(locale)
     const { controller, entry, usesHomepageSurface } = useSmartLinkJourney()
     const trafficPurpose = usesHomepageSurface
@@ -184,8 +184,8 @@ export default function MarketingLanding({ locale }) {
     }, [testflightExpanded])
 
     useEffect(() => {
-        changeLanguage(content.languageKey, { persist: Boolean(getMarketingLocaleByPath(pathname)) })
-    }, [changeLanguage, content.languageKey, pathname])
+        changeLanguage(content.languageKey, { persist: Boolean(explicitPageLanguage(pathname, search)) })
+    }, [changeLanguage, content.languageKey, pathname, search])
 
     useEffect(() => {
         const previousScrollBehavior = document.documentElement.style.scrollBehavior

@@ -2,6 +2,7 @@ import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { localizedPageHref } from '../../lib/pageLocale.js'
 import { config } from '../../config/index.js'
 import { formatMarketingCopyright } from '../../content/marketingLanding.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../../content/footerSocialChannels.js'
@@ -98,9 +99,9 @@ export default function MarketingFooter({ content, onSupport }) {
                 </div>
                 <div className="luta-marketing-footer-legal">
                     <nav aria-label={social.legalNavigation}>
-                        <Link to={config.pages.privacy}>{content.footer.privacy}</Link>
-                        <Link to={config.pages.terms}>{content.footer.terms}</Link>
-                        <Link to={config.pages.contact}>{content.footer.contact}</Link>
+                        <Link to={localizedPageHref(config.pages.privacy, content.languageKey)}>{content.footer.privacy}</Link>
+                        <Link to={localizedPageHref(config.pages.terms, content.languageKey)}>{content.footer.terms}</Link>
+                        <Link to={localizedPageHref(config.pages.contact, content.languageKey)}>{content.footer.contact}</Link>
                         <button type="button" onClick={() => requestMeasurementConsentSettings()}>
                             {content.footer.measurementSettings}
                         </button>
