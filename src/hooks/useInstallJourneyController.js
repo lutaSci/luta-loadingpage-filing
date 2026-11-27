@@ -411,6 +411,7 @@ export function useInstallJourneyController({
             legacySlug: legacyEntry?.legacySlug,
             clickId: legacyEntry?.clickId,
             choice: selectedRegion,
+            locale,
         })
         handleRecoveryAction('copy_for_external_browser')
         if (!url) {
@@ -434,6 +435,7 @@ export function useInstallJourneyController({
     }, [
         copy.copied,
         copy.copyFailed,
+        locale,
         handleRecoveryAction,
         legacyEntry?.clickId,
         legacyEntry?.legacySlug,

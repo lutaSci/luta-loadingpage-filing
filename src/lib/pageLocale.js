@@ -14,6 +14,10 @@ export function languageFromLocale(locale) {
     return undefined
 }
 
+export function canonicalPageLocale(value) {
+    return getMarketingLocaleByLanguage(languageFromLocale(value))?.htmlLang
+}
+
 export function explicitPageLanguage(pathname, search = '') {
     const routeLanguage = getMarketingLocaleByPath(pathname)?.languageKey
     if (routeLanguage) return routeLanguage

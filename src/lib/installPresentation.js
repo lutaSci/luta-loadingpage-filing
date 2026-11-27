@@ -5,15 +5,19 @@ export function getInstallChoicePresentation(copy, choice, locale) {
         return {
             iconKey: 'apple_app_store',
             title: copy.cnEdition,
-            subtitle: copy.cnStore,
+            subtitle: choice.option.channel === 'testflight' ? (copy.testflightDescription || 'TestFlight') : copy.cnStore,
         }
     }
     if (choice.key === 'global') {
         const isWaitlist = choice.option.channel === 'waitlist'
+        const subtitle = isWaitlist ? copy.globalWaitlist
+            : choice.option.channel === 'testflight' ? (copy.testflightDescription || 'TestFlight')
+            : choice.option.channel === 'apple_app_store' ? copy.globalStore
+            : choice.option.description || choice.option.label || copy.otherChannel
         return {
-            iconKey: isWaitlist ? 'waitlist' : 'apple_app_store',
+            iconKey: choice.option.channel,
             title: copy.globalEdition,
-            subtitle: isWaitlist ? copy.globalWaitlist : copy.globalStore,
+            subtitle,
         }
     }
     if (choice.key === 'apk') {

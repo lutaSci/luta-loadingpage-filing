@@ -118,7 +118,14 @@ export function SmartLinkJourneyProvider({ children }) {
     useEffect(() => {
         if (!entryEligiblePath) return
         const nextEntry = safelyCaptureEntry(location.search, true)
-        setEntry(nextEntry)
+        setEntry(previous => (
+            previous?.mode === nextEntry?.mode
+            && previous?.stateToken === nextEntry?.stateToken
+            && previous?.legacyEntry?.legacySlug === nextEntry?.legacyEntry?.legacySlug
+            && previous?.legacyEntry?.clickId === nextEntry?.legacyEntry?.clickId
+            && previous?.choice === nextEntry?.choice
+                ? previous : nextEntry
+        ))
     }, [entryEligiblePath, location.search])
 
     const usesHomepageSurface = Boolean(

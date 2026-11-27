@@ -3,6 +3,8 @@ import {
     parseLegacyInstallEntry,
 } from './installFlow.js'
 
+import { canonicalPageLocale } from './pageLocale.js'
+
 export const SMART_LINK_ENTRY_SESSION_KEY = 'luta-smart-link-homepage-entry-v1'
 export const SMART_LINK_ENTRY_MAX_AGE_MS = 30 * 60 * 1000
 export const PLATFORM_CLICK_ID_NAMES = Object.freeze([
@@ -214,6 +216,8 @@ function safeDisplayQuery({ choice, search }) {
     if (choice === 'cn' || choice === 'global') params.set('choice', choice)
     const platformClickId = resolvePlatformClickId(search)
     if (platformClickId) params.set(platformClickId.name, platformClickId.value)
+    const locale = canonicalPageLocale(new URLSearchParams(search).get('locale'))
+    if (locale) params.set('locale', locale)
     const query = params.toString()
     return query ? `?${query}` : ''
 }
@@ -233,12 +237,13 @@ export function resolveSmartLinkCleanupLocation({
     const inbound = parseSmartLinkEntry(search)
     if (pathname === '/install') {
         const usesHomepageSurface = homepageSurfaceEnabled && Boolean(inbound)
+        const locale = canonicalPageLocale(new URLSearchParams(search).get('locale'))
         const safeQuery = inbound
             ? safeDisplayQuery({
                 choice: usesHomepageSurface ? null : inbound.choice,
                 search,
             })
-            : ''
+            : locale ? `?${new URLSearchParams({ locale })}` : ''
         return `${usesHomepageSurface ? '/' : '/install'}${safeQuery}${hash}`
     }
 

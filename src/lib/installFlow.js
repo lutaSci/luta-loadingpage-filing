@@ -1,4 +1,5 @@
 import { config } from '../config/index.js'
+import { canonicalPageLocale } from './pageLocale.js'
 
 const AVAILABLE_STATUSES = new Set(['available', 'active', 'ready', 'live'])
 const UNVERIFIED_STATUSES = new Set(['unverified', 'stale', 'pending_verification'])
@@ -488,6 +489,7 @@ export function buildInstallContinuationUrl({
     legacySlug,
     clickId,
     choice,
+    locale,
 }) {
     const normalizedChoice = normalizeMarket(choice)
     const normalizedLegacySlug = normalizeLegacySlug(legacySlug)
@@ -511,6 +513,8 @@ export function buildInstallContinuationUrl({
             url.searchParams.set('state', stateToken)
         }
         if (normalizedChoice) url.searchParams.set('choice', normalizedChoice)
+        const pageLocale = canonicalPageLocale(locale)
+        if (pageLocale) url.searchParams.set('locale', pageLocale)
         return url.toString()
     } catch {
         return null
