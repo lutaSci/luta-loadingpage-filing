@@ -6,6 +6,7 @@ import { localizedPageHref } from '../lib/pageLocale.js'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import {
     MEASUREMENT_CONSENT_VALUES,
+    isMeasurementConsentPersisted,
     readMeasurementConsent,
     subscribeMeasurementConsent,
     subscribeMeasurementConsentSettings,
@@ -22,6 +23,7 @@ const COPY = {
         allow: '允许衡量',
         close: '关闭设置',
         privacy: '隐私政策',
+        notSaved: '本页已应用选择，但浏览器未能保存。重新打开页面时，请再次确认设置。',
     },
     zhTW: {
         title: '廣告成效衡量',
@@ -32,6 +34,7 @@ const COPY = {
         allow: '允許衡量',
         close: '關閉設定',
         privacy: '隱私政策',
+        notSaved: '本頁已套用選擇，但瀏覽器未能儲存。重新開啟頁面時，請再次確認設定。',
     },
     en: {
         title: 'Advertising measurement',
@@ -42,6 +45,7 @@ const COPY = {
         allow: 'Allow measurement',
         close: 'Close settings',
         privacy: 'Privacy policy',
+        notSaved: 'Your choice applies to this page but could not be saved. Check it again when you reopen the page.',
     },
     ja: {
         title: '広告効果の測定',
@@ -52,6 +56,7 @@ const COPY = {
         allow: '測定を許可',
         close: '設定を閉じる',
         privacy: 'プライバシーポリシー',
+        notSaved: 'このページには選択を適用しましたが、保存できませんでした。ページを開き直す際に設定を再確認してください。',
     },
     ko: {
         title: '광고 성과 측정',
@@ -62,6 +67,7 @@ const COPY = {
         allow: '측정 허용',
         close: '설정 닫기',
         privacy: '개인정보처리방침',
+        notSaved: '이 페이지에는 선택이 적용되었지만 저장되지 않았습니다. 페이지를 다시 열면 설정을 확인해 주세요.',
     },
 }
 
@@ -70,6 +76,7 @@ export default function MeasurementConsentBanner() {
     const copy = useMemo(() => COPY[currentLanguage] || COPY.zh, [currentLanguage])
     const [consent, setConsent] = useState(readMeasurementConsent)
     const [expanded, setExpanded] = useState(consent === MEASUREMENT_CONSENT_VALUES.unknown)
+    const [persistenceFailed, setPersistenceFailed] = useState(false)
     const bannerRef = useRef(null)
 
     useEffect(() => subscribeMeasurementConsent(setConsent), [])
@@ -121,15 +128,18 @@ export default function MeasurementConsentBanner() {
             window.visualViewport?.removeEventListener('resize', scheduleUpdate)
             root.style.removeProperty('--ad-measurement-prompt-clearance')
         }
-    }, [copy, expanded])
+    }, [copy, expanded, persistenceFailed])
 
     const choose = nextValue => {
         const previous = consent
         setConsent(writeMeasurementConsent(nextValue))
-        setExpanded(false)
+        const persisted = isMeasurementConsentPersisted(nextValue)
+        setPersistenceFailed(!persisted)
+        setExpanded(!persisted)
         if (
             previous === MEASUREMENT_CONSENT_VALUES.granted
             && nextValue === MEASUREMENT_CONSENT_VALUES.denied
+            && persisted
         ) window.location.reload()
     }
 
@@ -190,6 +200,7 @@ export default function MeasurementConsentBanner() {
                     </button>
                 </div>
             </div>
+            {persistenceFailed && <p role="status" className="mt-2 text-xs leading-5 text-slate-700">{copy.notSaved}</p>}
         </section>
     )
 }

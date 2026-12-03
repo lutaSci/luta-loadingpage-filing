@@ -500,6 +500,7 @@ function initializeMetaPixel(properties) {
         fbq.queue = []
     }
     window.fbq('init', config.analytics.metaPixelId)
+    window.fbq('consent', 'grant')
 
     const script = document.createElement('script')
     script.async = true
@@ -531,6 +532,9 @@ function ensureMeasurementConsentListener() {
     if (measurementConsentUnsubscribe || typeof window === 'undefined') return
     measurementConsentUnsubscribe = subscribeMeasurementConsent(value => {
         updateGoogleAdvertisingConsent(value)
+        if (metaPixelInitialized && typeof window.fbq === 'function') {
+            window.fbq('consent', value === MEASUREMENT_CONSENT_VALUES.granted ? 'grant' : 'revoke')
+        }
         if (
             value === MEASUREMENT_CONSENT_VALUES.granted
             && latestAdvertisingPageProperties
