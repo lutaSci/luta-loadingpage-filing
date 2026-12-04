@@ -14,7 +14,7 @@ test('root homepage uses the shared marketing experience for active Chinese lang
     for (const [language, locale] of Object.entries(expected)) {
         assert.deepEqual(resolveRootHomepage(language), { experience: 'marketing', locale })
     }
-    assert.deepEqual(resolveRootHomepage('unknown'), { experience: 'legacy' })
+    assert.deepEqual(resolveRootHomepage('unknown'), { experience: 'marketing', locale: 'zh-cn' })
 })
 
 test('root route uses the compatibility dispatcher and keeps explicit marketing paths', async () => {
@@ -47,7 +47,7 @@ test('install compatibility route keeps the legacy page behind an opt-in homepag
         readFile(new URL('../src/config/index.js', import.meta.url), 'utf8'),
     ])
 
-    assert.match(route, /usesHomepageSurface \? <RootHomepage \/> : <Install \/>/)
+    assert.match(route, /usesHomepageSurface \? <InstallLanding locale=\{currentLanguage === 'zhTW' \? 'zh-tw' : 'zh-cn'\} \/> : <Install \/>/)
     assert.match(config, /VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true'/)
     assert.match(provider, /location\.pathname === '\/install'/)
     assert.match(provider, /resolveSmartLinkCleanupLocation/)

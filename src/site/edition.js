@@ -1,0 +1,77 @@
+import scriptureText from './heart-sutra.json' with { type: 'json' }
+
+export const libraryPath = '/global/zh-tw/sutras'
+export const tabaoEntry = 'https://link.lutaai.com/l/lnk_ea1a0923382db2d7c3f51b08'
+export const sutra = {
+  ...scriptureText,
+  path: libraryPath + '/heart-sutra',
+  alternateName: '心經',
+  translatorName: '玄奘',
+  volumeLabel: '大正藏第八冊',
+  teiId: 'T08n0251',
+  titleLine: '0848c05',
+  cover: '/site-media/turning-page.webp',
+  coverAlt: '在窗邊翻閱書本',
+  introduction: '讀全文、選句查出處，或對照兩個常見譯本。',
+  editionDetails: 'editions',
+  seo: {
+    title: '心經全文｜玄奘譯《般若波羅蜜多心經》・CBETA T0251｜汝塔',
+    description:
+      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文。逐段核對 CBETA 出處、比較兩個心經譯本，閱讀序文並保存本機進度。',
+  },
+  outline: [
+    ['text', '經文'],
+    ['verse-source', '經句與出處'],
+    ['editions', '兩種譯本'],
+    ['first-reading', '初次閱讀'],
+    ['prefaces', '兩篇序文'],
+  ],
+}
+export const editions = [sutra]
+export const bookPath = sutra.path
+export const quoteId = (paragraph, index) => paragraph.id + '-s' + (index + 1)
+export const textSource = (line, edition = sutra) =>
+  'https://cbetaonline.dila.edu.tw/zh/' + edition.teiId + '_p' + line
+export const readingPages = {
+  [libraryPath]: {
+    title: '佛經線上閱讀｜汝塔閱讀專區',
+    description: '免費線上閱讀 CBETA 佛教經典。從玄奘譯《心經》開始，在這個瀏覽器接著上次的段落讀。',
+  },
+  ...Object.fromEntries(editions.map((edition) => [edition.path, edition.seo])),
+}
+
+const sizeKey = 'luta.read.font-size'
+const progressKey = (edition) => 'luta.read.' + edition.id + '.' + edition.version
+const paragraphIds = new Map(
+  editions.map((edition) => [edition, new Set(edition.paragraphs.map((p) => p.id))])
+)
+export function readProgress(edition) {
+  try {
+    const id = localStorage.getItem(progressKey(edition))
+    return paragraphIds.get(edition)?.has(id) ? id : null
+  } catch {
+    return null
+  }
+}
+export function writeProgress(edition, id) {
+  try {
+    if (paragraphIds.get(edition)?.has(id)) localStorage.setItem(progressKey(edition), id)
+  } catch {
+    /* Readers can continue with browser storage disabled. */
+  }
+}
+export function readSize() {
+  try {
+    const saved = Number(localStorage.getItem(sizeKey) ?? 1)
+    return Number.isInteger(saved) && saved >= 0 && saved <= 4 ? saved : 1
+  } catch {
+    return 1
+  }
+}
+export function writeSize(size) {
+  try {
+    localStorage.setItem(sizeKey, String(size))
+  } catch {
+    /* Use the current page setting. */
+  }
+}

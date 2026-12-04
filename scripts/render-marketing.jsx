@@ -6,26 +6,14 @@ import Privacy from '../src/pages/Privacy.jsx'
 import Terms from '../src/pages/Terms.jsx'
 import TaiwanLegal from '../src/pages/TaiwanLegal.jsx'
 import taiwanRelease from '../src/content/taiwan/release.json'
-import { MarketingLandingView } from '../src/pages/MarketingLanding.jsx'
-import { localizedPageHref } from '../src/lib/pageLocale.js'
+import { WebsiteView } from '../src/site/Website.jsx'
+export { readingPages, libraryPath } from '../src/site/edition.js'
 
-export function renderMarketing(content, pathname) {
-    const installHref = localizedPageHref('/install', content.languageKey)
-    const installLink = (
-        <a className="luta-marketing-header-cta" href={installHref}>
-            {content.navigation.getApp}
-        </a>
-    )
+export function renderMarketing(content, pathname, page = 'home') {
     return renderToStaticMarkup(
         <StaticRouter location={pathname}>
             <LanguageProvider initialLanguage={content.languageKey}>
-                <MarketingLandingView
-                    content={content}
-                    headerInstallHref={installHref}
-                    heroSmartLinkActions={installLink}
-                    finalSmartLinkActions={installLink}
-                    showRecovery={false}
-                />
+                <WebsiteView locale={content.localeKey} page={page} />
             </LanguageProvider>
         </StaticRouter>,
     )

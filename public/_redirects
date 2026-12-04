@@ -1,1 +1,13 @@
-/*    /index.html   200 
+/global/en / 302
+/global/ja / 302
+/global/ko / 302
+/global/zh-cn /global/zh-cn.html 200
+/global/zh-tw /global/zh-tw.html 200
+/global/zh-tw/sutras /documents/global/zh-tw/sutras.html 200
+/global/zh-tw/sutras/:book /documents/global/zh-tw/sutras/:book.html 200
+/install /app-shell.html 200
+/contact /documents/contact.html 200
+/privacy /documents/privacy.html 200
+/terms /documents/terms.html 200
+/tw/privacy /documents/tw/privacy.html 200
+/tw/terms /documents/tw/terms.html 200

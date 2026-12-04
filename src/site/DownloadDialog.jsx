@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from 'react'
+import { Copy, ExternalLink, X } from 'lucide-react'
+import { getMarketingContent } from '../content/marketingLanding.js'
+import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
+import { useStoreActionAdapter } from '../components/marketing/useStoreActionAdapter.js'
+import { useSmartLinkStoreActionAdapter } from '../components/marketing/useSmartLinkStoreActionAdapter.js'
+import { buildInstallEntryUrl } from '../lib/attributionState.js'
+import { buildHandoffAppUrl } from '../lib/mobileAppHandoff.js'
+import { config } from '../config/index.js'
+import { useSite } from './SiteContext.js'
+import { trackReaderUse } from '../lib/analytics.js'
+import { tabaoEntry, sutra } from './edition.js'
+
+export default function DownloadDialog({ handoff, close }) {
+  const { locale, tx, editionId } = useSite()
+  const { usesHomepageSurface, controller } = useSmartLinkJourney()
+  const content = getMarketingContent(locale)
+  const { intent, quote } = handoff
+  const placement = 'website_' + intent
+  const direct = useStoreActionAdapter({ locale: content.locale, placement })
+  const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement })
+  const adapter = usesHomepageSurface ? smart : direct
+  const [code, setCode] = useState('')
+  const [notice, setNotice] = useState('')
+  const dialog = useRef(null)
+  const entry = buildInstallEntryUrl(placement)
+  const nativeLink =
+    config.smartLink.appLinkBase &&
+    (intent === 'ask' ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
+  const qrUrl = intent === 'ask' && nativeLink ? nativeLink : entry
+  const titles = {
+    ask: tx('在 App 問塔寶', '在 App 问塔宝'),
+    notes: tx('在 App 寫筆記', '在 App 写笔记'),
+    plan: tx('在 App 安排閱讀計畫', '在 App 安排阅读计划'),
+    sync: tx('換裝置閱讀', '换设备阅读'),
+    download: tx('下載汝塔 App', '下载汝塔 App'),
+  }
+  useEffect(() => {
+    const node = dialog.current
+    const trigger = document.activeElement
+    node.showModal()
+    return () => {
+      node.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  useEffect(() => {
+    if (!adapter.isDesktop) return
+    let live = true
+    import('qrcode')
+      .then((q) => q.default.toDataURL(qrUrl, { width: 190, margin: 2, errorCorrectionLevel: 'M' }))
+      .then((url) => {
+        if (live) setCode(url)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [adapter.isDesktop, qrUrl])
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(quote)
+      setNotice(tx('已複製，可以貼到汝塔 App。', '已复制，可以粘贴到汝塔 App。'))
+    } catch {
+      setNotice(tx('請選取上方經句，使用裝置的拷貝功能。', '请选中上方经句，使用设备的复制功能。'))
+    }
+  }
+  const storeActions = adapter.states.map((state) => {
+    const label = (state.copy || content.store.actions[state.actionKey])?.label || content.store.loading
+    return (
+      <button
+        type="button"
+        key={state.actionKey}
+        className={state === adapter.primaryAction ? 'site-action' : 'soft-action'}
+        disabled={['disabled', 'loading'].includes(state.status)}
+        onClick={() => adapter.activate(state.actionKey)}
+      >
+        {label}
+      </button>
+    )
+  })
+  return (
+    <dialog
+      ref={dialog}
+      className="site-modal"
+      aria-labelledby="handoff-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === dialog.current) {
+          const b = e.target.getBoundingClientRect()
+          if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+            close()
+        }
+      }}
+    >
+      <button className="site-close" aria-label={tx('關閉', '关闭')} onClick={close}>
+        <X size={17} />
+      </button>
+      <h2 id="handoff-title">{titles[intent]}</h2>
+      {quote && (
+        <>
+          <blockquote lang="zh-Hant">{quote}</blockquote>
+          <button className="soft-action" onClick={copy}>
+            <Copy size={15} />
+            {tx('複製經句', '复制经句')}
+          </button>
+          <p className="status" role="status">
+            {notice || tx('先複製經句，打開 App 後可直接貼上。', '先复制经句，打开 App 后可直接粘贴。')}
+          </p>
+        </>
+      )}
+      {intent === 'sync' && (
+        <p>
+          {tx(
+            '網頁進度存在這個瀏覽器。在其他裝置上使用汝塔，可登入同一個 App 帳號接續 App 內的閱讀。',
+            '网页进度存在这个浏览器。在其他设备上使用汝塔，可登录同一个 App 账号接续 App 内的阅读。'
+          )}
+        </p>
+      )}
+      {adapter.isDesktop && code && (
+        <>
+          <img className="qr" src={code} alt={tx('用手機掃描開啟汝塔', '用手机扫码打开汝塔')} />
+          <p className="qr-caption">{tx('使用手機相機掃描', '使用手机相机扫码')}</p>
+        </>
+      )}
+      {nativeLink && intent !== 'download' && (
+        <a
+          className="site-action"
+          href={nativeLink}
+          onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? sutra.id : undefined))}
+        >
+          {intent === 'ask' ? tx('前往塔寶', '前往塔宝') : tx('開啟汝塔 App', '打开汝塔 App')}
+          <ExternalLink size={15} />
+        </a>
+      )}
+      {adapter.platformSelectable && (
+        <div className="site-segments device-tabs">
+          {['ios', 'android'].map((os) => (
+            <button
+              key={os}
+              aria-pressed={adapter.selectedPlatform === os}
+              onClick={() => adapter.changeDesktopTab(os)}
+            >
+              {os === 'ios' ? 'iOS' : 'Android'}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="modal-actions">{storeActions}</div>
+      {adapter.testflightConfirmVisible && (
+        <div className="modal-actions">
+          <p>{tx('這個步驟將開啟 TestFlight 的商品頁。', '这一步将打开 TestFlight 的商店页面。')}</p>
+          <button className="soft-action" onClick={adapter.confirmTestflightApp}>
+            TestFlight <ExternalLink size={14} />
+          </button>
+        </div>
+      )}
+      {(adapter.wechatGuideVisible || controller.wechatEmphasis) && (
+        <p role="status">
+          {tx('請使用系統瀏覽器開啟這個頁面，再繼續安裝。', '请使用系统浏览器打开本页，再继续安装。')}
+        </p>
+      )}
+      {usesHomepageSurface && controller.isTerminalState && (
+        <button className="soft-action" onClick={controller.exitToWebsite}>
+          {controller.copy.recoveryWebsite}
+        </button>
+      )}
+    </dialog>
+  )
+}

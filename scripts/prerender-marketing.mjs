@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, readingPages, libraryPath } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -81,9 +81,9 @@ await mkdir(outputDirectory, { recursive: true })
 // Client routes such as /install must never inherit the homepage's body.
 await writeFile(path.join(distDirectory, 'app-shell.html'), builtIndex)
 const manifest = JSON.parse(await readFile(path.join(distDirectory, '.vite/manifest.json'), 'utf8'))
-const styles = Object.values(manifest).find(chunk => chunk.name === 'MarketingLanding')?.css
-if (!styles?.length) throw new Error('Missing stylesheet for the server-rendered marketing page')
-const styleLinks = styles.map(file => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`).join('\n')
+const siteChunk = Object.values(manifest).find(chunk => chunk.name === 'Website')
+if (!siteChunk?.css?.length) throw new Error('Missing website stylesheet in Vite manifest')
+const styleLinks = siteChunk.css.map(file => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`).join('\n')
 const rootMarker = '<div id="root"></div>'
 if (!builtIndex.includes(rootMarker)) throw new Error('Missing React mount point in the client shell')
 
@@ -108,3 +108,23 @@ for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
     await mkdir(path.dirname(destination), { recursive: true })
     await writeFile(destination, html)
 }
+
+for (const [pathname, seo] of Object.entries(readingPages)) {
+    const content = MARKETING_CONTENT['zh-tw']
+    const page = pathname === libraryPath ? 'library' : 'reader'
+    const html = builtIndex.replace(/<html lang="[^"]+">/, '<html lang="zh-TW">')
+        .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo))
+        .replace('</head>', styleLinks + '\n</head>')
+        .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page) + '</div>')
+    const destination = path.join(distDirectory, 'documents', pathname + '.html')
+    await mkdir(path.dirname(destination), { recursive: true })
+    await writeFile(destination, html)
+}
+
+// Static hosts and Nginx return the same recovery links and HTTP status.
+await writeFile(path.join(distDirectory, '404.html'), `<!doctype html>
+<html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>找不到這一頁｜汝塔</title>${styleLinks}</head>
+<body style="margin:0" class="luta-site missing-page"><main><span class="site-chip">404</span><h1>找不到這一頁</h1>
+<p>可以回到汝塔首頁，也可以到閱讀專區找經書。</p>
+<nav><a class="site-action" href="/global/zh-tw/sutras">前往閱讀專區</a><a class="site-arrow-link" href="/global/zh-tw">回首頁</a></nav></main></body></html>`)

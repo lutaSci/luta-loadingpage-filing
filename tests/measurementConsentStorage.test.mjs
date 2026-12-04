@@ -34,3 +34,14 @@ test('successful persistence permits reload; a silent failed write does not', ()
     value = 'granted'
     assert.equal(readMeasurementConsent(storage), 'granted')
 })
+
+test('an advertising grant alone does not enable optional reader measurement', async () => {
+    const { readerMeasurementAllowed, setReaderMeasurementAllowed } = await import('../src/lib/measurementConsent.js')
+    const values = new Map()
+    const storage = { getItem: key => values.get(key), setItem: (key,value) => values.set(key,value) }
+    writeMeasurementConsent('granted',storage)
+    assert.equal(readerMeasurementAllowed(storage), false)
+    assert.equal(setReaderMeasurementAllowed(true,storage), true)
+    assert.equal(setReaderMeasurementAllowed(false,storage), false)
+    assert.equal(readerMeasurementAllowed(null), false)
+})

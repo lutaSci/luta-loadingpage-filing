@@ -12,7 +12,7 @@ import {
     detectIsMainlandChina,
     detectIsWeChat,
 } from '../../lib/deviceDetection.js'
-import { isInstallPlatformSelectable } from '../../lib/installFlow.js'
+import { isInstallPlatformSelectable, resolveInstallPlatformPresentation } from '../../lib/installFlow.js'
 import {
     getMarketingStoreActionStates,
     MARKETING_ACTION_KEYS,
@@ -49,7 +49,7 @@ export function useStoreActionAdapter({
         [placement],
     )
 
-    const [internalDesktopTab, setInternalDesktopTab] = useState('ios')
+    const [internalDesktopTab, setInternalDesktopTab] = useState(() => resolveInstallPlatformPresentation(deviceKey))
     const desktopTab = controlledDesktopTab ?? internalDesktopTab
     const selectedPlatform = desktopTab === 'android' ? 'android' : 'ios'
     const platformSelectable = isInstallPlatformSelectable(deviceKey)

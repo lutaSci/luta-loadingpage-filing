@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import test from 'node:test'
 
@@ -20,8 +21,8 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.ok(html.includes(`rel="canonical" href="${MARKETING_ORIGIN}${pathname}"`))
         assert.match(html, /<main[^>]*>[\s\S]*<h1\b/)
         assert.equal(html.match(/<h1\b/g)?.length, 1, pathname)
-        assert.ok(html.includes(content.hero.accessibleTitle))
-        assert.ok(html.includes(content.stories[0].features[0][1]))
+        assert.ok(html.includes(locale === 'zh-tw' ? '遇見汝塔' : '遇见汝塔'))
+        assert.ok(html.includes('href="/global/zh-tw/sutras/heart-sutra"'))
         assert.ok(html.includes(`href="/contact?locale=${content.locale}"`))
         assert.ok(html.includes(`href="/privacy?locale=${content.locale}"`))
         assert.ok(html.includes('type="application/ld+json"'))
@@ -42,4 +43,41 @@ test('legal and contact pages have their own canonical, title and body before Ja
         assert.equal(html.includes('id="marketing-main"'), false)
     }
     assert.match(await load('app-shell.html'), /<div id="root"><\/div>/)
+})
+
+test('the library and scripture deliver indexable content, citations and navigation without script', async () => {
+    for (const path of ['global/zh-tw/sutras', 'global/zh-tw/sutras/heart-sutra']) {
+        const html = await load('documents/' + path + '.html')
+        assert.equal(html.match(/<h1\b/g)?.length, 1)
+        assert.ok(html.includes('<html lang="zh-TW">'))
+        assert.ok(html.includes('rel="canonical" href="https://lutaai.com/' + path + '"'))
+        assert.ok(html.includes('般若波羅蜜多心經'))
+        assert.ok(html.includes('type="application/ld+json"'))
+        assert.doesNotMatch(html, /hreflang=/)
+        if (path.endsWith('heart-sutra')) {
+            for (const text of ['觀自在菩薩', '究竟涅槃', '揭帝', '莎婆訶', '0848c07', '大明太祖高皇帝御製般若心經序', '摩訶般若波羅蜜大明咒經']) assert.ok(html.includes(text), text)
+            assert.ok(html.indexOf('id="prefaces"') < html.indexOf('class="book-end"'))
+        }
+    }
+})
+
+test('the distributed CBETA file and sentence links match the selected edition', async () => {
+    const source = JSON.parse(await readFile(new URL('../src/site/heart-sutra.json',import.meta.url)))
+    const xml = await load('site-media/T08n0251.xml')
+    assert.equal(createHash('sha256').update(xml).digest('hex'), source.sourceSha256)
+    const reader = await load('documents/global/zh-tw/sutras/heart-sutra.html')
+    const ids = new Set([...reader.matchAll(/ id="([^"]+)"/g)].map(match => match[1]))
+    for (const paragraph of source.paragraphs) {
+        assert.equal(paragraph.phrases.map(phrase => phrase.text).join(''), paragraph.text)
+        assert.ok(xml.includes('xml:id="'+paragraph.id+'"'))
+        for (const [index, phrase] of paragraph.phrases.entries()) {
+            assert.ok(ids.has(paragraph.id+'-s'+(index+1)))
+            assert.ok(xml.includes('n="'+phrase.line+'"'))
+        }
+    }
+    for (const document of [reader, await load('global/zh-tw.html')]) {
+        for (const match of document.matchAll(/href="(?:\/global\/zh-tw\/sutras\/heart-sutra)#([^"]+)"/g)) {
+            assert.ok(ids.has(match[1]), 'Missing verse target: '+match[1])
+        }
+    }
 })

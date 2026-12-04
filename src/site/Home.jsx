@@ -1,0 +1,573 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Bookmark,
+  CalendarDays,
+  Check,
+  Feather,
+  Monitor,
+  Pause,
+  Play,
+  Smartphone,
+  Sun,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Headphones,
+  MessageCircle,
+  NotebookPen,
+} from 'lucide-react'
+import { ActionLink, ArrowLink, Daylight, SectionTitle } from './SiteFrame.jsx'
+import { useSite } from './SiteContext.js'
+import { bookPath, libraryPath } from './edition.js'
+import ProductDemo from './ProductDemo.jsx'
+import './home.css'
+
+const photo = (name) => '/site-media/' + name + '.webp'
+
+function ScrollStory() {
+  const { tx, motion } = useSite()
+  const container = useRef(null)
+  const parts = [
+    { text: tx('在通勤途中讀一段，', '在通勤途中读一段，') },
+    { text: tx('與塔寶聊聊', '和塔宝聊聊'), tone: 'blue', Icon: MessageCircle },
+    { text: tx('今天的疑問。下次打開汝塔，從', '今天的疑问。下次打开汝塔，从') },
+    { text: tx('上次的經句', '上次的经句'), tone: 'mint', Icon: BookOpen },
+    { text: tx('繼續讀下去。', '继续读下去。') },
+  ]
+  const title = parts.map((part) => part.text).join('')
+  let letter = 0
+  useEffect(() => {
+    const el = container.current
+    if (!motion || !el || !window.IntersectionObserver) return
+    el.dataset.motion = 'on'
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const rect = el.getBoundingClientRect()
+      const value = Math.min(
+        1,
+        Math.max(0, (innerHeight * 0.7 - rect.top) / (rect.height - innerHeight * 0.15))
+      )
+      el.style.setProperty('--story', String(value))
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        update()
+        window.addEventListener('scroll', schedule, { passive: true })
+      } else window.removeEventListener('scroll', schedule)
+    })
+    observer.observe(el)
+    window.addEventListener('resize', schedule)
+    return () => {
+      delete el.dataset.motion
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('scroll', schedule)
+    }
+  }, [motion])
+  return (
+    <section className="scroll-story" ref={container}>
+      <div className="scroll-stage">
+        <div className="scroll-photo first" aria-hidden="true">
+          <img src={photo('app-reading')} alt="" loading="lazy" />
+        </div>
+        <p aria-label={title}>
+          {parts.map(({ text, tone, Icon }, part) => (
+            <span className={tone} key={part} aria-hidden="true">
+              {Icon && <Icon />}
+              {[...text].map((ch) => (
+                <i key={letter} style={{ '--letter': letter++ / title.length }}>
+                  {ch}
+                </i>
+              ))}
+            </span>
+          ))}
+        </p>
+        <div className="scroll-photo second" aria-hidden="true">
+          <div className="story-product">
+            <div>
+              <img alt="" src="/favicon.png" loading="lazy" />
+              <p>{tx('今天想讀哪一句？', '今天想读哪一句？')}</p>
+              <p>色不異空，空不異色。</p>
+            </div>
+            <img src={photo('app-tabao')} alt="" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PersonalScenes() {
+  const { tx } = useSite()
+  const [selected, setSelected] = useState(0)
+  const options = [
+    {
+      name: tx('清晨', '清晨'),
+      image: 'worktable',
+      alt: tx('讀者坐在窗旁翻閱筆記', '读者坐在窗旁翻阅笔记'),
+      caption: tx('早起，先讀一段', '早起，先读一段'),
+      task: tx('閱讀《心經》', '阅读《心经》'),
+      line: tx('讀到經文開頭', '读到经文开头'),
+      intent: 'read',
+    },
+    {
+      name: tx('通勤', '通勤'),
+      image: 'train',
+      alt: tx('列車窗旁的讀者與窗外的海岸', '列车窗旁的读者与窗外的海岸'),
+      caption: tx('在車上，接著昨天讀', '在车上，接着昨天读'),
+      task: tx('回到上次的段落', '回到上次的段落'),
+      line: tx('讀到「色不異空」', '读到「色不异空」'),
+      intent: 'continue',
+    },
+    {
+      name: tx('夜晚', '夜晚'),
+      image: 'evening',
+      alt: tx('傍晚家中，一家人各自安靜閱讀', '傍晚家中，一家人各自安静阅读'),
+      caption: tx('睡前，留下讀後的想法', '睡前，留下读后的想法'),
+      task: tx('寫一則筆記', '写一则笔记'),
+      line: tx('再讀一次今天的摘句', '再读一次今天的摘句'),
+      intent: 'notes',
+    },
+  ]
+  const s = options[selected]
+  return (
+    <section className="site-section personal-section" id="remember">
+      <SectionTitle
+        label={tx('閱讀日常', '阅读日常')}
+        title={tx('記得你讀到的地方。', '记得你读到的地方。')}
+      >
+        {tx(
+          '讀到的一句話、寫下的一個問題，下一次打開時還找得到。',
+          '读到的一句话、写下的一个问题，下一次打开时还找得到。'
+        )}
+      </SectionTitle>
+      <div className="personal-stage">
+        <img className="personal-photo" key={s.image} src={photo(s.image)} alt={s.alt} loading="lazy" />
+        <div className="memory-slip slip-quote">
+          <span className="slip-label">{tx('今日摘句', '今日摘句')}</span>
+          <BookOpen size={17} />
+          <p lang="zh-Hant">
+            色不異空
+            <br />
+            空不異色
+          </p>
+        </div>
+        <div className="memory-slip slip-plan">
+          <span className="slip-label">{tx('閱讀計畫', '阅读计划')}</span>
+          <p>
+            <CalendarDays size={15} />
+            {s.task}
+          </p>
+          <small>{s.line}</small>
+        </div>
+        <div className="memory-slip slip-note">
+          <Bookmark size={16} />
+          <p>{s.caption}</p>
+        </div>
+      </div>
+      <div className="site-segments personal-tabs" aria-label={tx('選擇閱讀情境', '选择阅读场景')}>
+        {options.map((v, i) => (
+          <button key={v.image} aria-pressed={selected === i} onClick={() => setSelected(i)}>
+            <img src={photo(v.image)} alt="" loading="lazy" />
+            {v.name}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function LifeCards() {
+  const { tx } = useSite()
+  return (
+    <section className="site-section life-section" id="scenes">
+      <SectionTitle label={tx('使用情境', '使用场景')} title={tx('讓經典走進日常。', '让经典走进日常。')}>
+        {tx('在車上讀幾行，遇到疑惑時問一句。', '在车上读几行，遇到疑惑时问一句。')}
+        <br />
+        {tx('回到家，給下一次閱讀留一點時間。', '回到家，给下一次阅读留一点时间。')}
+      </SectionTitle>
+      <div className="life-grid">
+        <article className="life-card">
+          <img alt={tx('窗邊拿著手機的手', '窗边拿着手机的手')} src={photo('by-window')} loading="lazy" />
+          <div className="life-speech">
+            <span className="tabao-portrait" aria-hidden="true" />
+            <div>
+              <p>
+                {tx(
+                  '「色不異空，空不異色」出自哪一段？回到原文，看看這句前後怎麼說。',
+                  '「色不异空，空不异色」出自哪一段？回到原文，看看这句前后怎么说。'
+                )}
+              </p>
+              <a href={bookPath + '#verse-source'}>
+                {tx('查看這一句', '查看这一句')}
+                <ArrowRight size={14} />
+              </a>
+            </div>
+          </div>
+        </article>
+        <article className="life-card">
+          <img
+            alt={tx('翻閱書頁的手與棉質襯衫', '翻阅书页的手与棉质衬衫')}
+            src={photo('turning-page')}
+            loading="lazy"
+          />
+          <div className="life-overlay">
+            <p>
+              {tx(
+                '讀到「照見五蘊皆空」，想知道「五蘊」在這裡指什麼？把這句帶給塔寶。',
+                '读到「照见五蕴皆空」，想知道「五蕴」在这里指什么？把这句带给塔宝。'
+              )}
+            </p>
+            <ActionLink intent="ask" quote="照見五蘊皆空">
+              {tx('在 App 問塔寶', '在 App 问塔宝')}
+            </ActionLink>
+          </div>
+        </article>
+        <article className="life-card">
+          <img
+            alt={tx('午後日光落進家中的閱讀角落', '午后日光落进家中的阅读角落')}
+            src={photo('quiet-room')}
+            loading="lazy"
+          />
+          <div className="life-overlay routine">
+            <p>
+              <Check />
+              <span>
+                {tx('讀完今天的一段', '读完今天的一段')}
+                <small>{tx('早晨', '早晨')}</small>
+              </span>
+            </p>
+            <p>
+              <Circle />
+              <span>
+                {tx('重讀一句經文', '重读一句经文')}
+                <small>{tx('晚間', '晚上')}</small>
+              </span>
+            </p>
+            <ActionLink className="text-link" intent="plan">
+              {tx('安排我的閱讀計畫', '安排我的阅读计划')}
+              <ChevronRight size={15} />
+            </ActionLink>
+          </div>
+        </article>
+      </div>
+    </section>
+  )
+}
+
+function railSlot(index, position, count) {
+  return ((((index - position + count * 1.5) % count) + count) % count) - count / 2
+}
+
+function ReadingFeature() {
+  const { tx, motion } = useSite()
+  const rail = useRef(null)
+  const position = useRef(2)
+  const destination = useRef(null)
+  const drag = useRef(null)
+  const [paused, setPaused] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [hover, setHover] = useState(false)
+  const slides = [
+    ['evening', tx('晚飯後，留下今天的讀經心得。', '晚饭后，留下今天的读经心得。')],
+    ['worktable', tx('早晨留幾分鐘，讀一段經文。', '早晨留几分钟，读一段经文。')],
+    ['turning-page', tx('翻到《心經》，從第一句讀起。', '翻到《心经》，从第一句读起。')],
+    ['train', tx('在通勤途中，接著上次讀。', '在通勤途中，接着上次读。')],
+    ['quiet-room', tx('回到家，重讀讓你停下來的那一句。', '回到家，重读让你停下来的那一句。')],
+    ['by-window', tx('想到一個問題，就帶著經句問塔寶。', '想到一个问题，就带着经句问塔宝。')],
+  ]
+  const count = slides.length
+  const paint = () => {
+    const el = rail.current
+    if (!el) return
+    Array.from(el.children).forEach((node, index) => {
+      const slot = railSlot(index, position.current, el.children.length)
+      node.style.setProperty('--slot', slot.toFixed(4))
+      node.style.setProperty('--depth', (slot * slot).toFixed(4))
+    })
+  }
+  useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(rail.current)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!visible || !motion) return
+    let frame, previous
+    const tick = (now) => {
+      const dt = previous == null ? 0 : Math.min(48, now - previous)
+      previous = now
+      if (!document.hidden && !drag.current) {
+        if (destination.current !== null) {
+          const diff = destination.current - position.current
+          if (Math.abs(diff) < 0.002) {
+            position.current = destination.current
+            destination.current = null
+          } else position.current += diff * (1 - Math.exp(-dt / 92))
+          paint()
+        } else if (!hover && !paused) {
+          position.current -= dt / 2450
+          paint()
+        }
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [visible, motion, paused, hover])
+  const move = (step) => {
+    setPaused(true)
+    const next = Math.round(destination.current ?? position.current) + step
+    if (!motion) {
+      position.current = next
+      paint()
+      return
+    }
+    destination.current = next
+  }
+  const start = (e) => {
+    if (e.button !== 0) return
+    drag.current = { x: e.clientX, origin: position.current }
+    destination.current = null
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const slide = (e) => {
+    if (!drag.current) return
+    const width =
+      rail.current.firstElementChild.getBoundingClientRect().width +
+      parseFloat(getComputedStyle(rail.current).getPropertyValue('--rail-gap'))
+    position.current = drag.current.origin + (drag.current.x - e.clientX) / width
+    paint()
+  }
+  const end = () => {
+    if (!drag.current) return
+    drag.current = null
+    move(0)
+  }
+  return (
+    <section className="site-section reading-feature" id="try-reading">
+      <div
+        className="photo-rail"
+        ref={rail}
+        aria-label={tx('閱讀情境相簿', '阅读场景相册')}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') setHover(true)
+        }}
+        onPointerLeave={() => setHover(false)}
+        onPointerDown={start}
+        onPointerMove={slide}
+        onPointerUp={end}
+        onPointerCancel={() => {
+          drag.current = null
+        }}
+      >
+        {slides.map(([im, caption], i) => {
+          const slot = railSlot(i, 2, count)
+          return (
+            <figure className="rail-photo" key={im} style={{ '--slot': slot, '--depth': slot * slot }}>
+              <img alt="" draggable="false" loading="lazy" src={photo(im)} />
+              <figcaption>{caption}</figcaption>
+            </figure>
+          )
+        })}
+      </div>
+      <div className="rail-controls">
+        <button aria-label={tx('上一張情境', '上一张场景')} onClick={() => move(-1)}>
+          <ChevronLeft />
+        </button>
+        {motion && (
+          <button
+            aria-label={paused ? tx('播放閱讀情境', '播放阅读场景') : tx('暫停閱讀情境', '暂停阅读场景')}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+        )}
+        <button aria-label={tx('下一張情境', '下一张场景')} onClick={() => move(1)}>
+          <ChevronRight />
+        </button>
+      </div>
+      <SectionTitle label={tx('線上試讀', '在线试读')} title={tx('試讀《心經》', '试读《心经》')}>
+        {tx(
+          '從「觀自在菩薩」開始。讀完全文、查看出處，或從上次停下的地方繼續。',
+          '从「观自在菩萨」开始。读完全文、查看出处，或从上次停下的地方继续。'
+        )}
+      </SectionTitle>
+      <a className="site-action" href={bookPath}>
+        {tx('線上閱讀《心經》', '在线阅读《心经》')}
+        <ArrowRight size={16} />
+      </a>
+    </section>
+  )
+}
+
+function FeatureSample({ index }) {
+  const { tx } = useSite()
+  const samples = [
+    <>
+      <BookOpen />
+      <span>觀自在菩薩</span>
+      <small>CBETA T0251</small>
+    </>,
+    <>
+      <img src="/favicon.png" alt="" loading="lazy" />
+      <span>{tx('色不異空，空不異色。', '色不异空，空不异色。')}</span>
+      <MessageCircle />
+    </>,
+    <>
+      <Feather />
+      <span>{tx('今天讀到的一句', '今天读到的一句')}</span>
+    </>,
+    <>
+      <Sun />
+      <span>{tx('晨讀 · 心經', '晨读 · 心经')}</span>
+      <Check />
+    </>,
+    <>
+      <Smartphone />
+      <Monitor />
+    </>,
+    <>
+      <Headphones />
+      <span className="audio-bars">
+        {[9, 17, 11, 26, 19, 32, 14, 23, 12].map((height, i) => (
+          <i key={i} style={{ height }} />
+        ))}
+      </span>
+    </>,
+  ]
+  return (
+    <div aria-hidden="true" className="feature-sample">
+      {samples[index]}
+    </div>
+  )
+}
+
+function Capabilities() {
+  const { tx } = useSite()
+  const features = [
+    [
+      BookOpen,
+      tx('經典原文', '经典原文'),
+      tx(
+        '連續閱讀玄奘譯《心經》，按經句回查 CBETA 的冊頁與行號。',
+        '连续阅读玄奘译《心经》，按经句核对 CBETA 的册页与行号。'
+      ),
+      bookPath,
+    ],
+    [
+      MessageCircle,
+      tx('問塔寶', '问塔宝'),
+      tx(
+        '帶著剛讀到的那句經文，在 App 裡提出自己的問題。',
+        '带着刚读到的那句经文，在 App 里提出自己的问题。'
+      ),
+      'ask',
+    ],
+    [
+      NotebookPen,
+      tx('閱讀筆記', '阅读笔记'),
+      tx('記下一句觸動你的經文，和當時想留下的念頭。', '记下一句触动你的经文，和当时想留下的念头。'),
+      'notes',
+    ],
+    [
+      CalendarDays,
+      tx('修學計畫', '修学计划'),
+      tx('把想讀的經典安排進日常，依自己的步調再回來。', '把想读的经典安排进日常，按自己的节奏再回来。'),
+      'plan',
+    ],
+    [
+      Bookmark,
+      tx('接著上次讀', '接着上次读'),
+      tx(
+        '同一個瀏覽器會記住經文位置，回到閱讀專區即可續讀。',
+        '同一个浏览器会记住经文位置，回到阅读专区即可续读。'
+      ),
+      libraryPath,
+    ],
+    [
+      Headphones,
+      tx('在 App 聽經', '在 App 听经'),
+      tx('打開汝塔 App，在有音訊的經典中選擇聽讀。', '打开汝塔 App，在有音频的经典中选择听读。'),
+      'download',
+    ],
+  ]
+  return (
+    <section className="site-section feature-section" id="features">
+      <SectionTitle label="App" title={tx('一部經，可以這樣讀。', '一部经，可以这样读。')}>
+        {tx(
+          '讀經、聽經、做筆記，把每一次想重讀的經句留下。',
+          '读经、听经、做笔记，把每一次想重读的经句留下。'
+        )}
+      </SectionTitle>
+      <div className="features-grid">
+        {features.map((item, index) => {
+          const [Icon, name, detail, href] = item
+          const body = (
+            <>
+              <h3>
+                <Icon size={17} strokeWidth={1.6} />
+                {name}
+              </h3>
+              <p>{detail}</p>
+              <FeatureSample index={index} />
+              <ArrowUpRight size={15} />
+            </>
+          )
+          return href.startsWith('/') ? (
+            <a key={name} href={href}>
+              {body}
+            </a>
+          ) : (
+            <ActionLink className="feature-link" key={name} intent={href}>
+              {body}
+            </ActionLink>
+          )
+        })}
+      </div>
+      <ArrowLink href={libraryPath}>{tx('前往閱讀專區', '前往阅读专区')}</ArrowLink>
+    </section>
+  )
+}
+
+export default function Home() {
+  const { tx } = useSite()
+  const heading = tx('遇見汝塔', '遇见汝塔')
+  return (
+    <>
+      <section className="home-hero" id="top">
+        <Daylight />
+        <div className="hero-titles">
+          <h1 aria-label={heading}>
+            {[...heading].map((char, i) => (
+              <span aria-hidden="true" style={{ '--index': i }} key={i}>
+                {char}
+              </span>
+            ))}
+          </h1>
+          <p>
+            <span>{tx('讀經、聽經，和塔寶聊聊經文。', '读经、听经，和塔宝聊聊经文。')}</span>
+          </p>
+        </div>
+        <ProductDemo />
+      </section>
+      <ScrollStory />
+      <PersonalScenes />
+      <LifeCards />
+      <ReadingFeature />
+      <Capabilities />
+    </>
+  )
+}

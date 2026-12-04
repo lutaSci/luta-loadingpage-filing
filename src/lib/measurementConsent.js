@@ -93,3 +93,20 @@ export function subscribeMeasurementConsentSettings(listener, runtimeWindow = gl
     runtimeWindow.addEventListener(MEASUREMENT_CONSENT_SETTINGS_EVENT, listener)
     return () => runtimeWindow.removeEventListener(MEASUREMENT_CONSENT_SETTINGS_EVENT, listener)
 }
+
+const readerConsentKey = 'luta.usage.reading.v1'
+const readerOptOut = new WeakSet()
+export function readerMeasurementAllowed(storage = defaultStorage()) {
+    if (!storage || readerOptOut.has(storage)) return false
+    try { return storage.getItem(readerConsentKey) === 'granted' } catch { return false }
+}
+
+export function setReaderMeasurementAllowed(allowed, storage = defaultStorage()) {
+    if (!storage) return false
+    if (!allowed) readerOptOut.add(storage)
+    try {
+        storage.setItem(readerConsentKey, allowed ? 'granted' : 'denied')
+        if (storage.getItem(readerConsentKey) === (allowed ? 'granted' : 'denied')) readerOptOut.delete(storage)
+    } catch { /* A failed write must not restore an earlier opt-in. */ }
+    return readerMeasurementAllowed(storage)
+}

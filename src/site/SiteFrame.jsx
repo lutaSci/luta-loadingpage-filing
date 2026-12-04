@@ -1,0 +1,336 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react'
+import { config } from '../config/index.js'
+import { localizedPageHref } from '../lib/pageLocale.js'
+import {
+  readerMeasurementAllowed,
+  setReaderMeasurementAllowed,
+  requestMeasurementConsentSettings,
+} from '../lib/measurementConsent.js'
+import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
+import { trackReaderUse } from '../lib/analytics.js'
+import { libraryPath, bookPath, tabaoEntry, sutra } from './edition.js'
+import { SiteContext, useSite } from './SiteContext.js'
+import './theme.css'
+
+const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
+
+export function ActionLink({
+  intent = 'download',
+  quote = '',
+  children,
+  className = 'site-action',
+  ...props
+}) {
+  const { openApp, quickDownload, languageKey, editionId } = useSite()
+  return (
+    <a
+      href={
+        intent === 'ask' && config.smartLink.appLinkBase
+          ? tabaoEntry
+          : localizedPageHref('/install', languageKey)
+      }
+      className={className}
+      {...props}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
+        e.preventDefault()
+        if (intent === 'download' && quickDownload?.()) return
+        if (['ask', 'notes', 'plan', 'sync'].includes(intent))
+          trackReaderUse(intent + '_selected', editionId || (quote ? sutra.id : undefined))
+        openApp({ intent, quote })
+      }}
+    >
+      {children}
+    </a>
+  )
+}
+
+function Wordmark() {
+  const { home } = useSite()
+  return (
+    <a href={home} className="site-wordmark" aria-label="汝塔 Luta">
+      <span>Luta</span>
+      <span className="wordmark-cjk">汝塔</span>
+    </a>
+  )
+}
+
+function Header({ page }) {
+  const { home, tx } = useSite()
+  const [compact, setCompact] = useState(false)
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef(null)
+  const headerRef = useRef(null)
+  const items = [
+    [home + '#remember', tx('閱讀日常', '阅读日常')],
+    [home + '#scenes', tx('使用情境', '使用场景')],
+    [home + '#features', tx('App 功能', 'App 功能')],
+    [libraryPath, tx('閱讀專區', '阅读专区')],
+  ]
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 48)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    const escape = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        menuRef.current?.focus()
+      }
+    }
+    const outside = (e) => {
+      if (!headerRef.current?.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('keydown', escape)
+    document.addEventListener('pointerdown', outside)
+    return () => {
+      document.removeEventListener('keydown', escape)
+      document.removeEventListener('pointerdown', outside)
+    }
+  }, [open])
+  const links = items.map(([href, label]) => (
+    <a
+      key={href}
+      href={href}
+      onClick={() => setOpen(false)}
+      aria-current={href === libraryPath && page === 'library' ? 'page' : undefined}
+    >
+      {label}
+    </a>
+  ))
+  return (
+    <header
+      ref={headerRef}
+      className={'site-header' + (compact ? ' compact' : '') + (open ? ' expanded' : '')}
+    >
+      <div className="site-header-row">
+        <button
+          className="site-menu-button"
+          aria-expanded={open}
+          aria-controls="site-mobile-menu"
+          ref={menuRef}
+          aria-label={open ? tx('關閉選單', '关闭菜单') : tx('開啟選單', '打开菜单')}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <Wordmark />
+        <nav className="site-nav" aria-label={tx('主導覽', '主导航')}>
+          {links}
+        </nav>
+        <div className="site-header-end">
+          <a className="site-header-read" href={bookPath}>
+            {tx('讀《心經》', '读《心经》')}
+          </a>
+          <ActionLink>{tx('下載 App', '下载 App')}</ActionLink>
+        </div>
+      </div>
+      <nav
+        className="site-mobile-menu"
+        id="site-mobile-menu"
+        hidden={!open}
+        aria-label={tx('行動版導覽', '移动导航')}
+      >
+        {links}
+        <ActionLink>{tx('下載汝塔 App', '下载汝塔 App')}</ActionLink>
+      </nav>
+    </header>
+  )
+}
+
+export function Daylight() {
+  const { motion } = useSite()
+  return (
+    <div className="site-daylight" aria-hidden="true">
+      {motion && (
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/site-media/daylight.webp"
+          src="/site-media/daylight-loop.mp4"
+        />
+      )}
+    </div>
+  )
+}
+
+export function SectionTitle({ label, title, children }) {
+  return (
+    <div className="site-section-title">
+      {label && <span className="site-chip">{label}</span>}
+      <h2>{title}</h2>
+      {children && <p>{children}</p>}
+    </div>
+  )
+}
+
+function PrivacySettings() {
+  const { tx } = useSite()
+  const [allowed, setAllowed] = useState(false)
+  return (
+    <details
+      className="footer-privacy"
+      onToggle={(e) => {
+        if (e.currentTarget.open) setAllowed(readerMeasurementAllowed())
+      }}
+    >
+      <summary>{tx('隱私設定', '隐私设置')}</summary>
+      <button onClick={requestMeasurementConsentSettings}>{tx('廣告衡量設定', '广告衡量设置')}</button>
+      <label>
+        <input
+          type="checkbox"
+          checked={allowed}
+          onChange={(e) => setAllowed(setReaderMeasurementAllowed(e.target.checked))}
+        />
+        {tx('分享閱讀功能使用情況', '分享阅读功能使用情况')}
+      </label>
+      <p>
+        {tx(
+          '汝塔用經號和操作類別改善閱讀體驗，選句內容與個人進度留在瀏覽器。',
+          '汝塔用经号和操作类别改进阅读体验，选句内容与个人进度留在浏览器。'
+        )}
+      </p>
+    </details>
+  )
+}
+
+function SiteFooter() {
+  const { tx, languageKey, locale, page } = useSite()
+  const homeLang = locale === 'zh-cn' ? 'zh-CN' : 'zh-TW'
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <div>
+          <h2>{tx('經典閱讀', '经典阅读')}</h2>
+          <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
+          <a href={bookPath}>{tx('《心經》全文', '《心经》全文')}</a>
+          <ActionLink id="download-options" className="text-link">
+            {tx('下載汝塔 App', '下载汝塔 App')}
+          </ActionLink>
+        </div>
+        <div>
+          <h2>{tx('關於汝塔', '关于汝塔')}</h2>
+          <a href={localizedPageHref('/contact', languageKey)}>{tx('聯絡我們', '联系我们')}</a>
+          <a href={localizedPageHref('/privacy', languageKey)}>{tx('隱私政策', '隐私政策')}</a>
+          <a href={localizedPageHref('/terms', languageKey)}>{tx('使用條款', '使用条款')}</a>
+          <PrivacySettings />
+        </div>
+        <div>
+          <h2>{tx('社群', '社群')}</h2>
+          {FOOTER_SOCIAL_CHANNELS.map((ch) => (
+            <div key={ch.id} className="footer-channel">
+              <a href={ch.group} target="_blank" rel="noreferrer">
+                {ch.name}
+              </a>
+              {ch.contact && (
+                <a
+                  href={ch.contact}
+                  aria-label={ch.name + ' ' + tx('聯絡團隊', '联系团队')}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {tx('聯絡團隊', '联系团队')}
+                </a>
+              )}
+              {ch.page && (
+                <a href={ch.page} target="_blank" rel="noreferrer">
+                  {tx('官方專頁', '官方主页')}
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+        <div>
+          <h2>{tx('語言', '语言')}</h2>
+          {page === 'home' ? (
+            <label className="site-language">
+              <select
+                aria-label={tx('語言', '语言')}
+                value={homeLang}
+                onChange={(e) => {
+                  window.location.href = '/global/' + e.target.value.toLowerCase()
+                }}
+              >
+                <option value="zh-TW">繁體中文</option>
+                <option value="zh-CN">简体中文</option>
+              </select>
+              <ChevronDown size={14} />
+            </label>
+          ) : (
+            <span>繁體中文</span>
+          )}
+        </div>
+      </div>
+      <div className="site-footer-signature">
+        <a href={'/global/' + locale} aria-label="汝塔 Luta">
+          Luta
+        </a>
+        <p>{tx('與你一起讀', '与你一起读')}</p>
+      </div>
+      <div className="site-footer-bottom">
+        <span>{tx('汝塔 · 經典閱讀與聽讀', '汝塔 · 经典阅读与听读')}</span>
+        <span>© {new Date().getFullYear()} 汝塔 Luta</span>
+      </div>
+    </footer>
+  )
+}
+
+export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, editionId, children }) {
+  const tw = locale !== 'zh-cn'
+  const tx = (traditional, simplified) => (tw ? traditional : simplified)
+  const [handoff, openApp] = useState(null)
+  const [motion, setMotion] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setMotion(!media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  return (
+    <SiteContext.Provider
+      value={{
+        tx,
+        openApp,
+        quickDownload,
+        editionId,
+        motion,
+        page,
+        locale,
+        home: '/global/' + locale,
+        languageKey: tw ? 'zhTW' : 'zh',
+      }}
+    >
+      <div className="luta-site" data-page={page}>
+        <a href="#site-main" className="site-skip">
+          {tx('跳至主要內容', '跳到主要内容')}
+        </a>
+        <Header page={page} />
+        <main id="site-main" tabIndex="-1">
+          {children}
+        </main>
+        <SiteFooter />
+        {handoff && (
+          <Suspense fallback={null}>
+            <DownloadDialog handoff={handoff} close={() => openApp(null)} />
+          </Suspense>
+        )}
+      </div>
+    </SiteContext.Provider>
+  )
+}
+export function ArrowLink({ href, children, ...rest }) {
+  return (
+    <a className="site-arrow-link" href={href} {...rest}>
+      {children}
+      <ArrowRight size={17} aria-hidden="true" />
+    </a>
+  )
+}

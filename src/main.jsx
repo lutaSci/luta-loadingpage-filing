@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
+import {editions,libraryPath} from './site/edition.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
 import { PublicPageLanguage, PageLoading } from './components/PublicPageLanguage.jsx'
@@ -14,7 +15,7 @@ const Terms = lazy(() => import('./pages/Terms.jsx'))
 const TaiwanLegal = lazy(() => import('./pages/TaiwanLegal.jsx'))
 const Contact = lazy(() => import('./pages/Contact.jsx'))
 const SmartLinkInstallEntry = lazy(() => import('./pages/SmartLinkInstallEntry.jsx'))
-const MarketingLanding = lazy(() => import('./pages/MarketingLanding.jsx'))
+const MarketingLanding = lazy(() => import('./site/Website.jsx'))
 const RetiredMarketingLocaleRedirect = lazy(() => import('./pages/RetiredMarketingLocaleRedirect.jsx'))
 
 createRoot(document.getElementById('root')).render(
@@ -37,6 +38,8 @@ createRoot(document.getElementById('root')).render(
               <Route path="/install" element={<SmartLinkInstallEntry />} />
               <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
               <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
+              <Route path={libraryPath} element={<MarketingLanding locale="zh-tw" page="library" />} />
+              {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale="zh-tw" page="reader" />} />)}
               <Route path="/global/en" element={<RetiredMarketingLocaleRedirect />} />
               <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
               <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />
