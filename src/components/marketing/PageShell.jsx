@@ -10,6 +10,7 @@ export default function PageShell({
     onHeaderInstall,
     onSupport,
     floatingActions,
+    showRecovery = true,
     children,
 }) {
     const pageRef = useRef(null)
@@ -57,7 +58,7 @@ export default function PageShell({
             <a className="luta-marketing-skip-link" href="#marketing-main">
                 {content.navigation.skipToMain}
             </a>
-            <SmartLinkRecoveryNotice copy={content.recovery} />
+            {showRecovery && <SmartLinkRecoveryNotice copy={content.recovery} />}
             <MarketingHeader
                 content={content}
                 installHref={headerInstallHref}

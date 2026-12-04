@@ -11,17 +11,23 @@ const android = 'Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.
 const input = { enabled: true, pathname: '/', market: 'global', userAgent: ios, hasEntry: false }
 const storage = () => { const map = new Map(); return { getItem: key => map.get(key), setItem: (key, v) => map.set(key, v) } }
 
-test('covers overseas mobile home and marketing routes, preserving purpose-specific pages', () => {
+test('ordinary mobile visits stay on the website; a resolved installation link retains its handoff', () => {
+    const resolvedEntry = { ...input, hasEntry: true, loadStatus: 'ready' }
     for (const pathname of ['/', '/global/zh-cn', '/global/zh-tw/']) {
-        assert.equal(resolveMobileHandoff({ ...input, pathname }).eligible, true)
+        for (const userAgent of [ios, android]) {
+            assert.equal(resolveMobileHandoff({ ...input, pathname, userAgent }).eligible, false)
+            assert.equal(resolveMobileHandoff({ ...resolvedEntry, pathname, userAgent }).eligible, true)
+        }
     }
-    for (const pathname of ['/privacy', '/terms', '/contact', '/delete-account', '/help', '/unknown', '/install']) {
-        assert.equal(resolveMobileHandoff({ ...input, pathname }).eligible, false)
+    assert.equal(resolveMobileHandoff({ ...input, pathname: '/install' }).eligible, false)
+    for (const pathname of ['/privacy', '/terms', '/contact', '/delete-account', '/help', '/unknown',
+        '/global/zh-tw/sutras/heart-sutra']) {
+        assert.equal(resolveMobileHandoff({ ...resolvedEntry, pathname }).eligible, false)
     }
     for (const override of [{ enabled: false }, { market: 'cn' }, { market: 'unknown' },
         { userAgent: 'Windows Chrome/140' }, { userAgent: 'Macintosh; Intel Mac OS X' },
         { userAgent: 'Mozilla/5.0 (Phone; OpenHarmony 5.0) Mobile' }]) {
-        assert.equal(resolveMobileHandoff({ ...input, ...override }).eligible, false)
+        assert.equal(resolveMobileHandoff({ ...resolvedEntry, ...override }).eligible, false)
     }
     assert.equal(resolveMobileHandoff({ ...input, userAgent: android }).platform, 'android')
 })

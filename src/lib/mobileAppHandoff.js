@@ -58,9 +58,11 @@ export function writeHandoff(storage, phase, journey = 'direct', now = Date.now(
 export function resolveMobileHandoff({ enabled, pathname, market, userAgent, hasEntry, loadStatus }) {
     const device = detectDeviceFromUserAgent(userAgent)
     const platform = device.isHarmonyOSNext ? null : device.isIOS ? 'ios' : device.isAndroid ? 'android' : null
+    // A plain visit stays on the website. Automatic handoff belongs to an
+    // installation journey whose Smart Link context has been resolved.
     const eligible = Boolean(enabled && market === 'global' && platform
-        && (isMarketingPath(pathname) || (pathname === '/install' && hasEntry))
-        && (!hasEntry || loadStatus === 'ready'))
+        && hasEntry && loadStatus === 'ready'
+        && (isMarketingPath(pathname) || pathname === '/install'))
     const requiresBrowser = /MicroMessenger|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(userAgent || '')
     return { eligible, platform, requiresBrowser }
 }
