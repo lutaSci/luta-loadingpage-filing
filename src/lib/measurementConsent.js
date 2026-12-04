@@ -7,6 +7,10 @@ export const MEASUREMENT_CONSENT_VALUES = Object.freeze({
     denied: 'denied',
 })
 
+// A failed write must not resurrect an older grant on the next event.
+const pageChoices = new WeakMap()
+let choiceWithoutStorage
+
 function defaultStorage() {
     try {
         return globalThis.localStorage || null
@@ -17,6 +21,8 @@ function defaultStorage() {
 
 export function readMeasurementConsent(storage) {
     const resolvedStorage = storage === undefined ? defaultStorage() : storage
+    const pageChoice = resolvedStorage ? pageChoices.get(resolvedStorage) : choiceWithoutStorage
+    if (pageChoice) return pageChoice
     try {
         const value = resolvedStorage?.getItem(MEASUREMENT_CONSENT_STORAGE_KEY)
         return value === MEASUREMENT_CONSENT_VALUES.granted
@@ -28,6 +34,15 @@ export function readMeasurementConsent(storage) {
     }
 }
 
+export function isMeasurementConsentPersisted(value, storage) {
+    const resolvedStorage = storage === undefined ? defaultStorage() : storage
+    try {
+        return resolvedStorage?.getItem(MEASUREMENT_CONSENT_STORAGE_KEY) === value
+    } catch {
+        return false
+    }
+}
+
 export function writeMeasurementConsent(value, storage) {
     if (
         value !== MEASUREMENT_CONSENT_VALUES.granted
@@ -35,8 +50,11 @@ export function writeMeasurementConsent(value, storage) {
     ) return MEASUREMENT_CONSENT_VALUES.unknown
 
     const resolvedStorage = storage === undefined ? defaultStorage() : storage
+    if (resolvedStorage) pageChoices.set(resolvedStorage, value)
+    else choiceWithoutStorage = value
     try {
         resolvedStorage?.setItem(MEASUREMENT_CONSENT_STORAGE_KEY, value)
+        if (isMeasurementConsentPersisted(value, resolvedStorage)) pageChoices.delete(resolvedStorage)
     } catch {
         // Private browsing can deny persistence. Apply the choice for this page.
     }
@@ -46,7 +64,7 @@ export function writeMeasurementConsent(value, storage) {
             { detail: { value } },
         ))
     } catch {
-        // The storage write remains authoritative when CustomEvent is unavailable.
+        // Subsequent gates can still read the current page's choice.
     }
     return value
 }

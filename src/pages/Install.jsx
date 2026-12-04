@@ -18,7 +18,10 @@ import Silk from '../components/Silk.jsx'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { Colors } from '../design/colors.js'
 import { getInstallChoicePresentation } from '../lib/installPresentation.js'
-import { formatBytes } from '../lib/installFlow.js'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
+import { localizedPageHref } from '../lib/pageLocale.js'
+import { getInstallRecoveryCopy } from '../lib/installCopy.js'
+import { formatBytes, isOptionUnverified } from '../lib/installFlow.js'
 
 const choiceIcons = {
     apple_app_store: Apple,
@@ -32,8 +35,9 @@ function InstallChoice({ choice, copy, locale, primary, busy, onSelect }) {
     const { iconKey, title, subtitle } = getInstallChoicePresentation(copy, choice, locale)
     const Icon = choiceIcons[iconKey] || ExternalLink
     const isApk = choice.option.channel === 'apk'
-    const degraded = choice.option.routeAvailable === false
-    const visibleSubtitle = degraded ? copy.channelTemporarilyUnavailable : subtitle
+    const pendingVerification = isOptionUnverified(choice.option)
+    const degraded = choice.option.routeAvailable === false || pendingVerification
+    const visibleSubtitle = pendingVerification ? copy.channelPendingVerification : degraded ? copy.channelTemporarilyUnavailable : subtitle
 
     return (
         <div data-slot="install-choice" data-state={degraded ? 'degraded' : 'ready'}>
@@ -89,7 +93,8 @@ function InstallChoice({ choice, copy, locale, primary, busy, onSelect }) {
     )
 }
 
-function CompactRecovery({ copy, terminal, canRetry, onChoose, onRetry, onWebsite }) {
+function CompactRecovery({ copy, terminal, loadStatus, websiteHref, canRetry, onChoose, onRetry, onWebsite }) {
+    const recovery = getInstallRecoveryCopy(copy, loadStatus)
     return (
         <section
             className="mt-4 rounded-2xl border border-white/20 bg-black/20 p-4 text-left backdrop-blur-md"
@@ -98,9 +103,9 @@ function CompactRecovery({ copy, terminal, canRetry, onChoose, onRetry, onWebsit
             role="status"
         >
             <h2 className="text-base font-black text-white">
-                {terminal ? copy.terminalTitle : copy.recoveryTitle}
+                {terminal ? recovery.title : copy.recoveryTitle}
             </h2>
-            {terminal && <p className="mt-1 text-sm leading-5 text-white/65">{copy.terminalDescription}</p>}
+            {terminal && <p className="mt-1 text-sm leading-5 text-white/65">{recovery.description}</p>}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {terminal && canRetry ? (
                     <button
@@ -121,7 +126,7 @@ function CompactRecovery({ copy, terminal, canRetry, onChoose, onRetry, onWebsit
                 ) : null}
                 <a
                     className={`flex min-h-12 items-center justify-center rounded-xl px-4 py-3 text-center font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 ${terminal && !canRetry ? 'bg-white text-emerald-950' : 'border border-white/30 text-white hover:bg-white/10'}`}
-                    href="/"
+                    href={websiteHref}
                     onClick={onWebsite}
                 >
                     {copy.recoveryWebsite}
@@ -133,6 +138,8 @@ function CompactRecovery({ copy, terminal, canRetry, onChoose, onRetry, onWebsit
 
 export default function Install() {
     const { controller } = useSmartLinkJourney()
+    const { currentLanguage } = useLanguage()
+    const websiteHref = localizedPageHref('/', currentLanguage)
     const {
         activePlatform,
         announcement,
@@ -178,7 +185,7 @@ export default function Install() {
             <div aria-live="polite" className="sr-only">{announcement}</div>
 
             <header className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-4 sm:pt-6">
-                <a href="/" className="flex min-h-11 items-center gap-2 rounded-xl pr-2 font-black tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50">
+                <a href={websiteHref} className="flex min-h-11 items-center gap-2 rounded-xl pr-2 font-black tracking-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50">
                     <img src={logo} alt="" className="h-10 w-10 rounded-xl" />
                     <span>{copy.brand}</span>
                 </a>
@@ -272,6 +279,8 @@ export default function Install() {
                         <CompactRecovery
                             copy={copy}
                             terminal={isTerminalState}
+                            loadStatus={loadStatus}
+                            websiteHref={websiteHref}
                             canRetry={hasEntry}
                             onChoose={chooseAnother}
                             onRetry={reloadOptions}
@@ -282,10 +291,10 @@ export default function Install() {
             </main>
 
             <footer className="relative z-10 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 text-center text-sm text-white/55 sm:pb-6">
-                <nav className="flex min-h-11 items-center justify-center gap-5" aria-label="Footer">
-                    <a className="rounded-lg px-2 py-2 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50" href="/">{copy.officialWebsite}</a>
+                <nav className="flex min-h-11 items-center justify-center gap-5" aria-label={currentLanguage === 'zhTW' ? '官網與隱私資訊' : '官网与隐私信息'}>
+                    <a className="rounded-lg px-2 py-2 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50" href={websiteHref}>{copy.officialWebsite}</a>
                     <span aria-hidden="true">·</span>
-                    <a className="rounded-lg px-2 py-2 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50" href="/privacy">{copy.privacy}</a>
+                    <a className="rounded-lg px-2 py-2 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50" href={localizedPageHref('/privacy', currentLanguage)}>{copy.privacy}</a>
                 </nav>
             </footer>
         </div>
