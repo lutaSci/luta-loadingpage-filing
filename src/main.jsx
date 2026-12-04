@@ -11,6 +11,7 @@ import MobileAppHandoff from './components/MobileAppHandoff.jsx'
 const RootHomepage = lazy(() => import('./pages/RootHomepage.jsx'))
 const Privacy = lazy(() => import('./pages/Privacy.jsx'))
 const Terms = lazy(() => import('./pages/Terms.jsx'))
+const TaiwanLegal = lazy(() => import('./pages/TaiwanLegal.jsx'))
 const Contact = lazy(() => import('./pages/Contact.jsx'))
 const SmartLinkInstallEntry = lazy(() => import('./pages/SmartLinkInstallEntry.jsx'))
 const MarketingLanding = lazy(() => import('./pages/MarketingLanding.jsx'))
@@ -30,6 +31,8 @@ createRoot(document.getElementById('root')).render(
               <Route path="/" element={<RootHomepage />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/tw/privacy" element={<TaiwanLegal documentType="privacy" />} />
+              <Route path="/tw/terms" element={<TaiwanLegal documentType="terms" />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/install" element={<SmartLinkInstallEntry />} />
               <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
