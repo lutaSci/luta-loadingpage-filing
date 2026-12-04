@@ -19,6 +19,8 @@ export function canonicalPageLocale(value) {
 }
 
 export function explicitPageLanguage(pathname, search = '') {
+    // Legal edition comes from the explicit route, never the language query/IP.
+    if (pathname === '/tw/privacy' || pathname === '/tw/terms') return 'zhTW'
     const routeLanguage = getMarketingLocaleByPath(pathname)?.languageKey
     if (routeLanguage) return routeLanguage
     if (!PUBLIC_PATHS.has(pathname)) return undefined

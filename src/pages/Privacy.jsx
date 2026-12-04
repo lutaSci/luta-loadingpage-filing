@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import PaperDocument from '../components/PaperDocument';
 import { useLanguage } from '../contexts/LanguageContext';
 import { requestMeasurementConsentSettings } from '../lib/measurementConsent.js';
@@ -71,13 +72,16 @@ const Privacy = () => {
             title={getTitle()}
             content={content}
             headerAction={(
-                <button
-                    type="button"
-                    className="min-h-11 rounded-xl border border-emerald-700 bg-white/70 px-4 text-sm font-semibold text-emerald-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
-                    onClick={() => requestMeasurementConsentSettings()}
-                >
-                    {getMeasurementSettingsLabel()}
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+                    <Link className="underline" to="/tw/privacy">臺灣版</Link>
+                    <button
+                        type="button"
+                        className="min-h-11 rounded-xl border border-emerald-700 bg-white/70 px-4 text-sm font-semibold text-emerald-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+                        onClick={() => requestMeasurementConsentSettings()}
+                    >
+                        {getMeasurementSettingsLabel()}
+                    </button>
+                </div>
             )}
         />
     );

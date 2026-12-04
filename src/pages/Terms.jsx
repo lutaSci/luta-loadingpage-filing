@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import PaperDocument from '../components/PaperDocument';
 import { useLanguage } from '../contexts/LanguageContext';
 import { applyStandaloneDocumentMetadata } from '../lib/marketingSeo.js';
@@ -58,6 +59,7 @@ const Terms = () => {
         <PaperDocument
             title={getTitle()}
             content={content}
+            headerAction={<Link className="underline" to="/tw/terms">臺灣版</Link>}
         />
     );
 };
