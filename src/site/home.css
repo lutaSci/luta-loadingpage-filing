@@ -1072,17 +1072,17 @@
 @media (prefers-reduced-motion: no-preference) {
   .hero-titles h1 span {
     display: inline-block;
-    animation: title-focus 0.64s cubic-bezier(0.23, 0.64, 0.3, 1) calc(0.12s + var(--index) * 0.085s)
-      backwards;
+    animation: title-focus 0.64s cubic-bezier(0.23, 0.64, 0.3, 1)
+      calc(0.12s + var(--index) * 0.085s - var(--intro-elapsed, 0ms)) backwards;
   }
   .hero-titles > p {
-    animation: title-focus 0.8s var(--ease) 0.53s backwards;
+    animation: title-focus 0.8s var(--ease) calc(0.53s - var(--intro-elapsed, 0ms)) backwards;
   }
   .home-hero .demo-wrap {
-    animation: reveal-window 0.8s var(--ease) 0.88s backwards;
+    animation: reveal-window 0.8s var(--ease) calc(0.88s - var(--intro-elapsed, 0ms)) backwards;
   }
-  .luta-site[data-page='home'] .site-header:not(:focus-within) {
-    animation: reveal-nav 0.56s ease-out 0.55s backwards;
+  .luta-site[data-page='home'] .site-header {
+    animation: reveal-nav 0.56s ease-out calc(0.55s - var(--intro-elapsed, 0ms)) backwards;
   }
 }
 
