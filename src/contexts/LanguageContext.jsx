@@ -7,6 +7,7 @@ import {
     MARKETING_LANGUAGE_KEYS,
 } from '../lib/marketingLocales.js';
 import { isStandaloneDocumentPath } from '../lib/marketingSeo.js';
+import { readingPages } from '../site/edition.js';
 
 // 语言资源（依据 prd.md 调整为 LUTA/汝塔 的本土化表述，并新增繁体中文）
 const translations = {
@@ -591,6 +592,8 @@ export const LanguageProvider = ({ children, initialLanguage }) => {
         // 更新页面标题和meta信息
         const trans = translations[currentLanguage];
         const isInstallGate = window.location.pathname === '/install';
+        // Website sets the reading edition's metadata independently of the browser language.
+        if (readingPages[window.location.pathname.replace(/\/+$/, '')]) return;
         const isMarketingLanding = isMarketingPath(window.location.pathname);
         const isStandaloneDocument = isStandaloneDocumentPath(window.location.pathname);
         if (!isMarketingLanding) {
