@@ -499,11 +499,13 @@
 }
 .edition-pair {
   display: grid;
+  padding: 0;
+  list-style: none;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-top: 21px;
 }
-.edition-pair > div {
+.edition-pair > li {
   background: #f5f6f6;
   padding: 22px;
   border-radius: 22px;

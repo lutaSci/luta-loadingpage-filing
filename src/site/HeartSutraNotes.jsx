@@ -36,24 +36,24 @@ export default function HeartSutraNotes({ simplified }) {
         <p>
           這個讀本採玄奘譯《般若波羅蜜多心經》。大正藏另收鳩摩羅什譯本，經名與經號都不同。查找白話、音訊或引用時，可以先核對這兩項。
         </p>
-        <div className="edition-pair">
-          <div>
+        <ul className="edition-pair" role="list">
+          <li>
             <span>本頁讀本 · T0251</span>
             <h3>{simplified?.title || sutra.title}</h3>
             <p>{simplified?.translator || sutra.translator}</p>
             <a href={textSource('0848c05')}>
               核對本譯 <ExternalLink size={13} />
             </a>
-          </div>
-          <div>
+          </li>
+          <li>
             <span>對照譯本 · T0250</span>
             <h3>摩訶般若波羅蜜大明咒經</h3>
             <p>姚秦鳩摩羅什譯</p>
             <a href="https://cbetaonline.dila.edu.tw/zh/T0250">
               在 CBETA 對讀 <ExternalLink size={13} />
             </a>
-          </div>
-        </div>
+          </li>
+        </ul>
       </section>
       <section id="first-reading">
         <span className="site-chip">初次閱讀</span>

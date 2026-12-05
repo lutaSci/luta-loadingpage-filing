@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument, readingPages, libraryPath } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, bookSchema, editions, readingPages, libraryPath } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -37,6 +37,7 @@ function renderSeoBlock(content, pathname, documentSeo) {
         .join('\n')
 
     return `<!-- luta-seo-start -->
+    <link rel="ard" href="/.well-known/ard.json" />
     <link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />
 ${alternateLinks}
     ${documentSeo ? '' : '<meta name="luta-homepage-experience" content="marketing-v1" />'}
@@ -77,6 +78,25 @@ if (!SEO_BLOCK_PATTERN.test(builtIndex)) {
 
 const outputDirectory = path.join(distDirectory, 'global')
 await mkdir(outputDirectory, { recursive: true })
+
+// Publish only the same public book descriptions readers see on each edition page.
+const catalog = {
+    entries: editions.map(edition => ({
+        identifier: `urn:air:lutaai.com:sutras:${edition.teiId}`,
+        displayName: edition.title,
+        description: edition.seo.description,
+        type: 'application/ld+json',
+        data: bookSchema(edition),
+        representativeQueries: [
+            `哪裡可以讀《${edition.alternateName}》全文？`,
+            `如何核對${edition.translatorName}譯《${edition.title}》的 CBETA 行號？`,
+            ...(edition.topics || []).slice(0, 3).map(([, question]) => question),
+        ],
+    })),
+}
+const discoveryDirectory = path.join(distDirectory, '.well-known')
+await mkdir(discoveryDirectory, { recursive: true })
+await writeFile(path.join(discoveryDirectory, 'ard.json'), JSON.stringify(catalog))
 
 // Client routes such as /install must never inherit the homepage's body.
 await writeFile(path.join(distDirectory, 'app-shell.html'), builtIndex)

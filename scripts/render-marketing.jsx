@@ -1,4 +1,5 @@
-import { renderToStaticMarkup } from 'react-dom/server'
+import { Suspense } from 'react'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { LanguageProvider } from '../src/contexts/LanguageContext.jsx'
 import Contact from '../src/pages/Contact.jsx'
@@ -7,13 +8,15 @@ import Terms from '../src/pages/Terms.jsx'
 import TaiwanLegal from '../src/pages/TaiwanLegal.jsx'
 import taiwanRelease from '../src/content/taiwan/release.json'
 import { WebsiteView } from '../src/site/Website.jsx'
-export { readingPages, libraryPath } from '../src/site/edition.js'
+export { bookSchema, editions, readingPages, libraryPath } from '../src/site/edition.js'
 
 export function renderMarketing(content, pathname, page = 'home') {
-    return renderToStaticMarkup(
+    return renderToString(
         <StaticRouter location={pathname}>
             <LanguageProvider initialLanguage={content.languageKey}>
-                <WebsiteView locale={content.localeKey} page={page} />
+                <Suspense>
+                    <WebsiteView locale={content.localeKey} page={page} />
+                </Suspense>
             </LanguageProvider>
         </StaticRouter>,
     )

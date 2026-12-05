@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
+import { MARKETING_ORIGIN } from '../lib/marketingSeo.js'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -26,7 +29,29 @@ import ProductDemo, { TabaoWelcome } from './ProductDemo.jsx'
 import TimedTabs from './TimedTabs.jsx'
 import './home.css'
 
-const photo = (name) => '/site-media/' + name + '.webp'
+const scenes = {
+  worktable: [1050, '讀者坐在窗旁翻閱筆記', '读者坐在窗旁翻阅笔记'],
+  train: [1050, '列車窗旁的讀者與窗外的海岸', '列车窗旁的读者与窗外的海岸'],
+  evening: [1050, '傍晚家中，一家人各自安靜閱讀', '傍晚家中，一家人各自安静阅读'],
+  'by-window': [1176, '窗邊拿著手機的手', '窗边拿着手机的手'],
+  'turning-page': [1188, '穿棉質襯衫的讀者正翻開書頁', '穿棉质衬衫的读者正翻开书页'],
+  'quiet-room': [1176, '午後日光落進家中的閱讀角落', '午后日光落进家中的阅读角落'],
+}
+
+function ScenePhoto({ name, thumbnail, ...props }) {
+  const { tx } = useSite()
+  const [height, traditional, simplified] = scenes[name]
+  return (
+    <img
+      src={'/site-media/' + name + '.webp'}
+      alt={thumbnail ? '' : tx(traditional, simplified)}
+      width="840"
+      height={height}
+      loading="lazy"
+      {...props}
+    />
+  )
+}
 
 function ScrollStory() {
   const { tx, motion } = useSite()
@@ -104,7 +129,8 @@ function ScrollStory() {
             </div>
           </div>
         </div>
-        <p aria-label={title}>
+        <p>
+          <span className="sr-only">{title}</span>
           {parts.map(({ text, tone, Icon }, part) => (
             <span className={tone} key={part} aria-hidden="true">
               {Icon && <Icon />}
@@ -123,7 +149,7 @@ function ScrollStory() {
               intent="ask"
               quote="照見五蘊皆空"
               className="suggested-question"
-              aria-label={tx('在 App 問塔寶「五蘊皆空」', '在 App 问塔宝“五蕴皆空”')}
+              aria-description={tx('在 App 問塔寶', '在 App 问塔宝')}
             >
               {tx('怎麼從生活中理解「五蘊」？', '怎么从生活中理解“五蕴”？')}
               <ArrowUpRight size={16} />
@@ -143,7 +169,6 @@ function PersonalScenes() {
     {
       name: tx('清晨', '清晨'),
       image: 'worktable',
-      alt: tx('讀者坐在窗旁翻閱筆記', '读者坐在窗旁翻阅笔记'),
       caption: tx('早起，先讀一段', '早起，先读一段'),
       task: tx('閱讀《心經》', '阅读《心经》'),
       line: tx('讀到經文開頭', '读到经文开头'),
@@ -151,7 +176,6 @@ function PersonalScenes() {
     {
       name: tx('通勤', '通勤'),
       image: 'train',
-      alt: tx('列車窗旁的讀者與窗外的海岸', '列车窗旁的读者与窗外的海岸'),
       caption: tx('在車上，接著昨天讀', '在车上，接着昨天读'),
       task: tx('回到上次的段落', '回到上次的段落'),
       line: tx('讀到「色不異空」', '读到「色不异空」'),
@@ -159,7 +183,6 @@ function PersonalScenes() {
     {
       name: tx('夜晚', '夜晚'),
       image: 'evening',
-      alt: tx('傍晚家中，一家人各自安靜閱讀', '傍晚家中，一家人各自安静阅读'),
       caption: tx('睡前，留下讀後的想法', '睡前，留下读后的想法'),
       task: tx('寫一則筆記', '写一则笔记'),
       line: tx('再讀一次今天的摘句', '再读一次今天的摘句'),
@@ -185,13 +208,11 @@ function PersonalScenes() {
         aria-labelledby={'scene-view-' + selected}
       >
         {options.map((option, i) => (
-          <img
+          <ScenePhoto
             className="personal-photo"
             key={option.image}
-            src={photo(option.image)}
-            alt={option.alt}
+            name={option.image}
             aria-hidden={selected !== i}
-            loading="lazy"
           />
         ))}
         <div className="memory-slip slip-quote">
@@ -220,7 +241,7 @@ function PersonalScenes() {
         <TimedTabs
           labels={options.map((option) => (
             <>
-              <img src={photo(option.image)} alt="" loading="lazy" />
+              <ScenePhoto name={option.image} thumbnail />
               {option.name}
             </>
           ))}
@@ -247,7 +268,7 @@ function LifeCards() {
       </SectionTitle>
       <div className="life-grid">
         <article className="life-card">
-          <img alt={tx('窗邊拿著手機的手', '窗边拿着手机的手')} src={photo('by-window')} loading="lazy" />
+          <ScenePhoto name="by-window" />
           <div className="life-speech">
             <span className="tabao-portrait" aria-hidden="true" />
             <div>
@@ -265,11 +286,7 @@ function LifeCards() {
           </div>
         </article>
         <article className="life-card">
-          <img
-            alt={tx('翻閱書頁的手與棉質襯衫', '翻阅书页的手与棉质衬衫')}
-            src={photo('turning-page')}
-            loading="lazy"
-          />
+          <ScenePhoto name="turning-page" />
           <div className="life-overlay">
             <p>
               {tx(
@@ -283,11 +300,7 @@ function LifeCards() {
           </div>
         </article>
         <article className="life-card">
-          <img
-            alt={tx('午後日光落進家中的閱讀角落', '午后日光落进家中的阅读角落')}
-            src={photo('quiet-room')}
-            loading="lazy"
-          />
+          <ScenePhoto name="quiet-room" />
           <div className="life-overlay routine">
             <p>
               <Check />
@@ -411,6 +424,7 @@ function ReadingFeature() {
     <section className="site-section reading-feature" id="try-reading">
       <div
         className="photo-rail"
+        role="group"
         ref={rail}
         aria-label={tx('閱讀情境相簿', '阅读场景相册')}
         onPointerEnter={(e) => {
@@ -428,7 +442,7 @@ function ReadingFeature() {
           const slot = railSlot(i, 2, count)
           return (
             <figure className="rail-photo" key={im} style={{ '--slot': slot, '--depth': slot * slot }}>
-              <img alt="" draggable="false" loading="lazy" src={photo(im)} />
+              <ScenePhoto name={im} draggable={false} />
               <figcaption>{caption}</figcaption>
             </figure>
           )
@@ -450,10 +464,10 @@ function ReadingFeature() {
           <ChevronRight />
         </button>
       </div>
-      <SectionTitle label={tx('線上試讀', '在线试读')} title={tx('試讀《心經》', '试读《心经》')}>
+      <SectionTitle label={tx('線上閱讀', '在线阅读')} title={tx('哪裡能免費讀《心經》？', '哪里能免费读《心经》？')}>
         {tx(
-          '從「觀自在菩薩」開始。讀完全文、查看出處，或從上次停下的地方繼續。',
-          '从「观自在菩萨」开始。读完全文、查看出处，或从上次停下的地方继续。'
+          '在汝塔閱讀專區，可以免費讀玄奘譯《心經》全文、對照白話、聽朗讀。下次用同一個瀏覽器開啟，就能接著上次的段落讀。',
+          '在汝塔阅读专区，可以免费读玄奘译《心经》全文、对照白话、听朗读。下次用同一个浏览器打开，就能接着上次的段落读。'
         )}
       </SectionTitle>
       <a className="site-action" href={bookPath}>
@@ -508,6 +522,8 @@ function FeatureSample({ index }) {
 
 function Capabilities() {
   const { tx } = useSite()
+  const { pathname } = useLocation()
+  const question = tx('汝塔能幫我做什麼？', '汝塔能帮我做什么？')
   const features = [
     [
       BookOpen,
@@ -557,13 +573,13 @@ function Capabilities() {
   ]
   return (
     <section className="site-section feature-section" id="features">
-      <SectionTitle label="App" title={tx('和塔寶一起修學。', '和塔宝一起修学。')}>
+      <SectionTitle label="App" title={question}>
         {tx(
           '汝塔是讀經與修學 App。你可以先在網頁免費讀《心經》，也可以在 App 問塔寶、寫筆記，查看每天的修學紀錄。',
           '汝塔是读经与修学 App。你可以先在网页免费读《心经》，也可以在 App 问塔宝、写笔记，查看每天的修学记录。'
         )}
       </SectionTitle>
-      <div className="features-grid">
+      <ul className="features-grid" role="list">
         {features.map((item, index) => {
           const [Icon, name, detail, href] = item
           const body = (
@@ -577,18 +593,43 @@ function Capabilities() {
               <ArrowUpRight size={15} />
             </>
           )
-          return href.startsWith('/') ? (
-            <a key={name} href={href}>
-              {body}
-            </a>
-          ) : (
-            <ActionLink className="feature-link" key={name} intent={href}>
-              {body}
-            </ActionLink>
+          return (
+            <li key={name}>
+              {href.startsWith('/') ? (
+                <a href={href}>{body}</a>
+              ) : (
+                <ActionLink className="feature-link" intent={href}>{body}</ActionLink>
+              )}
+            </li>
           )
         })}
-      </div>
+      </ul>
       <ArrowLink href={libraryPath}>{tx('前往閱讀專區', '前往阅读专区')}</ArrowLink>
+      <script type="application/ld+json">
+        {JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          url: MARKETING_ORIGIN + (pathname.replace(/\/+$/, '') || '/'),
+          inLanguage: tx('zh-TW', 'zh-CN'),
+          about: {
+            '@type': 'Brand',
+            '@id': MARKETING_ORIGIN + '/#brand',
+            name: '汝塔 Luta',
+            logo: MARKETING_ORIGIN + '/site-media/luta-icon.webp',
+            sameAs: FOOTER_SOCIAL_CHANNELS.filter((channel) => channel.page).map((channel) => channel.page),
+          },
+          mainEntity: {
+            '@type': 'ItemList',
+            name: question,
+            itemListElement: features.map(([, name, description], index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name,
+              description,
+            })),
+          },
+        })}
+      </script>
     </section>
   )
 }

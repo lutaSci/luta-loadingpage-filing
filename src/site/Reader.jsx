@@ -15,6 +15,7 @@ import { Daylight } from './SiteFrame.jsx'
 import ReadingAudio from './ReadingAudio.jsx'
 import PassageTools from './PassageTools.jsx'
 import {
+  bookSchema,
   libraryPath,
   readProgress,
   quoteId,
@@ -346,7 +347,7 @@ export default function Reader({ edition: sutra, Notes }) {
                     }}
                   >
                     <Languages size={15} />
-                    {simplified ? '繁體' : '简体'}
+                    {simplified ? '繁體' : '簡體'}
                   </button>
                 )}
               </ReaderTools>
@@ -423,20 +424,7 @@ export default function Reader({ edition: sutra, Notes }) {
           ],
         })}
       </script>
-      <script type="application/ld+json">
-        {JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'Book',
-          name: sutra.title,
-          alternateName: sutra.alternateName,
-          inLanguage: 'zh-Hant',
-          translator: { '@type': 'Person', name: sutra.translatorName },
-          identifier: 'CBETA ' + sutra.teiId,
-          url: 'https://lutaai.com' + sutra.path,
-          isAccessibleForFree: true,
-          isBasedOn: textSource(sutra.paragraphs[0].line, sutra),
-        })}
-      </script>
+      <script type="application/ld+json">{JSON.stringify(bookSchema(sutra))}</script>
     </article>
   )
 }

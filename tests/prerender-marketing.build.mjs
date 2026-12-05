@@ -26,6 +26,20 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.ok(html.includes(`href="/contact?locale=${content.locale}"`))
         assert.ok(html.includes(`href="/privacy?locale=${content.locale}"`))
         assert.ok(html.includes('type="application/ld+json"'))
+        const schemas = Array.from(html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs),
+            ([, json]) => JSON.parse(json))
+        const page = schemas.find(item => item['@type'] === 'WebPage')
+        assert.equal(page.url, MARKETING_ORIGIN + pathname)
+        assert.ok(page.about.sameAs.every(url => html.includes(`href="${url}"`)))
+        assert.match(html, /<ul class="features-grid"/)
+        for (const feature of page.mainEntity.itemListElement) {
+            assert.ok(html.includes(`<p>${feature.description}</p>`))
+        }
+        for (const [image] of html.matchAll(/<img\b[^>]*>/g)) {
+            assert.match(image, / alt="/)
+            assert.match(image, / width="[1-9]\d*"/)
+            assert.match(image, / height="[1-9]\d*"/)
+        }
         for (const [, path] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
             assert.ok((await stat(new URL(path.slice(1), dist))).isFile())
         }
@@ -55,6 +69,11 @@ test('the library and scripture deliver indexable content, citations and navigat
         assert.ok(html.includes('type="application/ld+json"'))
         assert.doesNotMatch(html, /hreflang=/)
         if (path.endsWith('heart-sutra')) {
+            assert.match(html, /rel="ard" href="\/\.well-known\/ard\.json"/)
+            const catalog = JSON.parse(await load('.well-known/ard.json'))
+            const entry = catalog.entries.find(item => item.data.url === MARKETING_ORIGIN + '/' + path)
+            assert.ok(html.includes(JSON.stringify(entry.data)))
+            assert.ok(entry.representativeQueries.length >= 2)
             for (const text of ['觀自在菩薩', '究竟涅槃', '揭帝', '莎婆訶', '0848c07', '大明太祖高皇帝御製般若心經序', '摩訶般若波羅蜜大明咒經']) assert.ok(html.includes(text), text)
             assert.ok(html.indexOf('id="prefaces"') < html.indexOf('class="book-end"'))
         }

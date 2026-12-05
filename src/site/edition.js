@@ -1,5 +1,6 @@
 import scriptureText from './heart-sutra.json' with { type: 'json' }
 import media from './heart-sutra-media.json' with { type: 'json' }
+import { MARKETING_ORIGIN } from '../lib/marketingSeo.js'
 
 export const libraryPath = '/global/zh-tw/sutras'
 export const tabaoEntry = 'https://link.lutaai.com/l/lnk_ea1a0923382db2d7c3f51b08'
@@ -37,6 +38,22 @@ export const bookPath = sutra.path
 export const quoteId = (paragraph, index) => paragraph.id + '-s' + (index + 1)
 export const textSource = (line, edition = sutra) =>
   'https://cbetaonline.dila.edu.tw/zh/' + edition.teiId + '_p' + line
+
+export function bookSchema(edition) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Book',
+    name: edition.title,
+    alternateName: edition.alternateName,
+    inLanguage: 'zh-Hant',
+    translator: { '@type': 'Person', name: edition.translatorName },
+    identifier: 'CBETA ' + edition.teiId,
+    url: MARKETING_ORIGIN + edition.path,
+    isAccessibleForFree: true,
+    isBasedOn: textSource(edition.paragraphs[0].line, edition),
+  }
+}
+
 export const readingPages = {
   [libraryPath]: {
     title: '佛經線上閱讀｜汝塔閱讀專區',

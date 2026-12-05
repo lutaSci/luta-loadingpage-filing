@@ -1,8 +1,9 @@
 import { StrictMode, Suspense, lazy } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
 import { editions, libraryPath } from './site/edition.js'
+import { BrowserOnly } from './site/SiteContext.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
 import { PublicPageLanguage, PageLoading } from './components/PublicPageLanguage.jsx'
@@ -24,17 +25,13 @@ async function attachClient() {
   let MarketingLanding = lazy(loadPublicSite)
 
   // Keep the readable document in the browser while the interactive route arrives.
-  if (mount.querySelector('.luta-site')) {
+  const prerendered = Boolean(mount.querySelector('.luta-site'))
+  if (prerendered) {
     if (window.location.pathname === '/') RootHomepage = (await loadRootHomepage()).default
     else MarketingLanding = (await loadPublicSite()).default
-
-    // Continue a reveal that already started on the prerendered markup.
-    const firstLetter = mount.querySelector('.hero-titles h1 span')
-    const elapsed = firstLetter?.getAnimations?.()[0]?.currentTime
-    if (typeof elapsed === 'number') mount.style.setProperty('--intro-elapsed', elapsed + 'ms')
   }
 
-  createRoot(mount).render(
+  const app = (
     <StrictMode>
       <LanguageProvider>
         <Router>
@@ -43,7 +40,7 @@ async function attachClient() {
             <Suspense fallback={<PageLoading />}>
               {/* Commit the destination page before starting a native handoff so
                   returning from a store does not restore an unloaded route. */}
-              <MobileAppHandoff />
+              <BrowserOnly><MobileAppHandoff /></BrowserOnly>
               <Routes>
                 <Route path="/" element={<RootHomepage />} />
                 <Route path="/privacy" element={<Privacy />} />
@@ -60,13 +57,15 @@ async function attachClient() {
                 <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
                 <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />
               </Routes>
-              <MeasurementConsentBanner />
+              <BrowserOnly><MeasurementConsentBanner /></BrowserOnly>
             </Suspense>
           </SmartLinkJourneyProvider>
         </Router>
       </LanguageProvider>
-    </StrictMode>,
+    </StrictMode>
   )
+  if (prerendered) hydrateRoot(mount, app)
+  else createRoot(mount).render(app)
 }
 
 void attachClient()

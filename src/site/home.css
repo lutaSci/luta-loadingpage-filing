@@ -455,13 +455,16 @@
 }
 .features-grid {
   text-align: left;
+  list-style: none;
+  padding: 0;
   max-width: 1200px;
   grid-template-columns: 1fr 1.48fr 1fr;
   grid-template-rows: auto auto;
   gap: 16px;
   margin: 0 auto 26px;
 }
-.features-grid > a {
+.features-grid > li > a {
+  height: 100%;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -474,29 +477,29 @@
     filter 0.2s,
     transform 0.25s var(--ease);
 }
-.features-grid > a:hover {
+.features-grid > li > a:hover {
   filter: saturate(1.14);
   transform: translateY(-2px);
 }
-.features-grid > a:nth-child(1) {
+.features-grid > li:nth-child(1) > a {
   background: linear-gradient(150deg, #e2f3f2, #e8f1ff);
 }
-.features-grid > a:nth-child(2) {
+.features-grid > li:nth-child(2) > a {
   background: radial-gradient(ellipse at 55% 105%, #e6efae, transparent 60%), #f4f8da;
 }
-.features-grid > a:nth-child(3) {
+.features-grid > li:nth-child(3) > a {
   background: linear-gradient(150deg, #f7e6e9, #f7eada);
 }
-.features-grid > a:nth-child(4) {
+.features-grid > li:nth-child(4) > a {
   background: linear-gradient(155deg, #efebf9, #e6eafa);
 }
-.features-grid > a:nth-child(5) {
+.features-grid > li:nth-child(5) > a {
   background: linear-gradient(150deg, #f4e7ec, #faeeee);
 }
-.features-grid > a:nth-child(6) {
+.features-grid > li:nth-child(6) > a {
   background: linear-gradient(155deg, #e4f4f3, #edf0fc);
 }
-.features-grid > a > svg:last-child {
+.features-grid > li > a > svg:last-child {
   position: absolute;
   right: 18px;
   top: 19px;
@@ -707,7 +710,7 @@
     gap: 12px;
     max-width: 455px;
   }
-  .features-grid > a {
+  .features-grid > li > a {
     padding: 21px;
     min-height: 165px;
   }
@@ -774,16 +777,16 @@
   .hero-titles h1 span {
     display: inline-block;
     animation: title-focus 0.64s cubic-bezier(0.23, 0.64, 0.3, 1)
-      calc(0.12s + var(--index) * 0.085s - var(--intro-elapsed, 0ms)) backwards;
+      calc(0.12s + var(--index) * 0.085s) backwards;
   }
   .hero-titles > p {
-    animation: title-focus 0.8s var(--ease) calc(0.53s - var(--intro-elapsed, 0ms)) backwards;
+    animation: title-focus 0.8s var(--ease) 0.53s backwards;
   }
   .home-hero .demo-wrap {
-    animation: reveal-window 0.8s var(--ease) calc(0.88s - var(--intro-elapsed, 0ms)) backwards;
+    animation: reveal-window 0.8s var(--ease) 0.88s backwards;
   }
   .luta-site[data-page='home'] .site-header {
-    animation: reveal-nav 0.56s ease-out calc(0.55s - var(--intro-elapsed, 0ms)) backwards;
+    animation: reveal-nav 0.56s ease-out 0.55s backwards;
   }
 }
 

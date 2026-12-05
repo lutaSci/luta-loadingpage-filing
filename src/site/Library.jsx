@@ -22,7 +22,13 @@ function LibraryBook({ edition: sutra }) {
   const paragraph = sutra.paragraphs.find((p) => p.id === resume)
   return (
     <article className="library-window">
-      <a className="library-photo" href={bookPath} aria-label={'閱讀《' + sutra.title + '》'}>
+      <a
+        className="library-photo"
+        href={bookPath}
+        aria-label={sutra.resources?.catalog
+          ? `${sutra.resources.catalog.category} · ${sutra.resources.catalog.shortName}｜閱讀全文`
+          : `閱讀《${sutra.title}》`}
+      >
         <CatalogCover edition={sutra} />
       </a>
       <div className="library-info">
