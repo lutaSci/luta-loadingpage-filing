@@ -10,6 +10,7 @@ import { explicitPageLanguage } from '../lib/pageLocale.js'
 import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
 import { editions, readingPages } from './edition.js'
 import SiteFrame from './SiteFrame.jsx'
+import { useHydrating } from './SiteContext.js'
 import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
@@ -36,6 +37,7 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
 }
 
 export default function Website({ locale = 'zh-tw', page = 'home' }) {
+  const hydrating = useHydrating()
   const { pathname, search } = useLocation()
   const { changeLanguage } = useLanguage()
   const content = getMarketingContent(locale)
@@ -85,6 +87,11 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
       link.remove()
   }, [changeLanguage, content, pathname, search])
   return (
-    <WebsiteView locale={locale} page={page} quickDownload={quickDownload} recovery={page === 'home'} />
+    <WebsiteView
+      locale={hydrating && pathname === '/' ? 'zh-cn' : locale}
+      page={page}
+      quickDownload={quickDownload}
+      recovery={!hydrating && page === 'home'}
+    />
   )
 }

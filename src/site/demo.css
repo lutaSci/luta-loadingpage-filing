@@ -358,6 +358,7 @@
 }
 .practice-chart {
   width: min(100%, 248px);
+  height: auto;
   justify-self: center;
   aspect-ratio: 248 / 120;
   display: block;

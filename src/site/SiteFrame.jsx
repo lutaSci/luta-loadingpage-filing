@@ -47,10 +47,10 @@ export function ActionLink({
 }
 
 function Wordmark() {
-  const { home } = useSite()
+  const { home, tx } = useSite()
   return (
-    <a href={home} className="site-wordmark" aria-label="汝塔 Luta">
-      <img src="/site-media/luta-icon.webp" alt="" width="32" height="32" />
+    <a href={home} className="site-wordmark" aria-label={tx('Luta 汝塔首頁', 'Luta 汝塔首页')}>
+      <img src="/site-media/luta-icon.webp" alt={tx('汝塔 App 圖示', '汝塔 App 图标')} width="32" height="32" />
       <span>Luta</span>
       <span className="wordmark-cjk">汝塔</span>
     </a>
@@ -352,7 +352,7 @@ function SiteFooter() {
       </div>
       <div className="site-footer-bottom">
         <span>{tx('汝塔 · 經典閱讀與聽讀', '汝塔 · 经典阅读与听读')}</span>
-        <span>© {new Date().getFullYear()} 汝塔 Luta</span>
+        <span suppressHydrationWarning>© {new Date().getFullYear()} 汝塔 Luta</span>
       </div>
     </footer>
   )

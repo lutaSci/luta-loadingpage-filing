@@ -151,7 +151,7 @@ export default function DownloadDialog({ handoff, close }) {
       )}
       {adapter.isDesktop && code && (
         <>
-          <img className="qr" src={code} alt={tx('汝塔行動入口 QR Code', '汝塔手机入口二维码')} />
+          <img className="qr" src={code} width="164" height="164" alt={tx('汝塔行動入口 QR Code', '汝塔手机入口二维码')} />
           <p className="qr-caption">
             {viaTabao && nativeLink
               ? tx(

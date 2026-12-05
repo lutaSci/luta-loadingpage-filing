@@ -25,7 +25,7 @@ export function TabaoWelcome() {
   const { tx } = useSite()
   return (
     <div className="tabao-welcome">
-      <img src="/site-media/tabao.webp" alt="" width="98" height="98" />
+      <img src="/site-media/tabao.webp" alt={tx('身穿綠衣的塔寶', '身穿绿衣的塔宝')} width="98" height="98" />
       <div>
         <strong>{tx('塔寶', '塔宝')}</strong>
         <p>
@@ -83,7 +83,7 @@ function PracticeChart({ mode }) {
       onError={() => setStill(true)}
     />
   ) : (
-    <img className="practice-chart" src={source + '.webp'} alt="" />
+    <img className="practice-chart" src={source + '.webp'} width="744" height="360" alt="" />
   )
 }
 
@@ -139,7 +139,7 @@ function BookResult() {
     <a
       className="demo-book"
       href={bookPath}
-      aria-label={tx('線上閱讀', '在线阅读') + '《' + title + '》全文'}
+      aria-description={tx('線上閱讀全文', '在线阅读全文')}
     >
       <CatalogCover edition={sutra} simplified={locale === 'zh-cn'} />
       <div>

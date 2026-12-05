@@ -5,7 +5,7 @@ export default function CatalogCover({ edition, simplified = false }) {
   const { shortName, category } = simplified && hans ? hans : catalog
   return (
     <span className="catalog-cover" style={{ '--category': catalog.color }} aria-hidden="true">
-      <img src={catalog.cover} alt="" width="303" height="435" />
+      <img src={catalog.cover} alt={'《' + shortName + '》封面'} width="303" height="435" />
       <span>{category}</span>
       <b>
         {Array.from(shortName)
