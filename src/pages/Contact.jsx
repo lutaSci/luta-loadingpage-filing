@@ -4,7 +4,7 @@ import { ArrowLeft, Mail, Twitter, Github, Copy, CheckCircle } from 'lucide-reac
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import { config } from '../config';
-import { applyStandaloneDocumentMetadata } from '../lib/marketingSeo.js';
+import { applyStandaloneDocumentMetadata, STANDALONE_DOCUMENT_SEO } from '../lib/marketingSeo.js';
 
 const Contact = () => {
     const { t, currentLanguage } = useLanguage();
@@ -15,14 +15,14 @@ const Contact = () => {
     // ═══════════════════════════════════════════════════════════════════
     useEffect(() => {
         const titles = {
-            zh: '联系我们 - 汝塔APP',
+            zh: STANDALONE_DOCUMENT_SEO['/contact'].title,
             zhTW: '聯繫我們 - 汝塔APP',
             en: 'Contact Us - Luta App',
             ja: 'お問い合わせ - 汝塔APP',
             ko: '문의하기 - 汝塔APP'
         };
         const descriptions = {
-            zh: '联系汝塔团队获取支持与合作信息。',
+            zh: STANDALONE_DOCUMENT_SEO['/contact'].description,
             zhTW: '聯繫汝塔團隊取得支援與合作資訊。',
             en: 'Contact the LUTA team for support and partnerships.',
             ja: 'LUTA チームへのお問い合わせ。',
@@ -53,7 +53,7 @@ const Contact = () => {
         <div className="min-h-screen bg-gradient-to-br from-rose-50 to-pink-50/70 flex items-start justify-center p-6">
             <div className="w-full max-w-4xl">
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={import.meta.env.SSR ? false : { opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5 }}
                     className="mb-4"
@@ -69,7 +69,7 @@ const Contact = () => {
 
                 <motion.div
                     className="relative bg-white/40 backdrop-blur-xl border border-white/30 shadow-2xl rounded-3xl overflow-hidden"
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={import.meta.env.SSR ? false : { opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6 }}
                 >
@@ -80,7 +80,7 @@ const Contact = () => {
                     <div className="relative px-6 md:px-10 py-8 md:py-10">
                         <motion.div
                             className="mb-8 border-b border-white/40 pb-4"
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={import.meta.env.SSR ? false : { opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.2, duration: 0.5 }}
                         >
@@ -91,7 +91,7 @@ const Contact = () => {
 
                         <motion.div
                             className="space-y-8"
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={import.meta.env.SSR ? false : { opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.3, duration: 0.5 }}
                         >

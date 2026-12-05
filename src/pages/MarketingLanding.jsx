@@ -106,6 +106,8 @@ export default function MarketingLanding({ locale }) {
             defaultMarket: resolveRouteContext(detectIsMainlandChina()).market,
         }),
         userAgent: navigator.userAgent,
+        hasEntry: Boolean(entry),
+        loadStatus: controller.loadStatus,
     }).eligible
     const ctaExperiment = useMemo(
         () => resolveMarketingCtaCopyExperiment({ trafficPurpose, mobileHandoffEligible }),
@@ -236,11 +238,35 @@ export default function MarketingLanding({ locale }) {
     ) : null
 
     return (
+        <MarketingLandingView
+            content={content}
+            headerInstallHref={headerInstallHref}
+            handleHeaderInstall={handleHeaderInstall}
+            onSupport={finalStore.openSupport}
+            floatingActions={floatingActions}
+            heroStore={heroStore}
+            heroSmartLinkActions={heroSmartLinkActions}
+            heroValueCtaCopy={heroValueCtaCopy}
+            finalStore={finalStore}
+            finalSmartLinkActions={finalSmartLinkActions}
+        />
+    )
+}
+
+// The static response and the interactive page share their content and layout.
+// Only device-specific store controls and session recovery need the browser.
+export function MarketingLandingView({
+    content, headerInstallHref, handleHeaderInstall, onSupport, floatingActions,
+    heroStore, heroSmartLinkActions, heroValueCtaCopy, finalStore, finalSmartLinkActions,
+    showRecovery = true,
+}) {
+    return (
         <PageShell
             content={content}
             headerInstallHref={headerInstallHref}
             onHeaderInstall={handleHeaderInstall}
-            onSupport={finalStore.openSupport}
+            onSupport={onSupport}
+            showRecovery={showRecovery}
             floatingActions={floatingActions}
         >
             <MarketingHero

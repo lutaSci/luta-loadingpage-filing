@@ -11,6 +11,7 @@ import {
     subscribeMeasurementConsent,
     subscribeMeasurementConsentSettings,
     writeMeasurementConsent,
+    setReaderMeasurementAllowed,
 } from '../lib/measurementConsent.js'
 
 const COPY = {
@@ -131,6 +132,7 @@ export default function MeasurementConsentBanner() {
     }, [copy, expanded, persistenceFailed])
 
     const choose = nextValue => {
+        if (nextValue === MEASUREMENT_CONSENT_VALUES.denied) setReaderMeasurementAllowed(false)
         const previous = consent
         setConsent(writeMeasurementConsent(nextValue))
         const persisted = isMeasurementConsentPersisted(nextValue)
@@ -151,6 +153,7 @@ export default function MeasurementConsentBanner() {
         <section
             ref={bannerRef}
             aria-label={copy.title}
+            data-measurement-prompt=""
             className="fixed inset-x-2 z-[70] mx-auto max-w-[80rem] rounded-xl border border-slate-200 bg-white/98 px-2.5 py-1.5 text-slate-800 shadow-xl backdrop-blur-sm lg:inset-x-4 lg:rounded-2xl lg:px-4 lg:py-3"
             role="region"
             style={{ bottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}

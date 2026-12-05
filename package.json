@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prerender-marketing.mjs",
+    "build": "vite build --manifest && vite build --ssr scripts/render-marketing.jsx --outDir dist-ssr && node scripts/prerender-marketing.mjs && node --test tests/prerender-marketing.build.mjs",
     "build:singular-ios-pilot": "vite build --config vite.pilot.config.js",
     "test:attribution": "node --test tests/*.test.mjs",
     "lint": "eslint .",

@@ -1,12 +1,10 @@
-import { lazy, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { explicitPageLanguage } from '../lib/pageLocale.js'
 import { resolveRootHomepage } from '../lib/rootHomepage.js'
-import MarketingLanding from './MarketingLanding.jsx'
-
-const LegacyHomepage = lazy(() => import('../App.jsx'))
+import MarketingLanding from '../site/Website.jsx'
 
 export default function RootHomepage() {
     const location = useLocation()
@@ -26,9 +24,5 @@ export default function RootHomepage() {
         })
     }, [currentLanguage, location.hash, location.pathname, location.search, navigate, transitionLanguage])
 
-    if (homepage.experience === 'marketing') {
-        return <MarketingLanding locale={homepage.locale} />
-    }
-
-    return <LegacyHomepage />
+    return <MarketingLanding locale={homepage.locale} />
 }

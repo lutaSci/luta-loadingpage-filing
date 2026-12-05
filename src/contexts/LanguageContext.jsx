@@ -584,8 +584,8 @@ export const useLanguage = () => {
     return context;
 };
 
-export const LanguageProvider = ({ children }) => {
-    const [currentLanguage, setCurrentLanguage] = useState(detectLanguage);
+export const LanguageProvider = ({ children, initialLanguage }) => {
+    const [currentLanguage, setCurrentLanguage] = useState(() => initialLanguage || detectLanguage());
 
     useEffect(() => {
         // 更新页面标题和meta信息

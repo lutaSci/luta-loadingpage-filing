@@ -11,11 +11,14 @@ export const MARKETING_SOCIAL_IMAGE_URL = MARKETING_SOCIAL_IMAGE.url
 
 // Legal and contact pages are first-class public documents with unique titles.
 // They must self-canonicalize instead of inheriting the homepage shell.
-export const STANDALONE_DOCUMENT_PATHS = Object.freeze([
-    '/terms',
-    '/privacy',
-    '/contact',
-])
+export const STANDALONE_DOCUMENT_SEO = Object.freeze({
+    '/contact': { title: '联系我们 - 汝塔APP', description: '联系汝塔团队获取支持与合作信息。', lang: 'zh-CN' },
+    '/privacy': { title: '隐私政策 - 汝塔APP', description: '汝塔 LUTA 隐私政策。', lang: 'zh-CN' },
+    '/terms': { title: '用户协议 - 汝塔APP', description: '汝塔 LUTA 用户服务协议。', lang: 'zh-CN' },
+    '/tw/privacy': { title: '臺灣版隱私政策 - 汝塔APP', description: '汝塔 LUTA 臺灣版隱私政策。', lang: 'zh-TW' },
+    '/tw/terms': { title: '臺灣版使用者服務協議 - 汝塔APP', description: '汝塔 LUTA 臺灣版使用者服務協議。', lang: 'zh-TW' },
+})
+export const STANDALONE_DOCUMENT_PATHS = Object.freeze(Object.keys(STANDALONE_DOCUMENT_SEO))
 
 const OPEN_GRAPH_LOCALES = Object.freeze({
     'zh-cn': 'zh_CN',
@@ -29,6 +32,17 @@ function normalizePathname(pathname) {
 
 export function isStandaloneDocumentPath(pathname) {
     return STANDALONE_DOCUMENT_PATHS.includes(normalizePathname(pathname))
+}
+
+function updateMarketingAlternates(documentRef, links) {
+    for (const oldLink of documentRef.querySelectorAll?.('link[rel="alternate"][hreflang]') || []) oldLink.remove()
+    for (const { hreflang, href } of links) {
+        const link = documentRef.createElement('link')
+        link.setAttribute('rel', 'alternate')
+        link.setAttribute('hreflang', hreflang)
+        link.setAttribute('href', href)
+        documentRef.head.appendChild(link)
+    }
 }
 
 export function applyStandaloneDocumentMetadata({
@@ -45,6 +59,8 @@ export function applyStandaloneDocumentMetadata({
     }
 
     const canonicalUrl = `${MARKETING_ORIGIN}${canonicalPath}`
+    updateMarketingAlternates(documentRef, [])
+    for (const tag of documentRef.querySelectorAll?.('meta[property="og:locale:alternate"]') || []) tag.remove()
     documentRef.title = title
     setMeta(documentRef, 'link[rel="canonical"]', 'href', canonicalUrl)
     setMeta(documentRef, 'meta[property="og:url"]', 'content', canonicalUrl)
@@ -96,6 +112,7 @@ export function applyMarketingMetadata(
     if (!documentRef) return
 
     const seo = getMarketingSeoModel(content, pathname)
+    updateMarketingAlternates(documentRef, MARKETING_HREFLANG_LINKS)
     documentRef.documentElement.lang = content.locale
     documentRef.title = seo.title
 

@@ -7,13 +7,7 @@ const ROOT_HOMEPAGE_BY_LANGUAGE = Object.freeze(Object.fromEntries(
     ]),
 ))
 
-const LEGACY_ROOT_HOMEPAGE = Object.freeze({ experience: 'legacy' })
-
-/**
- * Active Chinese languages share the Marketing component tree. The defensive
- * Legacy fallback remains for unknown values; stale retired preferences are
- * normalized before this resolver runs.
- */
+// The root and the two language URLs always share the same public site.
 export function resolveRootHomepage(language) {
-    return ROOT_HOMEPAGE_BY_LANGUAGE[language] || LEGACY_ROOT_HOMEPAGE
+    return ROOT_HOMEPAGE_BY_LANGUAGE[language] || ROOT_HOMEPAGE_BY_LANGUAGE.zh
 }

@@ -10,6 +10,7 @@ import { hasSmartLinkBearer } from './smartLinkEntry.js'
 import { MOBILE_HANDOFF_POLICY } from './mobileAppHandoff.js'
 import {
     MEASUREMENT_CONSENT_VALUES,
+    readerMeasurementAllowed,
     readMeasurementConsent,
     subscribeMeasurementConsent,
 } from './measurementConsent.js'
@@ -663,6 +664,26 @@ export const trackWebsiteEvent = (eventName, params = {}) => {
         trackMetaCta(properties)
     }
     return captured
+}
+
+const readerUses = new Set([
+    'resume_selected', 'local_restored', 'source_opened', 'quote_link_copied',
+    'ask_selected', 'notes_selected', 'plan_selected', 'sync_selected', 'app_open_clicked',
+    'plain_opened', 'audio_started',
+])
+
+// Reading activity is optional. Only the edition and action are collected.
+export function trackReaderUse(action, edition) {
+    if (typeof window === 'undefined' || hasAnalyticsBearer(window)
+        || !readerMeasurementAllowed()
+        || !readerUses.has(action) || (edition !== undefined && !/^[A-Z]\d{4}[a-z]?$/.test(edition))) return false
+    return capturePosthogEvent('website_reading_interaction', {
+        surface: 'official_website',
+        page_path: sanitizePagePath(window.location.pathname),
+        device_os: resolveWebsiteDeviceOs(detectDevice()),
+        ...(edition ? { content_id: edition } : {}),
+        option_id: action,
+    })
 }
 
 export const trackWebsitePageView = (params = {}) => {

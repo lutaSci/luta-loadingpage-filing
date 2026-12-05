@@ -37,20 +37,22 @@ const PaperDocument = ({ title, content, headerAction }) => {
                             <ReactMarkdown
                                 remarkPlugins={[remarkGfm]}
                                 components={{
+                                    // The page already owns the H1. Preserve the visual style
+                                    // of the embedded document while nesting its outline.
                                     h1: ({ children }) => (
-                                        <h1 className="text-xl md:text-2xl font-semibold text-slate-800 mt-8 mb-4 first:mt-0">
-                                            {children}
-                                        </h1>
-                                    ),
-                                    h2: ({ children }) => (
-                                        <h2 className="text-lg md:text-xl font-semibold text-slate-800 mt-6 mb-3">
+                                        <h2 className="text-xl md:text-2xl font-semibold text-slate-800 mt-8 mb-4 first:mt-0">
                                             {children}
                                         </h2>
                                     ),
-                                    h3: ({ children }) => (
-                                        <h3 className="text-base md:text-lg font-semibold text-slate-800 mt-4 mb-2">
+                                    h2: ({ children }) => (
+                                        <h3 className="text-lg md:text-xl font-semibold text-slate-800 mt-6 mb-3">
                                             {children}
                                         </h3>
+                                    ),
+                                    h3: ({ children }) => (
+                                        <h4 className="text-base md:text-lg font-semibold text-slate-800 mt-4 mb-2">
+                                            {children}
+                                        </h4>
                                     ),
                                     p: ({ children }) => (
                                         <p className="text-[15px] leading-7 text-slate-700 mb-4">

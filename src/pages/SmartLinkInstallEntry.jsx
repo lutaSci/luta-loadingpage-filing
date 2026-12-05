@@ -1,8 +1,10 @@
 import Install from './Install.jsx'
-import RootHomepage from './RootHomepage.jsx'
+import InstallLanding from './MarketingLanding.jsx'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 
 export default function SmartLinkInstallEntry() {
     const { usesHomepageSurface } = useSmartLinkJourney()
-    return usesHomepageSurface ? <RootHomepage /> : <Install />
+    const { currentLanguage } = useLanguage()
+    return usesHomepageSurface ? <InstallLanding locale={currentLanguage === 'zhTW' ? 'zh-tw' : 'zh-cn'} /> : <Install />
 }

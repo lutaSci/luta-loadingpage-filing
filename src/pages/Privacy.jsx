@@ -1,37 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import content from '../content/privacy.md?raw'
 import { Link } from 'react-router-dom';
 import PaperDocument from '../components/PaperDocument';
 import { useLanguage } from '../contexts/LanguageContext';
 import { requestMeasurementConsentSettings } from '../lib/measurementConsent.js';
-import { applyStandaloneDocumentMetadata } from '../lib/marketingSeo.js';
+import { applyStandaloneDocumentMetadata, STANDALONE_DOCUMENT_SEO } from '../lib/marketingSeo.js';
 
 const Privacy = () => {
     const { currentLanguage } = useLanguage();
-    const [content, setContent] = useState('');
-
-    useEffect(() => {
-        // 动态导入Markdown内容
-        import(`../content/privacy.md?raw`)
-            .then(module => {
-                setContent(module.default);
-            })
-            .catch(error => {
-                console.error('Error loading privacy content:', error);
-                setContent('# 隐私政策\n\n加载中...');
-            });
-    }, []);
-
     // 动态更新页面标题与 self-canonical，避免继承首页 shell。
     useEffect(() => {
         const titles = {
-            zh: '隐私政策 - 汝塔APP',
+            zh: STANDALONE_DOCUMENT_SEO['/privacy'].title,
             zhTW: '隱私政策 - 汝塔APP',
             en: 'Privacy Policy - LUTA APP',
             ja: 'プライバシーポリシー - LUTA APP',
             ko: '개인정보 보호정책 - LUTA APP'
         };
         const descriptions = {
-            zh: '汝塔 LUTA 隐私政策。',
+            zh: STANDALONE_DOCUMENT_SEO['/privacy'].description,
             zhTW: '汝塔 LUTA 隱私政策。',
             en: 'LUTA privacy policy.',
             ja: 'LUTA プライバシーポリシー。',
