@@ -57,6 +57,15 @@ function LibraryBook({ edition: sutra }) {
             </a>
           )}
         </div>
+        {sutra.topics && (
+          <nav className="library-topics" aria-label="經句與出處">
+            {sutra.topics.map(([id, topic]) => (
+              <a key={id} href={bookPath + '#' + id}>
+                {topic}
+              </a>
+            ))}
+          </nav>
+        )}
         {paragraph && (
           <div className="library-local">
             <span>進度存在這個瀏覽器。</span>
@@ -81,6 +90,12 @@ export default function Library() {
       {editions.map((edition) => (
         <LibraryBook key={edition.path} edition={edition} />
       ))}
+      <section className="library-guide">
+        <h2>下次怎麼接著讀？</h2>
+        <p>
+          閱讀進度保存在目前的瀏覽器。用同一台裝置和瀏覽器回到這裡，點「繼續閱讀」即可回到上次的段落。想把某句留給自己或分享給朋友，可以點選那一句，再從「⋯」複製經句連結。
+        </p>
+      </section>
       <script type="application/ld+json">
         {JSON.stringify({
           '@context': 'https://schema.org',

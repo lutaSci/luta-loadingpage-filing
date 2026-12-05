@@ -467,15 +467,53 @@
   font-size: 13px;
 }
 .site-language {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  position: relative;
+  max-width: 100%;
 }
-.site-language select {
-  border: 0;
-  background: transparent;
-  appearance: none;
+.site-language summary,
+.site-language nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 11px;
+  font-size: 14px;
+  min-height: 42px;
+  white-space: nowrap;
+  border-radius: var(--pill);
+}
+.site-language summary {
+  list-style: none;
   cursor: pointer;
+  background: var(--assistant-surface);
+  border: 1px solid var(--line);
+}
+.site-language summary::-webkit-details-marker {
+  display: none;
+}
+.site-language[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.site-language nav {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  width: max(150px, 100%);
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow: var(--drop);
+}
+.site-language a:is([aria-current], :hover) {
+  color: var(--brand-ink);
+  background: var(--select);
+}
+.site-modal .modal-actions a.site-action + button {
+  background: var(--assistant-surface);
+  color: var(--ink);
+  box-shadow: none;
 }
 .site-modal {
   border: 1px solid rgb(255 255 255 / 0.9);
@@ -544,7 +582,7 @@
 }
 .site-modal .qr {
   display: block;
-  width: 124px;
+  width: 164px;
   aspect-ratio: 1;
   margin: 12px auto 5px;
 }
@@ -725,9 +763,13 @@ body:has(.luta-site) [data-measurement-prompt] button.bg-emerald-700 {
   background: #272828;
 }
 .device-tabs {
-  margin: 15px 0 0;
+  margin: 18px auto 0;
   display: flex;
   width: fit-content;
+}
+.device-tabs button {
+  min-width: 86px;
+  justify-content: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.luta-site) {

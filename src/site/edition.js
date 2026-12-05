@@ -13,12 +13,16 @@ export const sutra = {
   titleLine: '0848c05',
   resources:
     media.id === scriptureText.id && media.cbetaSha256 === scriptureText.sourceSha256 ? media : null,
-  introduction: '讀原文、聽朗讀、逐段對照白話，或選一句核對出處。',
+  introduction: '《心經》從「觀自在菩薩」起，正文共七段，可免費讀原文、逐段對照白話，或聽約一分半鐘的朗讀。兩篇序文收在正文後。',
+  topics: [
+    ['five-aggregates', '五蘊指什麼？'],
+    ['verse-source', '「色即是空」出自哪裡？'],
+  ],
   editionDetails: 'editions',
   seo: {
-    title: '心經全文｜玄奘譯《般若波羅蜜多心經》・CBETA T0251｜汝塔',
+    title: '心經全文、白話與朗讀｜玄奘譯《般若波羅蜜多心經》｜汝塔',
     description:
-      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文，切換繁簡、聽朗讀、逐段對照白話。可查 CBETA 出處、比較譯本並保存本機進度。',
+      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文，逐段看白話、聽朗讀、切換繁簡。點選經句可核對 CBETA T0251 行號，進度保存在這個瀏覽器。',
   },
   outline: [
     ['text', '經文'],

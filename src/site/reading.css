@@ -86,6 +86,31 @@
 }
 .library-info .library-intro {
   margin-top: 13px;
+  line-height: 1.75;
+}
+.library-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+  margin-top: 20px;
+  color: var(--brand-ink);
+}
+.library-topics a:hover {
+  text-decoration: underline;
+}
+.library-guide {
+  max-width: 42rem;
+  margin: 56px auto 0;
+  line-height: 1.8;
+}
+.library-guide h2 {
+  font-size: 22px;
+  font-weight: 480;
+}
+.library-guide p {
+  margin: 8px 0 0;
+  color: var(--muted);
 }
 .library-actions {
   display: flex;
@@ -436,6 +461,9 @@
   padding: 45px 0;
   border-bottom: 1px solid var(--line);
   scroll-margin-top: 82px;
+}
+.book-notes #five-aggregates {
+  margin-top: 36px;
 }
 .book-notes h2 {
   font-size: clamp(24px, 2.4vw, 33px);

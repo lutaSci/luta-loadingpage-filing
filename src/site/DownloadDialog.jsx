@@ -63,7 +63,7 @@ export default function DownloadDialog({ handoff, close }) {
     if (!adapter.isDesktop) return
     let live = true
     import('qrcode')
-      .then((q) => q.default.toDataURL(qrUrl, { width: 190, margin: 2, errorCorrectionLevel: 'M' }))
+      .then((q) => q.default.toDataURL(qrUrl, { scale: 9, margin: 4, errorCorrectionLevel: 'M' }))
       .then((url) => {
         if (live) setCode(url)
       })
@@ -136,24 +136,8 @@ export default function DownloadDialog({ handoff, close }) {
           )}
         </p>
       )}
-      {adapter.isDesktop && code && (
-        <>
-          <img className="qr" src={code} alt={tx('用手機掃描開啟汝塔', '用手机扫码打开汝塔')} />
-          <p className="qr-caption">{tx('使用手機相機掃描', '使用手机相机扫码')}</p>
-        </>
-      )}
-      {nativeLink && intent !== 'download' && (
-        <a
-          className="site-action"
-          href={nativeLink}
-          onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? sutra.id : undefined))}
-        >
-          {viaTabao ? tx('前往塔寶', '前往塔宝') : tx('開啟汝塔 App', '打开汝塔 App')}
-          <ExternalLink size={15} />
-        </a>
-      )}
       {adapter.platformSelectable && (
-        <div className="site-segments device-tabs">
+        <div className="site-segments device-tabs" role="group" aria-label={tx('下載平台', '下载平台')}>
           {['ios', 'android'].map((os) => (
             <button
               key={os}
@@ -165,7 +149,34 @@ export default function DownloadDialog({ handoff, close }) {
           ))}
         </div>
       )}
-      <div className="modal-actions">{storeActions}</div>
+      {adapter.isDesktop && code && (
+        <>
+          <img className="qr" src={code} alt={tx('汝塔行動入口 QR Code', '汝塔手机入口二维码')} />
+          <p className="qr-caption">
+            {viaTabao && nativeLink
+              ? tx(
+                  '用手機掃碼開啟塔寶，或依手機系統下載汝塔。',
+                  '用手机扫码打开塔宝，或按手机系统下载汝塔。'
+                )
+              : tx('用手機掃碼，依手機系統下載汝塔。', '用手机扫码，按手机系统下载汝塔。')}
+          </p>
+        </>
+      )}
+      <div className="modal-actions">
+        {!adapter.isDesktop && nativeLink && intent !== 'download' && (
+          <a
+            className="site-action"
+            href={nativeLink}
+            onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? sutra.id : undefined))}
+          >
+            {viaTabao
+              ? tx('在汝塔 App 開啟塔寶', '在汝塔 App 打开塔宝')
+              : tx('開啟汝塔 App', '打开汝塔 App')}
+            <ExternalLink size={15} />
+          </a>
+        )}
+        {storeActions}
+      </div>
       {adapter.testflightConfirmVisible && (
         <div className="modal-actions">
           <p>{tx('這個步驟將開啟 TestFlight 的商品頁。', '这一步将打开 TestFlight 的商店页面。')}</p>

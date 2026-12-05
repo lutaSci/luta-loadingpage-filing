@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, BookOpen, ChevronDown, Menu, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { config } from '../config/index.js'
 import { localizedPageHref } from '../lib/pageLocale.js'
 import {
@@ -259,9 +259,43 @@ function PrivacySettings() {
   )
 }
 
+function LanguageMenu() {
+  const { tx, locale } = useSite()
+  const { open, setOpen, container, trigger } = useMenu()
+  return (
+    <details
+      className="site-language"
+      ref={container}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
+      <summary ref={trigger}>
+        <Globe size={16} />
+        {tx('繁體中文', '简体中文')}
+        <ChevronDown size={14} />
+      </summary>
+      <nav aria-label={tx('選擇語言', '选择语言')}>
+        {['zh-tw', 'zh-cn'].map((lang) => (
+          <a
+            href={'/global/' + lang}
+            key={lang}
+            lang={lang}
+            aria-current={lang === locale ? 'true' : undefined}
+          >
+            {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
+            {lang === locale && <Check size={16} />}
+          </a>
+        ))}
+      </nav>
+    </details>
+  )
+}
+
 function SiteFooter() {
   const { tx, languageKey, locale, page } = useSite()
-  const homeLang = locale === 'zh-cn' ? 'zh-CN' : 'zh-TW'
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -307,23 +341,7 @@ function SiteFooter() {
         </div>
         <div>
           <h2>{tx('語言', '语言')}</h2>
-          {page === 'home' ? (
-            <label className="site-language">
-              <select
-                aria-label={tx('語言', '语言')}
-                value={homeLang}
-                onChange={(e) => {
-                  window.location.href = '/global/' + e.target.value.toLowerCase()
-                }}
-              >
-                <option value="zh-TW">繁體中文</option>
-                <option value="zh-CN">简体中文</option>
-              </select>
-              <ChevronDown size={14} />
-            </label>
-          ) : (
-            <span>繁體中文</span>
-          )}
+          {page === 'home' ? <LanguageMenu /> : <span>繁體中文</span>}
         </div>
       </div>
       <div className="site-footer-signature">

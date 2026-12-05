@@ -253,8 +253,8 @@ function LifeCards() {
             <div>
               <p>
                 {tx(
-                  '「色不異空，空不異色」出自哪一段？回到原文，看看這句前後怎麼說。',
-                  '「色不异空，空不异色」出自哪一段？回到原文，看看这句前后怎么说。'
+                  '「色即是空，空即是色」出自哪一段？回到原文，看看這句前後怎麼說。',
+                  '「色即是空，空即是色」出自哪一段？回到原文，看看这句前后怎么说。'
                 )}
               </p>
               <a href={bookPath + '#verse-source'}>
@@ -559,8 +559,8 @@ function Capabilities() {
     <section className="site-section feature-section" id="features">
       <SectionTitle label="App" title={tx('和塔寶一起修學。', '和塔宝一起修学。')}>
         {tx(
-          '找一本經、記下今天的功課，或看看這個月讀了多久。',
-          '找一本经、记下今天的功课，或看看这个月读了多久。'
+          '汝塔是讀經與修學 App。你可以先在網頁免費讀《心經》，也可以在 App 問塔寶、寫筆記，查看每天的修學紀錄。',
+          '汝塔是读经与修学 App。你可以先在网页免费读《心经》，也可以在 App 问塔宝、写笔记，查看每天的修学记录。'
         )}
       </SectionTitle>
       <div className="features-grid">

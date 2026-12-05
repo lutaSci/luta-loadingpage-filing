@@ -7,15 +7,25 @@ export default function HeartSutraNotes({ simplified }) {
     <div className="book-notes">
       <section id="verse-source">
         <span className="site-chip">經句與出處</span>
-        <h2>「色不異空」出自哪一段？</h2>
+        <h2>「色即是空，空即是色」出自哪裡？</h2>
         <blockquote>色不異空，空不異色，色即是空，空即是色</blockquote>
         <p>
-          這句在玄奘譯《心經》的第二段。開頭稱「舍利子」，說到色與空，之後接「受、想、行、識，亦復如是」。可回到原段連讀，也可核對《大正藏》第八冊第
-          848 頁下欄第 7 至 9 行。
+          「色即是空，空即是色」出自唐玄奘譯《般若波羅蜜多心經》第二段，見《大正藏》第八冊第 848 頁下欄第 8
+          行。這段先說「色不異空，空不異色」，接著談到受、想、行、識。
         </p>
         <div className="note-links">
-          <ArrowLink href={'#' + quoteId(sutra.paragraphs[1], 1)}>回到經句</ArrowLink>
-          <a href={textSource('0848c07')}>
+          <ArrowLink href={'#' + quoteId(sutra.paragraphs[1], 3)}>回到經句</ArrowLink>
+          <a href={textSource('0848c08')}>
+            核對 CBETA 原文 <ExternalLink size={14} />
+          </a>
+        </div>
+        <h2 id="five-aggregates">「照見五蘊皆空」的五蘊指什麼？</h2>
+        <p>
+          五蘊指色、受、想、行、識。「照見五蘊皆空」見於玄奘譯《心經》第一段。第二段先說色與空的關係，再說「受、想、行、識，亦復如是」。
+        </p>
+        <div className="note-links">
+          <ArrowLink href={'#' + quoteId(sutra.paragraphs[0], 1)}>讀「照見五蘊皆空」</ArrowLink>
+          <a href={textSource('0848c06')}>
             核對 CBETA 原文 <ExternalLink size={14} />
           </a>
         </div>

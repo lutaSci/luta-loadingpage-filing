@@ -340,7 +340,7 @@ export default function ProductDemo() {
       return glyph
     })
   return (
-    <div className="demo-wrap auto-slides">
+    <div className="demo-wrap auto-slides" data-nosnippet="">
       <div className="product-window">
         <PromptList examples={examples} selected={selected} choose={setSelected} />
         <div className="demo-dashboard" ref={view}>

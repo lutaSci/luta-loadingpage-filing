@@ -406,6 +406,26 @@ export default function Reader({ edition: sutra, Notes }) {
       <script type="application/ld+json">
         {JSON.stringify({
           '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: '閱讀專區',
+              item: 'https://lutaai.com' + libraryPath,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: sutra.title,
+              item: 'https://lutaai.com' + sutra.path,
+            },
+          ],
+        })}
+      </script>
+      <script type="application/ld+json">
+        {JSON.stringify({
+          '@context': 'https://schema.org',
           '@type': 'Book',
           name: sutra.title,
           alternateName: sutra.alternateName,
