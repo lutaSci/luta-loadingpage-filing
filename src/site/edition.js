@@ -1,4 +1,5 @@
 import scriptureText from './heart-sutra.json' with { type: 'json' }
+import media from './heart-sutra-media.json' with { type: 'json' }
 
 export const libraryPath = '/global/zh-tw/sutras'
 export const tabaoEntry = 'https://link.lutaai.com/l/lnk_ea1a0923382db2d7c3f51b08'
@@ -10,14 +11,14 @@ export const sutra = {
   volumeLabel: '大正藏第八冊',
   teiId: 'T08n0251',
   titleLine: '0848c05',
-  cover: '/site-media/turning-page.webp',
-  coverAlt: '在窗邊翻閱書本',
-  introduction: '讀全文、選句查出處，或對照兩個常見譯本。',
+  resources:
+    media.id === scriptureText.id && media.cbetaSha256 === scriptureText.sourceSha256 ? media : null,
+  introduction: '讀原文、聽朗讀、逐段對照白話，或選一句核對出處。',
   editionDetails: 'editions',
   seo: {
     title: '心經全文｜玄奘譯《般若波羅蜜多心經》・CBETA T0251｜汝塔',
     description:
-      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文。逐段核對 CBETA 出處、比較兩個心經譯本，閱讀序文並保存本機進度。',
+      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文，切換繁簡、聽朗讀、逐段對照白話。可查 CBETA 出處、比較譯本並保存本機進度。',
   },
   outline: [
     ['text', '經文'],
@@ -41,6 +42,21 @@ export const readingPages = {
 }
 
 const sizeKey = 'luta.read.font-size'
+const scriptKey = 'luta.read.script'
+export function readScript() {
+  try {
+    return localStorage.getItem(scriptKey) === 'hans' ? 'hans' : 'hant'
+  } catch {
+    return 'hant'
+  }
+}
+export function writeScript(script) {
+  try {
+    localStorage.setItem(scriptKey, script)
+  } catch {
+    /* The current page can still use the selected script. */
+  }
+}
 const progressKey = (edition) => 'luta.read.' + edition.id + '.' + edition.version
 const paragraphIds = new Map(
   editions.map((edition) => [edition, new Set(edition.paragraphs.map((p) => p.id))])

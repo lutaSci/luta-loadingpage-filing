@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight, ExternalLink, Plus } from 'lucide-react'
 import { ActionLink, ArrowLink } from './SiteFrame.jsx'
 import { sutra, quoteId, textSource } from './edition.js'
 
-export default function HeartSutraNotes() {
+export default function HeartSutraNotes({ simplified }) {
   return (
     <div className="book-notes">
       <section id="verse-source">
@@ -29,8 +29,8 @@ export default function HeartSutraNotes() {
         <div className="edition-pair">
           <div>
             <span>本頁讀本 · T0251</span>
-            <h3>般若波羅蜜多心經</h3>
-            <p>唐三藏法師玄奘譯</p>
+            <h3>{simplified?.title || sutra.title}</h3>
+            <p>{simplified?.translator || sutra.translator}</p>
             <a href={textSource('0848c05')}>
               核對本譯 <ExternalLink size={13} />
             </a>
@@ -52,7 +52,7 @@ export default function HeartSutraNotes() {
           想誦讀玄奘譯的經文，可以從「觀自在菩薩」開始。兩篇序在底本中列於經文之前，本頁將它們收在下方，保留原來的次序與出處。
         </p>
         <p>
-          遇到想多看一眼的句子，點選它即可看出處，或複製直達該句的連結。用同一個瀏覽器回來時，可以從上次的段落繼續讀。
+          點選一句經文，可以看本段白話、聽本段朗讀、查看出處，或複製直達該句的連結。用同一個瀏覽器回來時，可以從上次的段落繼續讀。
         </p>
         <ArrowLink href="#text">回到正文第一句</ArrowLink>
       </section>
@@ -62,12 +62,12 @@ export default function HeartSutraNotes() {
         {sutra.prefaces.map((v, i) => (
           <details className="preface" id={'preface-' + (i + 1)} key={v.line}>
             <summary>
-              <span>{v.title}</span>
+              <span>{simplified?.prefaces?.[i]?.title || v.title}</span>
               <Plus size={18} />
             </summary>
             <div>
-              {i === 1 && <p>唐釋慧忠撰</p>}
-              <p>{v.text}</p>
+              {i === 1 && <p>{simplified ? '唐释慧忠撰' : '唐釋慧忠撰'}</p>}
+              <p lang={simplified ? 'zh-Hans' : 'zh-Hant'}>{simplified?.prefaces?.[i]?.text || v.text}</p>
               <a href={textSource(v.line)}>
                 查看 CBETA {v.line}
                 <ExternalLink size={14} />
@@ -82,6 +82,11 @@ export default function HeartSutraNotes() {
             下載底本 XML
           </a>{' '}
           · <a href={sutra.source}>CBETA 檔案紀錄</a> · <a href="https://cbeta.org/copyright">使用說明</a>
+        </p>
+        <p className="book-credit">
+          白話與朗讀取自汝塔 App
+          的玄奘譯《心經》（T0251）。白話按正文段落對照，繁體白話與簡體經文經字形轉換。核對引文時可查閱上方
+          CBETA 底本。
         </p>
       </section>
       <div className="book-end">

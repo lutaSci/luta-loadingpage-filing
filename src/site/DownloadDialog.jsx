@@ -15,7 +15,7 @@ export default function DownloadDialog({ handoff, close }) {
   const { locale, tx, editionId } = useSite()
   const { usesHomepageSurface, controller } = useSmartLinkJourney()
   const content = getMarketingContent(locale)
-  const { intent, quote } = handoff
+  const { intent, quote, viaTabao } = handoff
   const placement = 'website_' + intent
   const direct = useStoreActionAdapter({ locale: content.locale, placement })
   const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement })
@@ -25,15 +25,30 @@ export default function DownloadDialog({ handoff, close }) {
   const dialog = useRef(null)
   const entry = buildInstallEntryUrl(placement)
   const nativeLink =
-    config.smartLink.appLinkBase &&
-    (intent === 'ask' ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
-  const qrUrl = intent === 'ask' && nativeLink ? nativeLink : entry
+    config.smartLink.appLinkBase && (viaTabao ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
+  const qrUrl = viaTabao && nativeLink ? nativeLink : entry
   const titles = {
     ask: tx('在 App 問塔寶', '在 App 问塔宝'),
     notes: tx('在 App 寫筆記', '在 App 写笔记'),
     plan: tx('在 App 安排閱讀計畫', '在 App 安排阅读计划'),
+    listen: tx('在 App 聽經', '在 App 听经'),
+    count: tx('在 App 用塔寶計數', '在 App 用塔宝计数'),
+    calendar: tx('在 App 查看修學日曆', '在 App 查看修学日历'),
+    statistics: tx('在 App 查看修學統計', '在 App 查看修学统计'),
     sync: tx('換裝置閱讀', '换设备阅读'),
     download: tx('下載汝塔 App', '下载汝塔 App'),
+  }
+  const tips = {
+    listen: tx('在汝塔搜尋經名，選擇有音訊的版本就能聽讀。', '在汝塔搜索经名，选择有音频的版本就能听读。'),
+    count: tx(
+      '打開塔寶，選「現在開始計數」或「記下已念的遍數」。',
+      '打开塔宝，选“现在开始计数”或“记下已念的遍数”。'
+    ),
+    calendar: tx('到「我的」打開修學日曆，選一天查看紀錄。', '到“我的”打开修学日历，选一天查看记录。'),
+    statistics: tx(
+      '問塔寶這週念了幾遍，或從修學日曆右上角打開修學總覽。',
+      '问塔宝这周念了几遍，或从修学日历右上角打开修学总览。'
+    ),
   }
   useEffect(() => {
     const node = dialog.current
@@ -100,9 +115,10 @@ export default function DownloadDialog({ handoff, close }) {
         <X size={17} />
       </button>
       <h2 id="handoff-title">{titles[intent]}</h2>
+      {tips[intent] && <p>{tips[intent]}</p>}
       {quote && (
         <>
-          <blockquote lang="zh-Hant">{quote}</blockquote>
+          <blockquote lang={handoff.quoteLang}>{quote}</blockquote>
           <button className="soft-action" onClick={copy}>
             <Copy size={15} />
             {tx('複製經句', '复制经句')}
@@ -132,7 +148,7 @@ export default function DownloadDialog({ handoff, close }) {
           href={nativeLink}
           onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? sutra.id : undefined))}
         >
-          {intent === 'ask' ? tx('前往塔寶', '前往塔宝') : tx('開啟汝塔 App', '打开汝塔 App')}
+          {viaTabao ? tx('前往塔寶', '前往塔宝') : tx('開啟汝塔 App', '打开汝塔 App')}
           <ExternalLink size={15} />
         </a>
       )}

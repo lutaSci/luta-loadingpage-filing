@@ -81,3 +81,23 @@ test('the distributed CBETA file and sentence links match the selected edition',
         }
     }
 })
+
+test('Luta audio, vernacular text and script variants follow the same seven CBETA paragraphs', async () => {
+    const source = JSON.parse(await readFile(new URL('../src/site/heart-sutra.json', import.meta.url)))
+    const media = JSON.parse(await readFile(new URL('../src/site/heart-sutra-media.json', import.meta.url)))
+    assert.equal(media.id, source.id)
+    assert.equal(media.cbetaSha256, source.sourceSha256)
+    assert.equal(media.simplified.prefaces.length, source.prefaces.length)
+    assert.deepEqual(Object.keys(media.paragraphs), source.paragraphs.map(p => p.id))
+    const recording = await readFile(new URL('.' + media.audio.src, dist))
+    assert.equal(createHash('sha256').update(recording).digest('hex'), media.audio.sha256)
+    let end = 0
+    for (const p of source.paragraphs) {
+        const data = media.paragraphs[p.id]
+        assert.ok(data.cfi && data.plain.hant && data.plain.hans)
+        assert.equal(data.simplified.length, p.phrases.length)
+        assert.ok(data.audio.sources.length && data.audio.start >= end && data.audio.end > data.audio.start)
+        end = data.audio.end
+    }
+    assert.equal(end, media.audio.duration)
+})

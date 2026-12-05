@@ -7,10 +7,10 @@ import {
   CalendarDays,
   Check,
   Feather,
-  Monitor,
+  BookMarked,
   Pause,
   Play,
-  Smartphone,
+  SquarePlus,
   Sun,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +22,8 @@ import {
 import { ActionLink, ArrowLink, Daylight, SectionTitle } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
 import { bookPath, libraryPath } from './edition.js'
-import ProductDemo from './ProductDemo.jsx'
+import ProductDemo, { TabaoWelcome } from './ProductDemo.jsx'
+import TimedTabs from './TimedTabs.jsx'
 import './home.css'
 
 const photo = (name) => '/site-media/' + name + '.webp'
@@ -31,11 +32,16 @@ function ScrollStory() {
   const { tx, motion } = useSite()
   const container = useRef(null)
   const parts = [
-    { text: tx('在通勤途中讀一段，', '在通勤途中读一段，') },
-    { text: tx('與塔寶聊聊', '和塔宝聊聊'), tone: 'blue', Icon: MessageCircle },
-    { text: tx('今天的疑問。下次打開汝塔，從', '今天的疑问。下次打开汝塔，从') },
-    { text: tx('上次的經句', '上次的经句'), tone: 'mint', Icon: BookOpen },
-    { text: tx('繼續讀下去。', '继续读下去。') },
+    {
+      text: tx(
+        '讀到「照見五蘊皆空」，想知道五蘊是什麼？選取經文',
+        '读到“照见五蕴皆空”，想知道五蕴是什么？选中经文'
+      ),
+    },
+    { text: tx('查詞典', '查词典'), tone: 'sepia', Icon: BookMarked },
+    { text: tx('，也可以', '，也可以') },
+    { text: tx('問塔寶', '问塔宝'), tone: 'mint', Icon: MessageCircle },
+    { text: tx('，這一句和自己的生活有什麼關係。', '，这一句和自己的生活有什么关系。') },
   ]
   const title = parts.map((part) => part.text).join('')
   let letter = 0
@@ -75,8 +81,28 @@ function ScrollStory() {
   return (
     <section className="scroll-story" ref={container}>
       <div className="scroll-stage">
-        <div className="scroll-photo first" aria-hidden="true">
-          <img src={photo('app-reading')} alt="" loading="lazy" />
+        <div className="scroll-photo first">
+          <div className="dictionary-detail">
+            <p className="dictionary-verse" lang="zh-Hant">
+              照見<mark>五蘊</mark>皆空，度一切苦厄。
+            </p>
+            <div className="dictionary-entry">
+              <div>
+                <strong>{tx('五蘊', '五蕴')}</strong>
+                <ActionLink
+                  className="dictionary-ask"
+                  intent="ask"
+                  quote="照見五蘊皆空"
+                  aria-label={tx('在 App 問塔寶「五蘊」', '在 App 问塔宝“五蕴”')}
+                >
+                  <span className="tabao-outline" aria-hidden="true" />
+                  {tx('問塔寶', '问塔宝')}
+                </ActionLink>
+              </div>
+              <p lang="zh-Hant">【術語】色受想行識之五法，皆積集為性者，故云五蘊。</p>
+              <small lang="zh-Hant">《丁福保佛學大辭典》</small>
+            </div>
+          </div>
         </div>
         <p aria-label={title}>
           {parts.map(({ text, tone, Icon }, part) => (
@@ -90,14 +116,18 @@ function ScrollStory() {
             </span>
           ))}
         </p>
-        <div className="scroll-photo second" aria-hidden="true">
-          <div className="story-product">
-            <div>
-              <img alt="" src="/favicon.png" loading="lazy" />
-              <p>{tx('今天想讀哪一句？', '今天想读哪一句？')}</p>
-              <p>色不異空，空不異色。</p>
-            </div>
-            <img src={photo('app-tabao')} alt="" loading="lazy" />
+        <div className="scroll-photo second">
+          <div className="tabao-detail">
+            <TabaoWelcome />
+            <ActionLink
+              intent="ask"
+              quote="照見五蘊皆空"
+              className="suggested-question"
+              aria-label={tx('在 App 問塔寶「五蘊皆空」', '在 App 问塔宝“五蕴皆空”')}
+            >
+              {tx('怎麼從生活中理解「五蘊」？', '怎么从生活中理解“五蕴”？')}
+              <ArrowUpRight size={16} />
+            </ActionLink>
           </div>
         </div>
       </div>
@@ -108,6 +138,7 @@ function ScrollStory() {
 function PersonalScenes() {
   const { tx } = useSite()
   const [selected, setSelected] = useState(0)
+  const view = useRef(null)
   const options = [
     {
       name: tx('清晨', '清晨'),
@@ -116,7 +147,6 @@ function PersonalScenes() {
       caption: tx('早起，先讀一段', '早起，先读一段'),
       task: tx('閱讀《心經》', '阅读《心经》'),
       line: tx('讀到經文開頭', '读到经文开头'),
-      intent: 'read',
     },
     {
       name: tx('通勤', '通勤'),
@@ -125,7 +155,6 @@ function PersonalScenes() {
       caption: tx('在車上，接著昨天讀', '在车上，接着昨天读'),
       task: tx('回到上次的段落', '回到上次的段落'),
       line: tx('讀到「色不異空」', '读到「色不异空」'),
-      intent: 'continue',
     },
     {
       name: tx('夜晚', '夜晚'),
@@ -134,12 +163,11 @@ function PersonalScenes() {
       caption: tx('睡前，留下讀後的想法', '睡前，留下读后的想法'),
       task: tx('寫一則筆記', '写一则笔记'),
       line: tx('再讀一次今天的摘句', '再读一次今天的摘句'),
-      intent: 'notes',
     },
   ]
   const s = options[selected]
   return (
-    <section className="site-section personal-section" id="remember">
+    <section className="site-section personal-section auto-slides" id="remember">
       <SectionTitle
         label={tx('閱讀日常', '阅读日常')}
         title={tx('記得你讀到的地方。', '记得你读到的地方。')}
@@ -149,8 +177,23 @@ function PersonalScenes() {
           '读到的一句话、写下的一个问题，下一次打开时还找得到。'
         )}
       </SectionTitle>
-      <div className="personal-stage">
-        <img className="personal-photo" key={s.image} src={photo(s.image)} alt={s.alt} loading="lazy" />
+      <div
+        ref={view}
+        className="personal-stage"
+        id="scene-view"
+        role="tabpanel"
+        aria-labelledby={'scene-view-' + selected}
+      >
+        {options.map((option, i) => (
+          <img
+            className="personal-photo"
+            key={option.image}
+            src={photo(option.image)}
+            alt={option.alt}
+            aria-hidden={selected !== i}
+            loading="lazy"
+          />
+        ))}
         <div className="memory-slip slip-quote">
           <span className="slip-label">{tx('今日摘句', '今日摘句')}</span>
           <BookOpen size={17} />
@@ -162,24 +205,32 @@ function PersonalScenes() {
         </div>
         <div className="memory-slip slip-plan">
           <span className="slip-label">{tx('閱讀計畫', '阅读计划')}</span>
-          <p>
+          <p key={s.task}>
             <CalendarDays size={15} />
             {s.task}
           </p>
-          <small>{s.line}</small>
+          <small key={s.line}>{s.line}</small>
         </div>
         <div className="memory-slip slip-note">
           <Bookmark size={16} />
-          <p>{s.caption}</p>
+          <p key={s.caption}>{s.caption}</p>
         </div>
       </div>
-      <div className="site-segments personal-tabs" aria-label={tx('選擇閱讀情境', '选择阅读场景')}>
-        {options.map((v, i) => (
-          <button key={v.image} aria-pressed={selected === i} onClick={() => setSelected(i)}>
-            <img src={photo(v.image)} alt="" loading="lazy" />
-            {v.name}
-          </button>
-        ))}
+      <div className="personal-tabs">
+        <TimedTabs
+          labels={options.map((option) => (
+            <>
+              <img src={photo(option.image)} alt="" loading="lazy" />
+              {option.name}
+            </>
+          ))}
+          label={tx('閱讀日常', '阅读日常')}
+          view={view}
+          panel="scene-view"
+          selected={selected}
+          onSelect={setSelected}
+          duration={12}
+        />
       </div>
     </section>
   )
@@ -315,10 +366,10 @@ function ReadingFeature() {
           if (Math.abs(diff) < 0.002) {
             position.current = destination.current
             destination.current = null
-          } else position.current += diff * (1 - Math.exp(-dt / 92))
+          } else position.current += diff * (1 - Math.exp(-dt / 180))
           paint()
         } else if (!hover && !paused) {
-          position.current -= dt / 2450
+          position.current -= dt / 12000
           paint()
         }
       }
@@ -422,7 +473,7 @@ function FeatureSample({ index }) {
       <small>CBETA T0251</small>
     </>,
     <>
-      <img src="/favicon.png" alt="" loading="lazy" />
+      <span className="tabao-portrait" />
       <span>{tx('色不異空，空不異色。', '色不异空，空不异色。')}</span>
       <MessageCircle />
     </>,
@@ -436,8 +487,8 @@ function FeatureSample({ index }) {
       <Check />
     </>,
     <>
-      <Smartphone />
-      <Monitor />
+      <SquarePlus />
+      <span>{tx('阿彌陀佛 · 108 遍', '阿弥陀佛 · 108 遍')}</span>
     </>,
     <>
       <Headphones />
@@ -489,27 +540,27 @@ function Capabilities() {
       'plan',
     ],
     [
-      Bookmark,
-      tx('接著上次讀', '接着上次读'),
+      SquarePlus,
+      tx('計數與修學紀錄', '计数与修学记录'),
       tx(
-        '同一個瀏覽器會記住經文位置，回到閱讀專區即可續讀。',
-        '同一个浏览器会记住经文位置，回到阅读专区即可续读。'
+        '請塔寶記下念佛遍數，打開修學日曆，查看讀經時間與修學天數。',
+        '请塔宝记下念佛遍数，打开修学日历，查看读经时间与修学天数。'
       ),
-      libraryPath,
+      'count',
     ],
     [
       Headphones,
       tx('在 App 聽經', '在 App 听经'),
       tx('打開汝塔 App，在有音訊的經典中選擇聽讀。', '打开汝塔 App，在有音频的经典中选择听读。'),
-      'download',
+      'listen',
     ],
   ]
   return (
     <section className="site-section feature-section" id="features">
-      <SectionTitle label="App" title={tx('一部經，可以這樣讀。', '一部经，可以这样读。')}>
+      <SectionTitle label="App" title={tx('和塔寶一起修學。', '和塔宝一起修学。')}>
         {tx(
-          '讀經、聽經、做筆記，把每一次想重讀的經句留下。',
-          '读经、听经、做笔记，把每一次想重读的经句留下。'
+          '找一本經、記下今天的功課，或看看這個月讀了多久。',
+          '找一本经、记下今天的功课，或看看这个月读了多久。'
         )}
       </SectionTitle>
       <div className="features-grid">
@@ -558,7 +609,12 @@ export default function Home() {
             ))}
           </h1>
           <p>
-            <span>{tx('讀經、聽經，和塔寶聊聊經文。', '读经、听经，和塔宝聊聊经文。')}</span>
+            <span>{tx('找經、讀經、聽經，有疑問就問塔寶。', '找经、读经、听经，有疑问就问塔宝。')}</span>
+            <span>
+              {tx('念佛計數、訂修學計畫，', '念佛计数、订修学计划，')}
+              <wbr />
+              {tx('查看修學日曆與統計。', '查看修学日历与统计。')}
+            </span>
           </p>
         </div>
         <ProductDemo />

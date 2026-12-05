@@ -26,7 +26,7 @@ const content = {
         path: sharedPaths['zh-cn'],
         metadata: {
             title: '汝塔 LUTA｜佛教经典阅读与理解工具',
-            description: '阅读佛教经典原文与白话译文，在需要时获得 AI 辅助理解，并记录自己的阅读、思考与修学历程。',
+            description: '免费在线阅读玄奘译《心经》。用汝塔 App 找经、听经、问塔宝、写笔记，也可以念佛计数、制定修学计划，通过日历查看修学记录与统计。',
             keywords: '汝塔,LUTA,佛教经典,经典阅读,白话译文,AI辅助理解,修学记录',
         },
         brand: { name: '汝塔', latin: 'LUTA' },
@@ -229,7 +229,7 @@ const content = {
         path: sharedPaths['zh-tw'],
         metadata: {
             title: '汝塔 LUTA｜佛教經典閱讀與理解工具',
-            description: '閱讀佛教經典原文與白話譯文，在需要時獲得 AI 輔助理解，並記錄自己的閱讀、思考與修學歷程。',
+            description: '免費線上閱讀玄奘譯《心經》。用汝塔 App 找經、聽經、問塔寶、寫筆記，也可以念佛計數、訂修學計畫，從日曆查看修學紀錄與統計。',
             keywords: '汝塔,LUTA,佛教經典,經典閱讀,白話譯文,AI輔助理解,修學記錄',
         },
         brand: { name: '汝塔', latin: 'LUTA' },

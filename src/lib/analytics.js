@@ -669,6 +669,7 @@ export const trackWebsiteEvent = (eventName, params = {}) => {
 const readerUses = new Set([
     'resume_selected', 'local_restored', 'source_opened', 'quote_link_copied',
     'ask_selected', 'notes_selected', 'plan_selected', 'sync_selected', 'app_open_clicked',
+    'plain_opened', 'audio_started',
 ])
 
 // Reading activity is optional. Only the edition and action are collected.

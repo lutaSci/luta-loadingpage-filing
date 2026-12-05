@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Menu, X } from 'lucide-react'
 import { config } from '../config/index.js'
 import { localizedPageHref } from '../lib/pageLocale.js'
 import {
@@ -18,17 +18,17 @@ const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
 export function ActionLink({
   intent = 'download',
   quote = '',
+  quoteLang = 'zh-Hant',
   children,
   className = 'site-action',
   ...props
 }) {
   const { openApp, quickDownload, languageKey, editionId } = useSite()
+  const viaTabao = ['ask', 'count', 'calendar', 'statistics'].includes(intent)
   return (
     <a
       href={
-        intent === 'ask' && config.smartLink.appLinkBase
-          ? tabaoEntry
-          : localizedPageHref('/install', languageKey)
+        viaTabao && config.smartLink.appLinkBase ? tabaoEntry : localizedPageHref('/install', languageKey)
       }
       className={className}
       {...props}
@@ -38,7 +38,7 @@ export function ActionLink({
         if (intent === 'download' && quickDownload?.()) return
         if (['ask', 'notes', 'plan', 'sync'].includes(intent))
           trackReaderUse(intent + '_selected', editionId || (quote ? sutra.id : undefined))
-        openApp({ intent, quote })
+        openApp({ intent, quote, quoteLang, viaTabao })
       }}
     >
       {children}
@@ -50,40 +50,26 @@ function Wordmark() {
   const { home } = useSite()
   return (
     <a href={home} className="site-wordmark" aria-label="汝塔 Luta">
+      <img src="/site-media/luta-icon.webp" alt="" width="32" height="32" />
       <span>Luta</span>
       <span className="wordmark-cjk">汝塔</span>
     </a>
   )
 }
 
-function Header({ page }) {
-  const { home, tx } = useSite()
-  const [compact, setCompact] = useState(false)
+function useMenu() {
   const [open, setOpen] = useState(false)
-  const menuRef = useRef(null)
-  const headerRef = useRef(null)
-  const items = [
-    [home + '#remember', tx('閱讀日常', '阅读日常')],
-    [home + '#scenes', tx('使用情境', '使用场景')],
-    [home + '#features', tx('App 功能', 'App 功能')],
-    [libraryPath, tx('閱讀專區', '阅读专区')],
-  ]
-  useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 48)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  const container = useRef(null)
+  const trigger = useRef(null)
   useEffect(() => {
     if (!open) return
     const escape = (e) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        menuRef.current?.focus()
-      }
+      if (e.key !== 'Escape') return
+      if (container.current?.contains(document.activeElement)) trigger.current?.focus()
+      setOpen(false)
     }
     const outside = (e) => {
-      if (!headerRef.current?.contains(e.target)) setOpen(false)
+      if (!container.current?.contains(e.target)) setOpen(false)
     }
     document.addEventListener('keydown', escape)
     document.addEventListener('pointerdown', outside)
@@ -92,19 +78,77 @@ function Header({ page }) {
       document.removeEventListener('pointerdown', outside)
     }
   }, [open])
-  const links = items.map(([href, label]) => (
-    <a
-      key={href}
-      href={href}
-      onClick={() => setOpen(false)}
-      aria-current={href === libraryPath && page === 'library' ? 'page' : undefined}
+  return { open, setOpen, container, trigger }
+}
+
+function ReadingMenu({ page }) {
+  const { tx } = useSite()
+  const { open, setOpen, container, trigger } = useMenu()
+  return (
+    <div
+      ref={container}
+      className="site-reading-menu"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') setOpen(true)
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) setOpen(false)
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
     >
+      <a
+        href={libraryPath}
+        aria-current={page === 'library' ? 'page' : undefined}
+        onFocus={() => setOpen(true)}
+      >
+        {tx('閱讀專區', '阅读专区')}
+      </a>
+      <button
+        type="button"
+        ref={trigger}
+        aria-label={tx('經書選單', '经书菜单')}
+        aria-controls="site-book-links"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronDown size={15} />
+      </button>
+      <div className="site-book-links" id="site-book-links" hidden={!open}>
+        <a href={bookPath} aria-current={page === 'reader' ? 'page' : undefined}>
+          <BookOpen size={17} />
+          {tx('讀《心經》', '读《心经》')}
+          <ArrowRight size={14} />
+        </a>
+      </div>
+    </div>
+  )
+}
+
+function Header({ page }) {
+  const { home, tx } = useSite()
+  const [compact, setCompact] = useState(false)
+  const { open, setOpen, container, trigger } = useMenu()
+  const items = [
+    [home + '#remember', tx('閱讀日常', '阅读日常')],
+    [home + '#scenes', tx('使用情境', '使用场景')],
+    [home + '#features', tx('App 功能', 'App 功能')],
+  ]
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 48)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  const links = items.map(([href, label]) => (
+    <a key={href} href={href} onClick={() => setOpen(false)}>
       {label}
     </a>
   ))
   return (
     <header
-      ref={headerRef}
+      ref={container}
       className={'site-header' + (compact ? ' compact' : '') + (open ? ' expanded' : '')}
     >
       <div className="site-header-row">
@@ -112,7 +156,7 @@ function Header({ page }) {
           className="site-menu-button"
           aria-expanded={open}
           aria-controls="site-mobile-menu"
-          ref={menuRef}
+          ref={trigger}
           aria-label={open ? tx('關閉選單', '关闭菜单') : tx('開啟選單', '打开菜单')}
           onClick={() => setOpen(!open)}
         >
@@ -121,11 +165,9 @@ function Header({ page }) {
         <Wordmark />
         <nav className="site-nav" aria-label={tx('主導覽', '主导航')}>
           {links}
+          <ReadingMenu page={page} />
         </nav>
         <div className="site-header-end">
-          <a className="site-header-read" href={bookPath}>
-            {tx('讀《心經》', '读《心经》')}
-          </a>
           <ActionLink>{tx('下載 App', '下载 App')}</ActionLink>
         </div>
       </div>
@@ -136,6 +178,22 @@ function Header({ page }) {
         aria-label={tx('行動版導覽', '移动导航')}
       >
         {links}
+        <a
+          href={libraryPath}
+          aria-current={page === 'library' ? 'page' : undefined}
+          onClick={() => setOpen(false)}
+        >
+          {tx('閱讀專區', '阅读专区')}
+        </a>
+        <a
+          className="site-mobile-book"
+          href={bookPath}
+          aria-current={page === 'reader' ? 'page' : undefined}
+          onClick={() => setOpen(false)}
+        >
+          <BookOpen size={16} />
+          {tx('讀《心經》', '读《心经》')}
+        </a>
         <ActionLink>{tx('下載汝塔 App', '下载汝塔 App')}</ActionLink>
       </nav>
     </header>
@@ -272,7 +330,7 @@ function SiteFooter() {
         <a href={'/global/' + locale} aria-label="汝塔 Luta">
           Luta
         </a>
-        <p>{tx('與你一起讀', '与你一起读')}</p>
+        <p>{tx('與你一起修學', '与你一起修学')}</p>
       </div>
       <div className="site-footer-bottom">
         <span>{tx('汝塔 · 經典閱讀與聽讀', '汝塔 · 经典阅读与听读')}</span>

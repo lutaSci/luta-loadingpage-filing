@@ -1,333 +1,349 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ArrowRightLeft,
   ArrowUpRight,
-  BookOpen,
-  Bookmark,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  CircleCheck,
-  Clock3,
-  Highlighter,
-  MessageCircle,
-  Pause,
-  Play,
-  Signal,
-  StickyNote,
-  Wifi,
   BatteryFull,
+  BookOpen,
+  CalendarDays,
+  CalendarPlus,
+  ChartNoAxesColumn,
+  Headphones,
+  MessageCircle,
+  NotebookPen,
+  Signal,
+  SquarePlus,
+  Wifi,
 } from 'lucide-react'
-import { bookPath, sutra } from './edition.js'
+import { bookPath, quoteId, sutra } from './edition.js'
 import { ActionLink } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
+import TimedTabs from './TimedTabs.jsx'
+import CatalogCover from './CatalogCover.jsx'
 
-const modes = ['read', 'notes', 'plan', 'ask']
-const modeIcons = [BookOpen, StickyNote, CalendarDays, MessageCircle]
-
-function Conversation({ choose }) {
+export function TabaoWelcome() {
   const { tx } = useSite()
-  const [pick, setPick] = useState('')
-  const lines = [
-    ['read', tx('從第一句讀起', '从第一句读起')],
-    ['ask', tx('帶一句經文問塔寶', '带一句经文问塔宝')],
-    ['notes', tx('記下閱讀心得', '记下阅读心得')],
-    ['plan', tx('安排下一次閱讀', '安排下一次阅读')],
+  return (
+    <div className="tabao-welcome">
+      <img src="/site-media/tabao.webp" alt="" width="98" height="98" />
+      <div>
+        <strong>{tx('塔寶', '塔宝')}</strong>
+        <p>
+          {tx(
+            '塔寶在，陪您讀經解義、整理修學，也聽您說說心裡話。',
+            '塔宝在，陪您读经解义、整理修学，也听您说说心里话。'
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// Both clips visualize 324 recitations from the same App practice example.
+function PracticeChart({ mode }) {
+  const { motion } = useSite()
+  const ref = useRef(null)
+  const [still, setStill] = useState(false)
+  const source = '/site-media/practice-324-' + mode
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    let observer
+    const play = () => video.play().catch(() => setStill(true))
+    const appear = video.closest('.demo-result').getAnimations()[0]
+    // Wait for the reply and for the chart itself to enter the viewport.
+    Promise.resolve(appear?.finished)
+      .then(() => {
+        if (!video.isConnected) return
+        if (!window.IntersectionObserver) return play()
+        observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.intersectionRatio < 0.5) return
+            observer.disconnect()
+            play()
+          },
+          { threshold: 0.5 }
+        )
+        observer.observe(video)
+      })
+      .catch(() => {})
+    return () => observer?.disconnect()
+  }, [motion])
+
+  return motion && !still ? (
+    <video
+      ref={ref}
+      className="practice-chart"
+      src={source + '.mp4'}
+      muted
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      onError={() => setStill(true)}
+    />
+  ) : (
+    <img className="practice-chart" src={source + '.webp'} alt="" />
+  )
+}
+
+function PracticeWeek() {
+  const { tx } = useSite()
+  const days = ['一', '二', '三', '四', '五', '六', '日']
+  return (
+    <>
+      <div className="week-summary">
+        <strong>{tx('修學日曆', '修学日历')}</strong>
+        <span>{tx('本週修學 3 日', '本周修学 3 日')}</span>
+      </div>
+      <div className="practice-week" aria-hidden="true">
+        {days.map((day, i) => (
+          <div key={day} className={[0, 2, 4].includes(i) ? 'recorded' : ''}>
+            <small>{day}</small>
+            {i + 1}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function PracticeStats({ petals, onSwitch }) {
+  const { tx } = useSite()
+  const mode = petals ? 'petals' : 'beads'
+  const switchLabel = petals ? tx('切換為佛珠', '切换为佛珠') : tx('切換為花瓣', '切换为花瓣')
+  return (
+    <>
+      <div className="practice-total">
+        <strong>念佛 324 遍</strong>
+        <button type="button" onClick={onSwitch} aria-label={switchLabel} title={switchLabel}>
+          <img src={'/site-media/icon-' + mode + '.webp'} width="22" height="22" alt="" />
+          {petals ? '花瓣' : tx('串聯', '串联')}
+          <ArrowRightLeft size={13} aria-hidden="true" />
+        </button>
+      </div>
+      <PracticeChart key={mode} mode={mode} />
+      <small className="chart-legend">
+        {petals
+          ? tx('每片花瓣 10 遍，最後一片 4 遍', '每片花瓣 10 遍，最后一片 4 遍')
+          : tx('每顆佛珠 10 遍，最後一顆 4 遍', '每颗佛珠 10 遍，最后一颗 4 遍')}
+      </small>
+    </>
+  )
+}
+
+function BookResult() {
+  const { tx, locale } = useSite()
+  const title = tx(sutra.title, sutra.resources?.simplified?.title || sutra.title)
+  return (
+    <a
+      className="demo-book"
+      href={bookPath}
+      aria-label={tx('線上閱讀', '在线阅读') + '《' + title + '》全文'}
+    >
+      <CatalogCover edition={sutra} simplified={locale === 'zh-cn'} />
+      <div>
+        <strong>{title}</strong>
+        <small>{sutra.translatorName}</small>
+        <small>{tx(sutra.resources?.catalog?.category, sutra.resources?.simplified?.category)}</small>
+      </div>
+      <ArrowRight size={17} aria-hidden="true" />
+    </a>
+  )
+}
+
+function conversations(tx, stats) {
+  return [
+    {
+      name: tx('找經', '找经'),
+      prompt: tx('幫我找《心經》，我想先讀再聽。', '帮我找《心经》，我想先读再听。'),
+      reply: tx(
+        '這是玄奘譯的《心經》。打開就能讀全文、聽朗讀，也可以逐段看白話。',
+        '这是玄奘译的《心经》。打开就能读全文、听朗读，也可以逐段看白话。'
+      ),
+      result: <BookResult />,
+      action: tx('在 App 聽經', '在 App 听经'),
+      intent: 'listen',
+      Icon: Headphones,
+    },
+    {
+      name: tx('問經', '问经'),
+      prompt: tx('「照見五蘊皆空」裡的五蘊是什麼？', '“照见五蕴皆空”里的五蕴是什么？'),
+      reply: tx(
+        '五蘊指色、受、想、行、識。《心經》先說色與空，接著說「受、想、行、識，亦復如是」。',
+        '五蕴指色、受、想、行、识。《心经》先说色与空，接着说“受、想、行、识，亦复如是”。'
+      ),
+      result: (
+        <a className="demo-citation" href={bookPath + '#' + quoteId(sutra.paragraphs[0], 1)}>
+          <p lang="zh-Hant">照見五蘊皆空，度一切苦厄。</p>
+          <span>
+            {tx('回到《心經》原文', '回到《心经》原文')} <ArrowRight size={16} />
+          </span>
+        </a>
+      ),
+      action: tx('在 App 問塔寶', '在 App 问塔宝'),
+      intent: 'ask',
+      quote: '照見五蘊皆空',
+      Icon: MessageCircle,
+    },
+    {
+      name: tx('筆記', '笔记'),
+      prompt: tx('「心無罣礙」讓我想到，放不下時先停一停。', '“心无罣碍”让我想到，放不下时先停一停。'),
+      reply: tx(
+        '這句出自《心經》。可以連同今天的體會，寫在經句旁邊。',
+        '这句出自《心经》。可以连同今天的体会，写在经句旁边。'
+      ),
+      result: (
+        <>
+          <span className="note-quote" lang="zh-Hant">
+            心無罣礙
+          </span>
+          <p>
+            {tx(
+              '遇到放不下的事，先停一停，看看自己在擔心什麼。',
+              '遇到放不下的事，先停一停，看看自己在担心什么。'
+            )}
+          </p>
+        </>
+      ),
+      action: tx('在 App 寫筆記', '在 App 写笔记'),
+      intent: 'notes',
+      quote: '心無罣礙',
+      Icon: NotebookPen,
+    },
+    {
+      name: tx('計數', '计数'),
+      shortcut: tx('念佛計數', '念佛计数'),
+      prompt: tx('今天念了 108 遍阿彌陀佛，幫我記下來。', '今天念了 108 遍阿弥陀佛，帮我记下来。'),
+      reply: tx(
+        '確認後就能儲存。下次也可以選「現在開始計數」，邊念邊記。',
+        '确认后就能保存。下次也可以选“现在开始计数”，边念边记。'
+      ),
+      result: (
+        <>
+          <small>{tx('本次新增 · 今天', '本次新增 · 今天')}</small>
+          <div className="demo-tally">
+            <strong>{tx('阿彌陀佛', '阿弥陀佛')}</strong>
+            <span>
+              <b>108</b> 遍
+            </span>
+          </div>
+        </>
+      ),
+      action: tx('在 App 用塔寶計數', '在 App 用塔宝计数'),
+      intent: 'count',
+      Icon: SquarePlus,
+    },
+    {
+      name: tx('計畫', '计划'),
+      shortcut: tx('訂修學計畫', '订修学计划'),
+      prompt: tx(
+        '我想從明天起，每天讀一遍《心經》，先讀七天。',
+        '我想从明天起，每天读一遍《心经》，先读七天。'
+      ),
+      reply: tx(
+        '這樣安排可以嗎？日期和遍數都可以在儲存前調整。',
+        '这样安排可以吗？日期和遍数都可以在保存前调整。'
+      ),
+      result: (
+        <>
+          <small>{tx('修學計畫', '修学计划')}</small>
+          <strong>{tx('讀誦《心經》', '读诵《心经》')}</strong>
+          <p>{tx('明天開始 · 每日 1 遍 · 共 7 天', '明天开始 · 每日 1 遍 · 共 7 天')}</p>
+        </>
+      ),
+      action: tx('在 App 訂計畫', '在 App 订计划'),
+      intent: 'plan',
+      Icon: CalendarPlus,
+    },
+    {
+      name: tx('日曆', '日历'),
+      shortcut: tx('看修學日曆', '看修学日历'),
+      prompt: tx('這週哪幾天有修學紀錄？', '这周哪几天有修学记录？'),
+      reply: tx(
+        '週一、週三和週五。打開日曆，點日期就能看當天的紀錄。',
+        '周一、周三和周五。打开日历，点日期就能看当天的记录。'
+      ),
+      result: <PracticeWeek />,
+      action: tx('在 App 查看修學日曆', '在 App 查看修学日历'),
+      intent: 'calendar',
+      Icon: CalendarDays,
+    },
+    {
+      name: tx('統計', '统计'),
+      shortcut: tx('看修學統計', '看修学统计'),
+      prompt: tx('這週我念了幾遍佛號？', '这周我念了几遍佛号？'),
+      reply: tx('你這週念了 324 遍阿彌陀佛。', '你这周念了 324 遍阿弥陀佛。'),
+      result: stats,
+      action: tx('在 App 查看修學統計', '在 App 查看修学统计'),
+      intent: 'statistics',
+      Icon: ChartNoAxesColumn,
+    },
   ]
+}
+
+function PromptList({ examples, selected, choose }) {
+  const { tx } = useSite()
   return (
     <div className="demo-conversation">
-      <div className="demo-avatar">
-        <span className="tabao-portrait" aria-hidden="true" />
+      <TabaoWelcome />
+      <div className="demo-prompts" role="group" aria-label={tx('選擇塔寶對話', '选择塔宝对话')}>
+        {examples.map((example, i) => (
+          <button
+            className={example.shortcut ? 'quick-task' : 'suggested-question'}
+            key={example.name}
+            type="button"
+            aria-controls="demo-reply"
+            aria-pressed={i === selected}
+            onClick={() => choose(i)}
+          >
+            {example.shortcut ? (
+              <>
+                <example.Icon size={18} />
+                {example.shortcut}
+              </>
+            ) : (
+              <>
+                {example.prompt}
+                <ArrowRight size={17} />
+              </>
+            )}
+          </button>
+        ))}
       </div>
-      <div className="demo-person">
-        {tx('塔寶', '塔宝')}
-        <span> · </span>
-        {tx('一起讀《心經》', '一起读《心经》')}
-        <ChevronRight size={12} />
-      </div>
-      <div className="demo-bubbles">
-        <p>{tx('今天想讀一小段嗎？', '今天想读一小段吗？')}</p>
-        <p>{tx('我們可以從玄奘譯的《心經》開始。', '我们可以从玄奘译的《心经》开始。')}</p>
-        <div className="demo-choices">
-          <strong>{tx('你想怎麼讀？', '你想怎么读？')}</strong>
-          {lines.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={pick === key}
-              onClick={() => {
-                setPick(key)
-                choose(key)
-              }}
-            >
-              {label}
-              <span>{pick === key && <Check size={12} />}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <ActionLink className="demo-composer" intent="ask">
+      <ActionLink intent="ask" className="demo-composer">
         <MessageCircle size={18} />
         {tx('在 App 問塔寶', '在 App 问塔宝')}
-        <ArrowUpRight size={18} />
+        <ArrowUpRight size={17} />
       </ActionLink>
     </div>
   )
 }
 
-function PanelHeading({ label, title }) {
-  const { tx } = useSite()
-  return (
-    <div className="demo-panel-heading">
-      <span>{label}</span>
-      <h3>{title}</h3>
-      <a
-        className="demo-heading-link"
-        href={bookPath}
-        aria-label={tx('開啟《心經》全文', '打开《心经》全文')}
-      >
-        <BookOpen size={19} />
-      </a>
-    </div>
-  )
-}
-
-function FirstReadingWidget() {
-  const { tx } = useSite()
-  const facts = [
-    [BookOpen, tx('經名', '经名'), tx('心經', '心经')],
-    [Bookmark, tx('譯者', '译者'), tx('唐玄奘', '唐玄奘')],
-    [Highlighter, tx('底本', '底本'), tx('大正藏', '大正藏')],
-    [StickyNote, tx('經號', '经号'), sutra.id],
-  ]
-  const excerpts = [
-    [0, 0, tx('開篇', '开篇')],
-    [1, 1, tx('色與空', '色与空')],
-    [3, 2, tx('無罣礙', '无罣碍')],
-  ]
-  return (
-    <>
-      <div className="demo-module demo-facts">
-        <div className="demo-module-label">
-          <BookOpen />
-          {tx('今天的讀本', '今天的读本')}
-        </div>
-        <dl>
-          {facts.map((fact) => {
-            const [Icon, label, value] = fact
-            return (
-              <div key={label}>
-                <Icon />
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            )
-          })}
-        </dl>
-      </div>
-      <div className="demo-module demo-sampler">
-        <h4>{tx('今天想讀哪一句？', '今天想读哪一句？')}</h4>
-        <p>{tx('選一句，回到《心經》原文。', '选一句，回到《心经》原文。')}</p>
-        <div className="sampler-cards">
-          {excerpts.map(([para, line, label]) => {
-            const paragraph = sutra.paragraphs[para]
-            return (
-              <a key={para} href={bookPath + '#' + paragraph.id + '-s' + (line + 1)}>
-                <BookOpen size={12} />
-                <small>{label}</small>
-                <strong lang="zh-Hant">{paragraph.phrases[line].text}</strong>
-              </a>
-            )
-          })}
-        </div>
-        <a className="site-action" href={bookPath}>
-          {tx('線上閱讀全文', '在线阅读全文')}
-        </a>
-      </div>
-    </>
-  )
-}
-
-function ProductPanel({ mode }) {
-  const { tx } = useSite()
-  if (mode === 'read')
-    return (
-      <>
-        <PanelHeading label={tx('經典閱讀', '经典阅读')} title={tx('今天讀《心經》', '今天读《心经》')} />
-        <FirstReadingWidget />
-        <div className="demo-module">
-          <div className="demo-module-label">
-            <BookOpen />
-            {tx('般若波羅蜜多心經', '般若波罗蜜多心经')}
-          </div>
-          <p className="demo-verse" lang="zh-Hant">
-            {sutra.paragraphs[0].text}
-          </p>
-          <a className="demo-row" href={bookPath}>
-            {tx('線上閱讀全文', '在线阅读全文')}
-            <ArrowRight size={15} />
-          </a>
-        </div>
-        <div className="demo-module">
-          <div className="demo-module-label">
-            <Highlighter />
-            {tx('讀到這一句', '读到这一句')}
-          </div>
-          <p lang="zh-Hant">色不異空，空不異色。</p>
-          <a href={bookPath + '#verse-source'} className="demo-row">
-            {tx('查看出處', '查看出处')}
-            <ChevronRight size={16} />
-          </a>
-        </div>
-      </>
-    )
-  if (mode === 'notes')
-    return (
-      <>
-        <PanelHeading label={tx('閱讀手記', '阅读手记')} title={tx('留下一句經文', '留下一句经文')} />
-        <div className="demo-module">
-          <div className="demo-module-label">
-            <Bookmark />
-            {tx('《心經》摘句', '《心经》摘句')}
-          </div>
-          <p className="demo-verse" lang="zh-Hant">
-            色即是空，空即是色。
-          </p>
-          <ActionLink className="demo-row" intent="notes" quote="色即是空，空即是色。">
-            {tx('在 App 寫筆記', '在 App 写笔记')}
-            <ArrowRight size={15} />
-          </ActionLink>
-        </div>
-        <div className="demo-module">
-          <div className="demo-module-label">
-            <BookOpen />
-            {tx('回到原段', '回到原段')}
-          </div>
-          <a className="demo-row" href={bookPath + '#' + sutra.paragraphs[1].id}>
-            {tx('玄奘譯《心經》', '玄奘译《心经》')}
-            <ChevronRight size={16} />
-          </a>
-        </div>
-      </>
-    )
-  if (mode === 'plan')
-    return (
-      <>
-        <PanelHeading label={tx('修學計畫', '修学计划')} title={tx('留一點時間讀經', '留一点时间读经')} />
-        <div className="demo-module">
-          <div className="demo-module-label">
-            <CalendarDays />
-            {tx('讀經安排', '读经安排')}
-          </div>
-          <p className="demo-line">
-            <CircleCheck />
-            {tx('今天・讀《心經》', '今天・读《心经》')}
-          </p>
-          <p className="demo-line">
-            <Clock3 />
-            {tx('明天・重讀摘句', '明天・重读摘句')}
-          </p>
-        </div>
-        <div className="demo-module">
-          <ActionLink className="demo-row" intent="plan">
-            {tx('在 App 安排自己的計畫', '在 App 安排自己的计划')}
-            <ArrowRight size={15} />
-          </ActionLink>
-        </div>
-      </>
-    )
-  return (
-    <>
-      <PanelHeading label={tx('問塔寶', '问塔宝')} title={tx('想問哪一句？', '想问哪一句？')} />
-      <div className="demo-module">
-        <div className="demo-module-label">
-          <MessageCircle />
-          {tx('選取的經句', '选取的经句')}
-        </div>
-        <p className="demo-verse" lang="zh-Hant">
-          色不異空，空不異色。
-        </p>
-        <ActionLink className="demo-row" intent="ask" quote="色不異空，空不異色。">
-          {tx('在 App 問塔寶', '在 App 问塔宝')}
-          <ArrowUpRight size={16} />
-        </ActionLink>
-      </div>
-    </>
-  )
-}
-
 export default function ProductDemo() {
   const { tx, motion } = useSite()
-  const labels = [tx('閱讀', '阅读'), tx('筆記', '笔记'), tx('計畫', '计划'), tx('塔寶', '塔宝')]
-  const [mode, setMode] = useState('read')
-  const [playing, setPlaying] = useState(true)
-  const [visible, setVisible] = useState(false)
-  const [hover, setHover] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const area = useRef(null)
-  const tabs = useRef([])
-  const id = useId()
-  useEffect(() => {
-    if (!window.IntersectionObserver) {
-      setVisible(true)
-      return
-    }
-    const observer = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 })
-    observer.observe(area.current)
-    return () => observer.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!motion || !visible || !playing || hover || focused) return
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setMode((s) => modes[(modes.indexOf(s) + 1) % modes.length])
-    }, 5500)
-    return () => clearInterval(timer)
-  }, [motion, visible, playing, hover, focused])
-  const choose = (next) => {
-    setMode(next)
-    setPlaying(false)
-  }
-  const renderTab = (m, i) => (
-    <button
-      key={m}
-      id={id + m}
-      ref={(el) => {
-        tabs.current[i] = el
-      }}
-      type="button"
-      role="tab"
-      aria-selected={m === mode}
-      aria-controls={id + 'panel'}
-      tabIndex={m === mode ? 0 : -1}
-      onClick={() => choose(m)}
-      onKeyDown={(e) => {
-        const delta = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: modes.length - 1 - i }[e.key]
-        if (delta === undefined) return
-        e.preventDefault()
-        const index = (i + delta + modes.length) % modes.length
-        choose(modes[index])
-        tabs.current[index]?.focus()
-      }}
-    >
-      {labels[i]}
-    </button>
-  )
+  const [selected, setSelected] = useState(0)
+  const [petals, setPetals] = useState(true)
+  const view = useRef(null)
+  const examples = conversations(tx, <PracticeStats petals={petals} onSwitch={() => setPetals(!petals)} />)
+  const { name, prompt, reply, result, Icon, intent, quote, action } = examples[selected]
+  let delay = 550
+  const typed =
+    motion &&
+    Array.from(reply, (char, i) => {
+      const glyph = (
+        <span key={i} style={{ animationDelay: delay + 'ms' }}>
+          {char}
+        </span>
+      )
+      delay += /[。！？]/u.test(char) ? 175 : 57
+      return glyph
+    })
   return (
-    <div
-      className="demo-wrap"
-      ref={area}
-      onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') setHover(true)
-      }}
-      onPointerLeave={() => setHover(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
-      }}
-    >
+    <div className="demo-wrap auto-slides">
       <div className="product-window">
-        <Conversation choose={choose} />
-        <div className="demo-dashboard">
+        <PromptList examples={examples} selected={selected} choose={setSelected} />
+        <div className="demo-dashboard" ref={view}>
           <div className="demo-status" aria-hidden="true">
             <strong>9:41</strong>
             <span />
@@ -335,41 +351,48 @@ export default function ProductDemo() {
             <Wifi />
             <BatteryFull />
           </div>
-          <div className="demo-tab-bar" role="tablist" aria-label={tx('App 功能展示', 'App 功能展示')}>
-            {modes.map(renderTab)}
-          </div>
+          <TimedTabs
+            toggleOnActive
+            clockKey={petals}
+            labels={examples.map((example) => example.name)}
+            label={tx('塔寶對話示範', '塔宝对话示范')}
+            selected={selected}
+            onSelect={setSelected}
+            panel="demo-reply"
+            view={view}
+            duration={10}
+          />
           <div
             className="demo-panel"
-            key={mode}
-            id={id + 'panel'}
+            id="demo-reply"
             role="tabpanel"
-            aria-labelledby={id + mode}
+            aria-labelledby={'demo-reply-' + selected}
           >
-            <ProductPanel mode={mode} />
+            <div className="demo-thread" key={name}>
+              <p className="demo-question">{prompt}</p>
+              <div className="demo-response" style={{ '--result-delay': delay + 'ms' }}>
+                <div className="demo-speaker">
+                  <span className="tabao-portrait" aria-hidden="true" />
+                  <strong>{tx('塔寶', '塔宝')}</strong>
+                  <small>{tx('對話示範', '对话示范')}</small>
+                </div>
+                <p className="demo-answer">{typed || reply}</p>
+                <div className="demo-result">{result}</div>
+                <ActionLink className="demo-action" intent={intent} quote={quote}>
+                  <Icon size={17} />
+                  {action}
+                  <ArrowUpRight size={15} />
+                </ActionLink>
+              </div>
+            </div>
           </div>
-          <div className="demo-mobile-dock" aria-label={tx('功能捷徑', '功能快捷入口')}>
-            {modes.map((m, i) => {
-              const Icon = modeIcons[i]
-              return (
-                <button key={m} onClick={() => choose(m)} aria-pressed={mode === m}>
-                  <Icon size={18} />
-                  <span>{labels[i]}</span>
-                </button>
-              )
-            })}
-          </div>
+          <a className="demo-mobile-read" href={bookPath}>
+            <BookOpen size={17} />
+            {tx('線上閱讀《心經》', '在线阅读《心经》')}
+            <ArrowRight size={16} />
+          </a>
         </div>
       </div>
-      {motion && (
-        <button
-          className="demo-play"
-          type="button"
-          aria-label={playing ? tx('暫停自動切換', '暂停自动切换') : tx('播放自動切換', '播放自动切换')}
-          onClick={() => setPlaying(!playing)}
-        >
-          {playing ? <Pause size={14} /> : <Play size={14} />}
-        </button>
-      )}
     </div>
   )
 }

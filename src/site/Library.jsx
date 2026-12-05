@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, ChevronRight } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { editions, libraryPath, readProgress } from './edition.js'
+import CatalogCover from './CatalogCover.jsx'
 import './reading.css'
 
 function LibraryBook({ edition: sutra }) {
@@ -21,7 +22,9 @@ function LibraryBook({ edition: sutra }) {
   const paragraph = sutra.paragraphs.find((p) => p.id === resume)
   return (
     <article className="library-window">
-      <img className="library-photo" src={sutra.cover} alt={sutra.coverAlt} width="355" height="495" />
+      <a className="library-photo" href={bookPath} aria-label={'閱讀《' + sutra.title + '》'}>
+        <CatalogCover edition={sutra} />
+      </a>
       <div className="library-info">
         <span className="site-chip">CBETA · {sutra.id}</span>
         <h2>{sutra.title}</h2>

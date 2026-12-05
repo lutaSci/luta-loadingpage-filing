@@ -25,9 +25,7 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
     <SiteFrame locale={locale} page={page} quickDownload={quickDownload} editionId={edition?.id}>
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
       {page === 'reader' && edition ? (
-        <Reader key={edition.path} edition={edition}>
-          {Notes && <Notes />}
-        </Reader>
+        <Reader key={edition.path} edition={edition} Notes={Notes} />
       ) : page === 'library' ? (
         <Library />
       ) : (

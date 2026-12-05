@@ -3,24 +3,27 @@ import {
   BookOpen,
   ChevronDown,
   ExternalLink,
-  Link as LinkIcon,
+  Headphones,
+  Languages,
   List,
-  MessageCircle,
   Minus,
-  NotebookPen,
+  Pause,
   Plus,
-  X,
 } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
-import { ActionLink, Daylight } from './SiteFrame.jsx'
+import { Daylight } from './SiteFrame.jsx'
+import ReadingAudio from './ReadingAudio.jsx'
+import PassageTools from './PassageTools.jsx'
 import {
   libraryPath,
   readProgress,
   quoteId,
   readSize,
+  readScript,
   textSource,
   writeProgress,
   writeSize,
+  writeScript,
 } from './edition.js'
 import './reading.css'
 
@@ -51,10 +54,12 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
         setCurrent(found.p.id)
         writeProgress(sutra, found.p.id)
         setPicked(found.i === undefined ? null : { p: found.p, i: found.i })
-      } else if (hash === 'text') {
-        writeProgress(sutra, sutra.paragraphs[0].id)
-        setCurrent(sutra.paragraphs[0].id)
+      } else {
         setPicked(null)
+        if (hash === 'text') {
+          writeProgress(sutra, sutra.paragraphs[0].id)
+          setCurrent(sutra.paragraphs[0].id)
+        }
       }
       if (target) {
         const details = target.closest('details')
@@ -62,6 +67,7 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
         target.scrollIntoView({ block: 'start', behavior: 'instant' })
       }
       frame = requestAnimationFrame(() => {
+        frame = 0
         saveEnabled = true
       })
     }
@@ -100,9 +106,14 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
   }, [sutra, setPicked, setCurrent])
 }
 
-function ScriptureParagraph({ paragraph, selected, choose }) {
+function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
   const [cursor, setCursor] = useState(0)
   const handleKey = (event, index) => {
+    if (event.key === 'Tab' && !event.shiftKey && selected === index) {
+      event.preventDefault()
+      document.querySelector('#passage-actions button')?.focus()
+      return
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       choose(paragraph, index)
@@ -128,11 +139,12 @@ function ScriptureParagraph({ paragraph, selected, choose }) {
           role="button"
           tabIndex={index === cursor ? 0 : -1}
           aria-pressed={selected === index}
+          aria-controls={selected === index ? 'passage-actions' : undefined}
           onFocus={() => setCursor(index)}
           onClick={() => choose(paragraph, index)}
           onKeyDown={(event) => handleKey(event, index)}
         >
-          {phrase.text}
+          {simplified?.[index] || phrase.text}
         </span>
       ))}
     </p>
@@ -156,7 +168,7 @@ function Contents({ outline, active, onNavigate }) {
   )
 }
 
-function ReaderTools({ outline, size, changeSize, active }) {
+function ReaderTools({ outline, size, changeSize, active, children }) {
   const [tool, setTool] = useState('')
   const el = useRef(null)
   useEffect(() => {
@@ -187,6 +199,7 @@ function ReaderTools({ outline, size, changeSize, active }) {
         <List size={16} />
         目錄
       </button>
+      {children}
       <button aria-expanded={tool === 'size'} onClick={() => setTool(tool === 'size' ? '' : 'size')}>
         字級
         <ChevronDown size={14} />
@@ -215,82 +228,26 @@ function ReaderTools({ outline, size, changeSize, active }) {
   )
 }
 
-function PassageTools({ edition: sutra, picked, onClose }) {
-  const [more, setMore] = useState(false)
-  const [source, setSource] = useState(false)
-  const [copyStatus, setCopyStatus] = useState('')
-  const { p, i } = picked
-  const phrase = p.phrases[i]
-  const id = quoteId(p, i)
-  const share = async () => {
-    const url = new URL(sutra.path, location.origin)
-    url.hash = id
-    try {
-      await navigator.clipboard.writeText(url.href)
-      trackReaderUse('quote_link_copied', sutra.id)
-      setCopyStatus('已複製經句連結')
-    } catch {
-      setCopyStatus(url.href)
-    }
-  }
-  return (
-    <div className="passage-actions">
-      <div className="passage-row">
-        <button
-          onClick={() => {
-            if (!source) trackReaderUse('source_opened', sutra.id)
-            setSource(!source)
-          }}
-          aria-expanded={source}
-        >
-          <BookOpen size={15} />
-          查看出處
-        </button>
-        <ActionLink className="passage-link" intent="ask" quote={phrase.text}>
-          <MessageCircle size={15} />在 App 問塔寶
-        </ActionLink>
-        <button onClick={() => setMore(!more)} aria-expanded={more} aria-label="更多選句操作">
-          ···
-        </button>
-        <button onClick={onClose} aria-label="取消選句">
-          <X size={15} />
-        </button>
-      </div>
-      {source && (
-        <p className="passage-source">
-          {sutra.translator} · {sutra.volumeLabel} · {sutra.id}{' '}
-          <a href={textSource(phrase.line, sutra)} target="_blank" rel="noreferrer">
-            CBETA {phrase.line}
-            <ExternalLink size={13} />
-          </a>
-        </p>
-      )}
-      {more && (
-        <div className="passage-row secondary">
-          <button onClick={share}>
-            <LinkIcon size={15} />
-            複製經句連結
-          </button>
-          <ActionLink intent="notes" quote={phrase.text} className="passage-link">
-            <NotebookPen size={15} />在 App 寫筆記
-          </ActionLink>
-        </div>
-      )}
-      {copyStatus && (
-        <p className="status" role="status">
-          {copyStatus}
-        </p>
-      )}
-    </div>
-  )
-}
-
-export default function Reader({ edition: sutra, children }) {
+export default function Reader({ edition: sutra, Notes }) {
   const [size, setSize] = useState(1)
+  const [script, setScript] = useState('hant')
+  const [showPlain, setShowPlain] = useState(false)
+  const audio = useRef(null)
+  const [listening, setListening] = useState(null)
   const [picked, setPicked] = useState(null)
   const [current, setCurrent] = useState(sutra.paragraphs[0].id)
   const [section, setSection] = useState('text')
-  useEffect(() => setSize(readSize()), [])
+  const { resources } = sutra
+  const materials = resources?.paragraphs
+  const canListen = Boolean(resources?.audio?.src && resources.audio.duration)
+  const fullAudio = canListen && sutra.paragraphs.every((p) => materials?.[p.id]?.audio)
+  const hasPlain = sutra.paragraphs.some((p) => materials?.[p.id]?.plain?.[script])
+  const simplified = script === 'hans' && resources?.simplified
+  const lang = simplified ? 'zh-Hans' : 'zh-Hant'
+  useEffect(() => {
+    setSize(readSize())
+    if (resources?.simplified) setScript(readScript())
+  }, [resources])
   useReadingPosition(sutra, setPicked, setCurrent)
   useEffect(() => {
     const sections = sutra.outline.map(([id]) => document.getElementById(id))
@@ -326,9 +283,9 @@ export default function Reader({ edition: sutra, children }) {
           <a href={libraryPath} className="site-chip">
             閱讀專區
           </a>
-          <h1>{sutra.title}</h1>
+          <h1 lang={lang}>{simplified?.title || sutra.title}</h1>
           <p>
-            {sutra.translator} <span>·</span>{' '}
+            {simplified?.translator || sutra.translator} <span>·</span>{' '}
             <a href={textSource(sutra.titleLine, sutra)}>
               CBETA {sutra.id}
               <ExternalLink size={13} />
@@ -356,31 +313,64 @@ export default function Reader({ edition: sutra, children }) {
                   setSize(s)
                   writeSize(s)
                 }}
-              />
+              >
+                {fullAudio && (
+                  <button
+                    id="listen"
+                    aria-label={listening?.scope === 'all' ? '暫停全文' : '聽全文'}
+                    aria-pressed={listening?.scope === 'all'}
+                    onClick={() => audio.current.toggle('all')}
+                  >
+                    {listening?.scope === 'all' ? <Pause size={15} /> : <Headphones size={15} />}
+                    {listening?.scope === 'all' ? '暫停' : '聽'}
+                  </button>
+                )}
+                {hasPlain && (
+                  <button
+                    aria-pressed={showPlain}
+                    onClick={() => {
+                      if (!showPlain) trackReaderUse('plain_opened', sutra.id)
+                      setShowPlain(!showPlain)
+                    }}
+                  >
+                    白話
+                  </button>
+                )}
+                {resources?.simplified && (
+                  <button
+                    aria-label={simplified ? '切換為繁體' : '切換為簡體'}
+                    onClick={() => {
+                      const next = simplified ? 'hant' : 'hans'
+                      setScript(next)
+                      writeScript(next)
+                    }}
+                  >
+                    <Languages size={15} />
+                    {simplified ? '繁體' : '简体'}
+                  </button>
+                )}
+              </ReaderTools>
             </div>
-            <div className="sutra-text" id="text" style={{ '--reader-scale': sizes[size] }}>
+            <div className="sutra-text" id="text" lang={lang} style={{ '--reader-scale': sizes[size] }}>
               {sutra.paragraphs.map((p) => (
                 <div
                   id={p.id}
                   data-sutra-paragraph=""
                   data-current={current === p.id || undefined}
+                  data-playing={listening?.paragraph === p.id || undefined}
                   key={p.id}
                 >
                   <ScriptureParagraph
                     paragraph={p}
+                    simplified={simplified && materials?.[p.id]?.simplified}
                     selected={picked?.p.id === p.id ? picked.i : null}
                     choose={choose}
                   />
-                  {picked?.p.id === p.id && (
-                    <PassageTools
-                      edition={sutra}
-                      key={quoteId(p, picked.i)}
-                      picked={picked}
-                      onClose={() => {
-                        document.getElementById(quoteId(p, picked.i))?.focus({ preventScroll: true })
-                        setPicked(null)
-                      }}
-                    />
+                  {materials?.[p.id]?.plain?.[script] && (
+                    <p className="plain-text" hidden={!showPlain}>
+                      <small>{simplified ? '汝塔白话' : '汝塔白話'}</small>
+                      {materials[p.id].plain[script]}
+                    </p>
                   )}
                 </div>
               ))}
@@ -388,7 +378,31 @@ export default function Reader({ edition: sutra, children }) {
           </div>
         </div>
       </div>
-      {children}
+      {picked && (
+        <PassageTools
+          key={quoteId(picked.p, picked.i)}
+          edition={sutra}
+          picked={picked}
+          script={script}
+          playing={listening?.scope === picked.p.id}
+          play={
+            canListen && materials?.[picked.p.id]?.audio ? () => audio.current.toggle(picked.p.id) : null
+          }
+          close={setPicked}
+        />
+      )}
+      {canListen && (
+        <ReadingAudio
+          ref={audio}
+          edition={sutra}
+          onProgress={(next) => {
+            setListening((prev) =>
+              prev?.scope === next?.scope && prev?.paragraph === next?.paragraph ? prev : next
+            )
+          }}
+        />
+      )}
+      {Notes && <Notes simplified={simplified} />}
       <script type="application/ld+json">
         {JSON.stringify({
           '@context': 'https://schema.org',
