@@ -170,6 +170,13 @@ test('crawler discovery files expose the canonical marketing routes and protect 
     }
 })
 
+test('reading pages keep their metadata when the language provider mounts or changes language', async () => {
+    const provider = await readFile(new URL('../src/contexts/LanguageContext.jsx', import.meta.url), 'utf8')
+    const effect = provider.slice(provider.indexOf('useEffect(() =>'))
+    const beforeDocumentUpdates = effect.slice(0, effect.indexOf('document.'))
+    assert.match(beforeDocumentUpdates, /if \(readingPages\[window\.location\.pathname.*\]\) return/)
+})
+
 test('standalone legal and contact pages self-canonicalize instead of inheriting the homepage shell', async () => {
     const { applyStandaloneDocumentMetadata, isStandaloneDocumentPath } = await import('../src/lib/marketingSeo.js')
 
