@@ -518,7 +518,9 @@
   align-items: center;
   gap: 8px;
 }
-.wisdom-heading { justify-content: space-between; margin-bottom: 8px; }
+.wisdom-heading { gap: 12px; margin-bottom: 8px; }
+.wisdom-count { color: var(--muted); font-size: 14px; }
+.wisdom-arrows { margin-inline-start: auto; }
 .wisdom-arrows button {
   display: grid;
   place-items: center;
@@ -541,9 +543,12 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
-  scrollbar-color: #aac4b7 transparent;
+  scrollbar-color: rgb(70 99 82 / 19%) transparent;
   list-style: none;
 }
+.wisdom-rail::-webkit-scrollbar { height: 3px; }
+.wisdom-rail::-webkit-scrollbar-track { background: transparent; }
+.wisdom-rail::-webkit-scrollbar-thumb { background: rgb(70 99 82 / 19%); border-radius: 99px; }
 .wisdom-rail li { min-width: 0; scroll-snap-align: start; }
 .wisdom-card {
   display: flex;
@@ -572,7 +577,26 @@
 .wisdom-card > span:not(.wisdom-open) { color: var(--muted); font-size: 15px; line-height: 1.75; }
 .wisdom-open { margin-top: auto; padding-top: 8px; color: var(--brand-ink); font-size: 14px; }
 .site-modal.wisdom-dialog { width: min(520px, calc(100% - 32px)); }
-.wisdom-dialog h3 { margin: 22px 0 6px; font-weight: 500; }
+.wisdom-field { padding-top: 18px; }
+.wisdom-field + .wisdom-field { margin-top: 18px; border-top: 1px solid var(--line); }
+.wisdom-field h3 {
+  display: table;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border-radius: 12px;
+  color: var(--brand-ink);
+  background: #eff5eb;
+  font-size: 14px;
+  font-weight: 550;
+}
+.site-modal .wisdom-field :is(p, blockquote) { margin: 0; color: var(--ink); }
+.site-modal .wisdom-field blockquote {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+}
+.site-modal .wisdom-field p.wisdom-unavailable { color: var(--muted); }
 .site-modal.wisdom-dialog :is(blockquote,p) { line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 .wisdom-dialog time { display: block; margin-bottom: 5px; }
 .book-notes #five-aggregates {

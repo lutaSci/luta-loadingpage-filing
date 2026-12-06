@@ -34,7 +34,7 @@ export function useBookCards(bookId, locale, initial) {
       const seen = new Set(feed.items.map((card) => card.id))
       const additional = page.items.filter((card) => !seen.has(card.id) && seen.add(card.id))
       const nextCursor = page.nextCursor && page.nextCursor < cursor ? page.nextCursor : null
-      setFeed({ key, items: [...feed.items, ...additional], nextCursor })
+      setFeed({ ...feed, items: [...feed.items, ...additional], nextCursor, loading: false, error: false })
       return additional.length > 0
     } catch {
       if (!signal.aborted) setFeed((prev) => ({ ...prev, loading: false, error: true }))
