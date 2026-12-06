@@ -21,20 +21,20 @@ export function useBookCards(bookId, locale, initial) {
     return () => session.controller.abort()
   }, [bookId, locale, key])
 
-  const { items, nextCursor: cursor, key: feedKey } = feed
   const more = useCallback(async () => {
     const session = active.current
-    if (!cursor || feedKey !== key || !session || session.busy || session.controller.signal.aborted) return false
+    const cursor = feed.nextCursor
+    if (!cursor || feed.key !== key || !session || session.busy || session.controller.signal.aborted) return false
     session.busy = true
     const { signal } = session.controller
     setFeed((prev) => ({ ...prev, loading: true, error: false }))
     try {
       const page = await fetchBookCards(bookId, { locale, cursor, signal })
       if (signal.aborted) return false
-      const seen = new Set(items.map((card) => card.id))
+      const seen = new Set(feed.items.map((card) => card.id))
       const additional = page.items.filter((card) => !seen.has(card.id) && seen.add(card.id))
       const nextCursor = page.nextCursor && page.nextCursor < cursor ? page.nextCursor : null
-      setFeed((prev) => ({ ...prev, items: [...items, ...additional], nextCursor, loading: false, error: false }))
+      setFeed({ ...feed, items: [...feed.items, ...additional], nextCursor, loading: false, error: false })
       return additional.length > 0
     } catch {
       if (!signal.aborted) setFeed((prev) => ({ ...prev, loading: false, error: true }))
@@ -42,6 +42,6 @@ export function useBookCards(bookId, locale, initial) {
     } finally {
       session.busy = false
     }
-  }, [bookId, locale, key, cursor, feedKey, items])
+  }, [bookId, locale, key, feed])
   return { ...(feed.key === key ? feed : empty), more }
 }
