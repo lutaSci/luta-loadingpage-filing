@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchBookCards } from './reflectionArchive.js'
 
 const empty = { items: [], nextCursor: null }
@@ -21,7 +21,7 @@ export function useBookCards(bookId, locale, initial) {
     return () => session.controller.abort()
   }, [bookId, locale, key])
 
-  async function more() {
+  const more = useCallback(async () => {
     const session = active.current
     const cursor = feed.nextCursor
     if (!cursor || feed.key !== key || !session || session.busy || session.controller.signal.aborted) return false
@@ -42,6 +42,6 @@ export function useBookCards(bookId, locale, initial) {
     } finally {
       session.busy = false
     }
-  }
+  }, [bookId, locale, key, feed])
   return { ...(feed.key === key ? feed : empty), more }
 }
