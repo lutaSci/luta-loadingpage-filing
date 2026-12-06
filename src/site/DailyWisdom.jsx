@@ -34,7 +34,9 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
         <div className="wisdom-field"><h3>經文</h3><blockquote>{detail.quote}</blockquote></div>
         <div className="wisdom-field"><h3>白話</h3><p>{detail.plain}</p></div>
         <div className="wisdom-field"><h3>觀照</h3>
-          <p className={detail.reflection === null ? 'wisdom-unavailable' : undefined}>{detail.reflection ?? '這則慧語尚未收錄觀照。'}</p>
+          {detail.reflection === null
+            ? <p className="wisdom-unavailable">這則保留了早期版「今日慧語」的經文與白話。「照見當下」是後來加入的欄目。</p>
+            : <p>{detail.reflection}</p>}
         </div>
       </> : failed ? <p role="status">這張卡片暫時無法載入。 <button type="button" onClick={() => {
         setFailed(false); setAttempt((n) => n + 1)
