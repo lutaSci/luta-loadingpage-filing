@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument, bookSchema, editions, readingPages, libraryPath } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, bookSchema, editions, readingPages, libraryPath, fetchBookCards } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -132,10 +132,22 @@ for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
 for (const [pathname, seo] of Object.entries(readingPages)) {
     const content = MARKETING_CONTENT['zh-tw']
     const page = pathname === libraryPath ? 'library' : 'reader'
+    const bookId = editions.find(edition => edition.path === pathname)?.catalogUUID
+    let cards = null
+    if (bookId) {
+        try {
+            cards = await fetchBookCards(bookId, { signal: AbortSignal.timeout(5000) })
+        } catch {
+            console.warn('Daily wisdom unavailable at build time for', pathname, '— the reader will retry on visit.')
+        }
+    }
+    const cardScript = cards?.items.length
+        ? '<script type="application/json" id="book-card-summaries">' + JSON.stringify(cards).replaceAll('<', '\\u003c') + '</script>'
+        : ''
     const html = builtIndex.replace(/<html lang="[^"]+">/, '<html lang="zh-TW">')
         .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo))
         .replace('</head>', styleLinks + '\n</head>')
-        .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page) + '</div>')
+        .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page, cards) + '</div>' + cardScript)
     const destination = path.join(distDirectory, 'documents', pathname + '.html')
     await mkdir(path.dirname(destination), { recursive: true })
     await writeFile(destination, html)

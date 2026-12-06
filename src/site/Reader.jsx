@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   ChevronDown,
@@ -14,6 +14,8 @@ import { trackReaderUse } from '../lib/analytics.js'
 import { Daylight } from './SiteFrame.jsx'
 import ReadingAudio from './ReadingAudio.jsx'
 import PassageTools from './PassageTools.jsx'
+import DailyWisdom from './DailyWisdom.jsx'
+import { useBookCards } from './useBookCards.js'
 import {
   bookSchema,
   libraryPath,
@@ -280,7 +282,7 @@ function ReaderTools({ outline, size, changeSize, active, children }) {
   )
 }
 
-export default function Reader({ edition: sutra, Notes }) {
+export default function Reader({ edition: sutra, Notes, initialCards }) {
   const [size, setSize] = useState(1)
   const [script, setScript] = useState('hant')
   const [showPlain, setShowPlain] = useState(false)
@@ -296,13 +298,19 @@ export default function Reader({ edition: sutra, Notes }) {
   const hasPlain = sutra.paragraphs.some((p) => materials?.[p.id]?.plain?.[script])
   const simplified = script === 'hans' && resources?.simplified
   const lang = simplified ? 'zh-Hans' : 'zh-Hant'
+  const cardLocale = simplified ? 'zh-CN' : 'zh-TW'
+  const cards = useBookCards(sutra.catalogUUID, cardLocale, initialCards)
+  const hasCards = cards.items.length > 0
+  const outline = useMemo(() => hasCards
+    ? [sutra.outline[0], ['daily-wisdom', '今日慧語'], ...sutra.outline.slice(1)]
+    : sutra.outline, [sutra, hasCards])
   useEffect(() => {
     setSize(readSize())
     if (resources?.simplified) setScript(readScript())
   }, [resources])
   useReadingPosition(sutra, setPicked, setCurrent)
   useEffect(() => {
-    const sections = sutra.outline.map(([id]) => document.getElementById(id))
+    const sections = outline.map(([id]) => document.getElementById(id))
     let timer = 0
     const update = () => {
       timer = 0
@@ -319,7 +327,7 @@ export default function Reader({ edition: sutra, Notes }) {
       window.removeEventListener('scroll', scroll)
       cancelAnimationFrame(timer)
     }
-  }, [sutra])
+  }, [outline])
   const choose = (p, i) => {
     if (window.getSelection()?.toString()) return
     const selected = picked?.p.id === p.id && picked.i === i
@@ -348,7 +356,7 @@ export default function Reader({ edition: sutra, Notes }) {
           <aside className="reader-aside">
             <div>
               <span>本頁目錄</span>
-              <Contents outline={sutra.outline} active={section} />
+              <Contents outline={outline} active={section} />
             </div>
           </aside>
           <div className="reader-body">
@@ -358,7 +366,7 @@ export default function Reader({ edition: sutra, Notes }) {
                 經文
               </span>
               <ReaderTools
-                outline={sutra.outline}
+                outline={outline}
                 active={section}
                 size={size}
                 changeSize={(s) => {
@@ -454,7 +462,10 @@ export default function Reader({ edition: sutra, Notes }) {
           }}
         />
       )}
-      {Notes && <Notes simplified={simplified} />}
+      <div className="book-notes">
+        <DailyWisdom key={cardLocale} feed={cards} bookId={sutra.catalogUUID} title={sutra.title} locale={cardLocale} />
+        {Notes && <Notes simplified={simplified} />}
+      </div>
       <script type="application/ld+json">
         {JSON.stringify({
           '@context': 'https://schema.org',

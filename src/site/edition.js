@@ -11,6 +11,7 @@ export const sutra = {
   translatorName: '玄奘',
   volumeLabel: '大正藏第八冊',
   teiId: 'T08n0251',
+  catalogUUID: media.id === scriptureText.id ? media.catalogUUID : null,
   titleLine: '0848c05',
   resources:
     media.id === scriptureText.id && media.cbetaSha256 === scriptureText.sourceSha256 ? media : null,

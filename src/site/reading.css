@@ -513,6 +513,68 @@
   padding: 45px 0;
   border-bottom: 1px solid var(--line);
 }
+.wisdom-heading, .wisdom-arrows, .wisdom-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wisdom-heading { justify-content: space-between; margin-bottom: 8px; }
+.wisdom-arrows button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--assistant-surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.wisdom-arrows button:disabled { opacity: .35; }
+.wisdom-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(82%, 348px);
+  align-items: stretch;
+  gap: 14px;
+  padding: 4px 3px 12px;
+  margin: 0 -3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #aac4b7 transparent;
+  list-style: none;
+}
+.wisdom-rail li { min-width: 0; scroll-snap-align: start; }
+.wisdom-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 22px;
+  text-align: start;
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--assistant-surface), var(--practice-ivory));
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.wisdom-card:is(:hover, :focus-visible) { border-color: #91bba3; }
+.wisdom-rail time, .wisdom-dialog time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.wisdom-card strong, .wisdom-card > span:not(.wisdom-open) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.wisdom-card strong { font-weight: 500; font-size: 21px; line-height: 1.55; }
+.wisdom-card > span:not(.wisdom-open) { color: var(--muted); font-size: 15px; line-height: 1.75; }
+.wisdom-open { margin-top: auto; padding-top: 8px; color: var(--brand-ink); font-size: 14px; }
+.site-modal.wisdom-dialog { width: min(520px, calc(100% - 32px)); }
+.wisdom-dialog h3 { margin: 22px 0 6px; font-weight: 500; }
+.site-modal.wisdom-dialog :is(blockquote,p) { line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
+.wisdom-dialog time { display: block; margin-bottom: 5px; }
 .book-notes #five-aggregates {
   margin-top: 36px;
 }

@@ -4,7 +4,7 @@ import { sutra, quoteId, textSource } from './edition.js'
 
 export default function HeartSutraNotes({ simplified }) {
   return (
-    <div className="book-notes">
+    <>
       <section id="verse-source">
         <span className="site-chip">經句與出處</span>
         <h2>「色即是空，空即是色」出自哪裡？</h2>
@@ -111,6 +111,6 @@ export default function HeartSutraNotes({ simplified }) {
           <ArrowRight size={15} />
         </ActionLink>
       </div>
-    </div>
+    </>
   )
 }
