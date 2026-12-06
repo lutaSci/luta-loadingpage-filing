@@ -31,9 +31,11 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
       <h2 id="wisdom-dialog-title">今日慧語</h2>
       <p>《{title}》</p>
       {detail ? <>
-        <h3>經文</h3><blockquote>{detail.quote}</blockquote>
-        <h3>白話略解</h3><p>{detail.plain}</p>
-        <h3>今日觀照</h3><p>{detail.reflection}</p>
+        <div className="wisdom-field"><h3>經文</h3><blockquote>{detail.quote}</blockquote></div>
+        <div className="wisdom-field"><h3>白話</h3><p>{detail.plain}</p></div>
+        <div className="wisdom-field"><h3>觀照</h3>
+          <p className={detail.reflection === null ? 'wisdom-unavailable' : undefined}>{detail.reflection ?? '這則慧語尚未收錄觀照。'}</p>
+        </div>
       </> : failed ? <p role="status">這張卡片暫時無法載入。 <button type="button" onClick={() => {
         setFailed(false); setAttempt((n) => n + 1)
       }}>再試一次</button></p> : <p role="status">正在載入全文…</p>}
@@ -77,6 +79,7 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
   return (
     <section id="daily-wisdom" aria-labelledby="wisdom-heading">
       <div className="wisdom-heading"><h2 id="wisdom-heading">今日慧語</h2>
+        {Number.isInteger(feed.total) && <span className="wisdom-count">{feed.total} 則</span>}
         {(feed.items.length > 1 || feed.nextCursor) && <div className="wisdom-arrows">
           <button type="button" aria-label="上一張慧語" disabled={position.start} onClick={() => step(-1)}><ChevronLeft size={18} /></button>
           <button type="button" aria-label="下一張慧語" disabled={position.end && (!feed.nextCursor || feed.loading)} onClick={next}><ChevronRight size={18} /></button>
@@ -88,7 +91,7 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
         {feed.items.map((card) => <li key={card.id}><button type="button" className="wisdom-card" aria-haspopup="dialog" onClick={() => select(card)}>
           <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
           <strong>{card.quote}</strong><span>{card.plain}</span>
-          <span className="wisdom-open">閱讀觀照 <ArrowRight size={15} /></span>
+          <span className="wisdom-open">展開慧語 <ArrowRight size={15} /></span>
         </button></li>)}
       </ul>
       {feed.loading && <p role="status">正在載入更多慧語…</p>}
