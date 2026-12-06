@@ -196,21 +196,12 @@
     radial-gradient(ellipse at 84% 43%, #d2ebddaa, transparent 49%);
   filter: blur(25px);
 }
-.personal-stage::after,
 .personal-photo {
   height: 100%;
   width: 54%;
-  background: var(--paper);
-  border-radius: 9px;
   position: absolute;
   inset: 0;
   margin: auto;
-}
-.personal-stage::after {
-  content: '';
-  z-index: -1;
-}
-.personal-photo {
   object-fit: contain;
   opacity: 1;
 }
@@ -645,7 +636,6 @@
     height: 360px;
     max-height: none;
   }
-  .personal-stage::after,
   .personal-photo {
     width: 65%;
   }

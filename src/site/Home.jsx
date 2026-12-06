@@ -46,9 +46,9 @@ function SceneArt({
 }) {
   const { tx } = useSite()
   const [traditional, simplified] = scenes[name]
-  const revision = '?v=20261206-p1'
-  const full = '/site-media/' + name + '.webp' + revision
-  const small = '/site-media/reading-scenes/' + name + '-420.webp' + revision
+  const asset = '/site-media/reading-scenes/p1-20261206/' + name
+  const full = asset + '-840.png'
+  const small = asset + '-420.png'
   return (
     <img
       src={full}
