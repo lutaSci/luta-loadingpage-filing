@@ -504,8 +504,8 @@
   border-top: 1px solid var(--line);
 }
 .book-notes {
-  max-width: 820px;
-  margin: 10px auto 0;
+  max-width: var(--window);
+  margin: 0 auto;
   padding: 0 var(--gutter) 80px;
   box-sizing: content-box;
 }
@@ -513,6 +513,7 @@
   padding: 45px 0;
   border-bottom: 1px solid var(--line);
 }
+.book-notes > section > p, .preface > div > p { max-inline-size: 49em; }
 .wisdom-heading, .wisdom-arrows, .wisdom-open {
   display: flex;
   align-items: center;
@@ -532,13 +533,14 @@
 }
 .wisdom-arrows button:disabled { opacity: .35; }
 .wisdom-rail {
+  --wisdom-gap: 14px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(82%, 348px);
   align-items: stretch;
-  gap: 14px;
-  padding: 4px 3px 12px;
-  margin: 0 -3px;
+  gap: var(--wisdom-gap);
+  padding: 4px 0 12px;
+  margin: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -550,7 +552,7 @@
 .wisdom-rail::-webkit-scrollbar-track { background: transparent; }
 .wisdom-rail::-webkit-scrollbar-thumb { background: rgb(70 99 82 / 19%); border-radius: 99px; }
 .wisdom-rail li { min-width: 0; scroll-snap-align: start; }
-.wisdom-card {
+.wisdom-rail .wisdom-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -560,11 +562,15 @@
   padding: 22px;
   text-align: start;
   color: var(--ink);
-  background: linear-gradient(135deg, var(--assistant-surface), var(--practice-ivory));
-  border: 1px solid var(--line);
+  background: var(--wisdom-surface);
+  border: 1px solid var(--wisdom-border);
   border-radius: 22px;
 }
-.wisdom-card:is(:hover, :focus-visible) { border-color: #91bba3; }
+.wisdom-rail .wisdom-card:is(:hover, :focus-visible) { border-color: var(--brand-ink); }
+.wisdom-rail .wisdom-card:focus-visible { outline-offset: -3px; }
+@media (min-width: 1040px) {
+  .wisdom-rail { grid-auto-columns: calc((100% - 2 * var(--wisdom-gap)) / 3); }
+}
 .wisdom-rail time, .wisdom-dialog time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .wisdom-card strong, .wisdom-card > span:not(.wisdom-open) {
   display: -webkit-box;
@@ -596,7 +602,6 @@
   background: transparent;
   font-size: 18px;
 }
-.site-modal .wisdom-field p.wisdom-unavailable { color: var(--muted); }
 .site-modal.wisdom-dialog :is(blockquote,p) { line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 .wisdom-dialog time { display: block; margin-bottom: 5px; }
 .book-notes #five-aggregates {

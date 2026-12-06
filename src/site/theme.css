@@ -17,6 +17,8 @@
     var(--practice-paper)
   );
   --assistant-surface: #f7faf8;
+  --wisdom-surface: linear-gradient(125deg, #d4e9d9, #e4edd8 58%, #f2e8cd);
+  --wisdom-border: #a6c2a9;
   --paper: #fff;
   --field: #e9eeee;
   --glass: rgb(255 255 255 / 0.72);

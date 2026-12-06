@@ -33,11 +33,7 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
       {detail ? <>
         <div className="wisdom-field"><h3>經文</h3><blockquote>{detail.quote}</blockquote></div>
         <div className="wisdom-field"><h3>白話</h3><p>{detail.plain}</p></div>
-        <div className="wisdom-field"><h3>觀照</h3>
-          {detail.reflection === null
-            ? <p className="wisdom-unavailable">這則保留了早期版「今日慧語」的經文與白話。「照見當下」是後來加入的欄目。</p>
-            : <p>{detail.reflection}</p>}
-        </div>
+        {detail.reflection && <div className="wisdom-field"><h3>觀照</h3><p>{detail.reflection}</p></div>}
       </> : failed ? <p role="status">這張卡片暫時無法載入。 <button type="button" onClick={() => {
         setFailed(false); setAttempt((n) => n + 1)
       }}>再試一次</button></p> : <p role="status">正在載入全文…</p>}
@@ -56,7 +52,6 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
     const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft
     const end = remaining <= 6
     setPosition((prev) => prev.start === start && prev.end === end ? prev : { start, end })
-    return remaining <= Math.min(64, el.clientWidth * 0.12)
   }
   useEffect(() => {
     if (!rail.current) return
@@ -65,6 +60,18 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
     measure()
     return () => observer.disconnect()
   }, [feed.items.length])
+  const { nextCursor, loading, error, more } = feed
+  useEffect(() => {
+    const lastCard = rail.current?.lastElementChild
+    if (!lastCard || !nextCursor || loading || error) return
+    // Three cards can fit across a desktop. Preload another batch when the
+    // last card is visible, even before the rail has any horizontal overflow.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.5) void more()
+    }, { threshold: 0.5 })
+    observer.observe(lastCard)
+    return () => observer.disconnect()
+  }, [nextCursor, loading, error, more])
   if (!feed.items.length) return null
   function step(direction) {
     const el = rail.current
@@ -87,9 +94,7 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
           <button type="button" aria-label="下一張慧語" disabled={position.end && (!feed.nextCursor || feed.loading)} onClick={next}><ChevronRight size={18} /></button>
         </div>}
       </div>
-      <ul ref={rail} className="wisdom-rail" onScroll={() => {
-        if (measure() && rail.current.scrollLeft > 6 && !feed.error) void feed.more()
-      }}>
+      <ul ref={rail} className="wisdom-rail" onScroll={measure}>
         {feed.items.map((card) => <li key={card.id}><button type="button" className="wisdom-card" aria-haspopup="dialog" onClick={() => select(card)}>
           <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
           <strong>{card.quote}</strong><span>{card.plain}</span>
