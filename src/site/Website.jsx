@@ -15,10 +15,11 @@ import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
 import HeartSutraNotes from './HeartSutraNotes.jsx'
+import { embeddedBookCards } from './reflectionArchive.js'
 
 const bookNotes = { T0251: HeartSutraNotes }
 
-export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload }) {
+export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, initialCards }) {
   const { pathname } = useLocation()
   const edition = editions.find((book) => book.path === pathname.replace(/\/+$/, ''))
   const Notes = edition && bookNotes[edition.id]
@@ -26,7 +27,8 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
     <SiteFrame locale={locale} page={page} quickDownload={quickDownload} editionId={edition?.id}>
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
       {page === 'reader' && edition ? (
-        <Reader key={edition.path} edition={edition} Notes={Notes} />
+        <Reader key={edition.path} edition={edition} Notes={Notes}
+          initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID)} />
       ) : page === 'library' ? (
         <Library />
       ) : (
