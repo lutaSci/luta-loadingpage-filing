@@ -1,24 +1,27 @@
 // Shared across every landing locale and market. These are fixed outbound
 // destinations: never append the current URL, attribution state or query string.
-// Source: channel inventory supplied and approved in the 2026-09-12 footer task.
+const teamPhone = '+601172576746'
+
 export const FOOTER_SOCIAL_CHANNELS = Object.freeze([
     Object.freeze({
         id: 'whatsapp',
         name: 'WhatsApp',
         group: 'https://chat.whatsapp.com/FavWsnZQHil05fzorZPH7p',
-        contact: 'https://wa.me/601172576746',
+        contact: 'https://wa.me/' + teamPhone.slice(1),
+        phone: teamPhone,
     }),
     Object.freeze({
         id: 'line',
         name: 'LINE',
-        group: 'https://line.me/ti/g/ujqWrmZ3LP',
+        group: 'https://line.me/ti/g/LC2rUUw-NH',
         contact: 'https://line.me/ti/p/7JtyLgmLgH',
     }),
     Object.freeze({
         id: 'telegram',
         name: 'Telegram',
         group: 'https://t.me/+8FHKEoBPoF44NjJl',
-        // A team contact URL has not been supplied; the group remains available.
+        contact: 'https://t.me/' + teamPhone,
+        phone: teamPhone,
     }),
     Object.freeze({
         id: 'facebook',

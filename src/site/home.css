@@ -196,19 +196,34 @@
     radial-gradient(ellipse at 84% 43%, #d2ebddaa, transparent 49%);
   filter: blur(25px);
 }
+.personal-stage::after,
 .personal-photo {
   height: 100%;
   width: 54%;
-  object-fit: cover;
+  background: var(--paper);
   border-radius: 9px;
   position: absolute;
   inset: 0;
   margin: auto;
+}
+.personal-stage::after {
+  content: '';
+  z-index: -1;
+}
+.personal-photo {
+  object-fit: contain;
   opacity: 1;
-  transition: opacity 1.1s ease-in-out;
 }
 .personal-photo[aria-hidden='true'] {
   opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .personal-photo {
+    transition: opacity 500ms ease-out 420ms;
+  }
+  .personal-photo[aria-hidden='true'] {
+    transition: opacity 400ms ease-in;
+  }
 }
 .slip-plan p,
 .slip-plan small,
@@ -293,18 +308,21 @@
 }
 .life-card {
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   aspect-ratio: 355/495;
   border-radius: var(--tile-radius);
   overflow: hidden;
   text-align: left;
   isolation: isolate;
+  background: var(--paper);
+  border: 1px solid var(--line);
 }
 .life-card > img {
-  position: absolute;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  z-index: -1;
+  min-height: 0;
+  object-fit: contain;
   transition: transform 0.7s var(--ease);
 }
 @media (hover: hover) {
@@ -314,17 +332,13 @@
 }
 .life-overlay,
 .life-speech {
-  position: absolute;
-  bottom: 8%;
-  left: 6%;
-  right: 6%;
+  margin: 0 6% 6%;
 }
 .life-overlay,
 .life-speech > div {
   border-radius: 23px;
   padding: 18px 20px;
-  background: #fffffff0;
-  backdrop-filter: blur(10px);
+  background: var(--assistant-surface);
 }
 .life-overlay p,
 .life-speech p {
@@ -394,12 +408,16 @@
   user-select: none;
 }
 .rail-photo {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   width: var(--cardw);
   height: calc(var(--cardw) * 1.27);
   position: absolute;
   left: 50%;
   top: 0;
   overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 26px;
   transform: translate3d(
     calc(-50% + var(--slot) * (var(--cardw) + var(--rail-gap))),
@@ -414,19 +432,15 @@
 .rail-photo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  min-height: 0;
+  object-fit: contain;
 }
 .rail-photo figcaption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  color: #fff;
+  color: var(--ink);
   font-size: 16px;
   line-height: 1.5;
   text-wrap: balance;
-  padding: 36px 13px 18px;
-  background: linear-gradient(transparent, #1b1918ad);
+  padding: 4px 13px 18px;
 }
 .rail-controls {
   display: flex;
@@ -631,6 +645,7 @@
     height: 360px;
     max-height: none;
   }
+  .personal-stage::after,
   .personal-photo {
     width: 65%;
   }
@@ -677,10 +692,6 @@
     aspect-ratio: 355/495;
   }
   .life-overlay,
-  .life-speech {
-    bottom: 7%;
-  }
-  .life-overlay,
   .life-speech > div {
     padding: 16px 18px;
   }
@@ -703,7 +714,7 @@
   }
   .rail-photo figcaption {
     font-size: 13px;
-    padding: 40px 9px 12px;
+    padding: 4px 9px 12px;
   }
   .features-grid {
     grid-template-columns: 1fr;
