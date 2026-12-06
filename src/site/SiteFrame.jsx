@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, BookOpen, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { config } from '../config/index.js'
 import { localizedPageHref } from '../lib/pageLocale.js'
 import {
@@ -262,17 +262,37 @@ function PrivacySettings() {
 function LanguageMenu() {
   const { tx, locale } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
+  const openedByHover = useRef(false)
   return (
     <details
       className="site-language"
       ref={container}
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && !e.currentTarget.open) {
+          openedByHover.current = true
+          setOpen(true)
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) {
+          openedByHover.current = false
+          setOpen(false)
+        }
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
       }}
     >
-      <summary ref={trigger}>
+      <summary
+        ref={trigger}
+        onClick={(e) => {
+          // A mouse click on a hover-opened trigger pins the existing menu open.
+          if (e.detail && open && openedByHover.current) e.preventDefault()
+          openedByHover.current = false
+        }}
+      >
         <Globe size={16} />
         {tx('繁體中文', '简体中文')}
         <ChevronDown size={14} />
@@ -286,7 +306,6 @@ function LanguageMenu() {
             aria-current={lang === locale ? 'true' : undefined}
           >
             {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
-            {lang === locale && <Check size={16} />}
           </a>
         ))}
       </nav>
@@ -319,16 +338,16 @@ function SiteFooter() {
           {FOOTER_SOCIAL_CHANNELS.map((ch) => (
             <div key={ch.id} className="footer-channel">
               <a href={ch.group} target="_blank" rel="noreferrer">
-                {ch.name}
+                {ch.name} {ch.id === 'facebook' ? tx('社團', '社群') : tx('群組', '群组')}
               </a>
               {ch.contact && (
                 <a
                   href={ch.contact}
-                  aria-label={ch.name + ' ' + tx('聯絡團隊', '联系团队')}
+                  aria-label={[ch.name, tx('聯絡團隊', '联系团队'), ch.phone].filter(Boolean).join(' ')}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {tx('聯絡團隊', '联系团队')}
+                  {ch.phone || tx('聯絡團隊', '联系团队')}
                 </a>
               )}
               {ch.page && (

@@ -43,6 +43,14 @@ test('the first HTTP document contains localized marketing content and resolvabl
         for (const [, path] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
             assert.ok((await stat(new URL(path.slice(1), dist))).isFile())
         }
+        for (const [, srcset] of html.matchAll(/\bsrcset="([^"]+)"/gi)) {
+            for (const candidate of srcset.split(',')) {
+                const [src] = candidate.trim().split(/\s+/)
+                if (!src.startsWith('/site-media/')) continue
+                const { pathname: assetPath } = new URL(src, MARKETING_ORIGIN)
+                assert.ok((await stat(new URL(assetPath.slice(1), dist))).isFile(), src)
+            }
+        }
     }
 })
 

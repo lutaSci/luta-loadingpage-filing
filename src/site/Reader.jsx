@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookOpen,
   ChevronDown,
@@ -169,6 +169,57 @@ function Contents({ outline, active, onNavigate }) {
   )
 }
 
+function ReaderToolbar({ children }) {
+  const slotRef = useRef(null)
+  useLayoutEffect(() => {
+    const slot = slotRef.current
+    const bar = slot.firstElementChild
+    const page = slot.closest('.reader-page')
+    const header = document.querySelector('.site-header')
+    let top = 0
+    let frame = 0
+
+    function position() {
+      frame = 0
+      slot.toggleAttribute('data-docked', slot.getBoundingClientRect().top <= top)
+    }
+    function measure() {
+      const bounds = slot.getBoundingClientRect()
+      top = header.getBoundingClientRect().bottom + 8
+      slot.style.setProperty('--toolbar-left', bounds.left + 'px')
+      slot.style.setProperty('--toolbar-width', bounds.width + 'px')
+      slot.style.setProperty('--toolbar-top', top + 'px')
+      const height = bar.getBoundingClientRect().height
+      slot.style.setProperty('--toolbar-height', height + 'px')
+      page.style.setProperty('--reader-clearance', top + height + 12 + 'px')
+      position()
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(position)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(header)
+    observer.observe(slot)
+    observer.observe(bar)
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  return (
+    <div className="reader-toolbar-slot" ref={slotRef}>
+      <div className="reader-toolbar" role="group" aria-label="閱讀工具">
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function ReaderTools({ outline, size, changeSize, active, children }) {
   const [tool, setTool] = useState('')
   const el = useRef(null)
@@ -301,7 +352,7 @@ export default function Reader({ edition: sutra, Notes }) {
             </div>
           </aside>
           <div className="reader-body">
-            <div className="reader-toolbar">
+            <ReaderToolbar>
               <span className="reader-caption">
                 <BookOpen size={15} />
                 經文
@@ -351,7 +402,7 @@ export default function Reader({ edition: sutra, Notes }) {
                   </button>
                 )}
               </ReaderTools>
-            </div>
+            </ReaderToolbar>
             <div className="sutra-text" id="text" lang={lang} style={{ '--reader-scale': sizes[size] }}>
               {sutra.paragraphs.map((p) => (
                 <div

@@ -506,6 +506,15 @@
   border-radius: 20px;
   box-shadow: var(--drop);
 }
+.site-language nav::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 8px;
+}
+.site-footer-inner .site-language a {
+  text-decoration: none;
+}
 .site-language a:is([aria-current], :hover) {
   color: var(--brand-ink);
   background: var(--select);

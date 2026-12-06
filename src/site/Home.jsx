@@ -30,24 +30,35 @@ import TimedTabs from './TimedTabs.jsx'
 import './home.css'
 
 const scenes = {
-  worktable: [1050, '讀者坐在窗旁翻閱筆記', '读者坐在窗旁翻阅笔记'],
-  train: [1050, '列車窗旁的讀者與窗外的海岸', '列车窗旁的读者与窗外的海岸'],
-  evening: [1050, '傍晚家中，一家人各自安靜閱讀', '傍晚家中，一家人各自安静阅读'],
-  'by-window': [1176, '窗邊拿著手機的手', '窗边拿着手机的手'],
-  'turning-page': [1188, '穿棉質襯衫的讀者正翻開書頁', '穿棉质衬衫的读者正翻开书页'],
-  'quiet-room': [1176, '午後日光落進家中的閱讀角落', '午后日光落进家中的阅读角落'],
+  worktable: ['清晨，讀者在茶杯旁用手機讀經', '清晨，读者在茶杯旁用手机读经'],
+  train: ['通勤者坐在列車窗邊，捧著一本人物傳記閱讀', '通勤者坐在列车窗边，捧着一本人物传记阅读'],
+  evening: ['讀者在檯燈下寫筆記，讀過的書放在手邊', '读者在台灯下写笔记，读过的书放在手边'],
+  'by-window': ['讀者面向手機，輕點螢幕向塔寶提問', '读者面向手机，轻点屏幕向塔宝提问'],
+  'turning-page': ['讀者攤開經書，一手輕輕翻起書頁', '读者摊开经书，一手轻轻翻起书页'],
+  'quiet-room': ['在家持咒時，修學者用手指撥動念珠計數', '在家持咒时，修学者用手指拨动念珠计数'],
 }
 
-function ScenePhoto({ name, thumbnail, ...props }) {
+function SceneArt({
+  name,
+  thumbnail,
+  sizes = '(max-width: 760px) min(430px, 92vw), min(355px, 30vw)',
+  ...props
+}) {
   const { tx } = useSite()
-  const [height, traditional, simplified] = scenes[name]
+  const [traditional, simplified] = scenes[name]
+  const revision = '?v=20261206-p1'
+  const full = '/site-media/' + name + '.webp' + revision
+  const small = '/site-media/reading-scenes/' + name + '-420.webp' + revision
   return (
     <img
-      src={'/site-media/' + name + '.webp'}
+      src={full}
+      srcSet={small + ' 420w, ' + full + ' 840w'}
+      sizes={thumbnail ? '25px' : sizes}
       alt={thumbnail ? '' : tx(traditional, simplified)}
       width="840"
-      height={height}
+      height="840"
       loading="lazy"
+      decoding="async"
       {...props}
     />
   )
@@ -170,20 +181,26 @@ function PersonalScenes() {
       name: tx('清晨', '清晨'),
       image: 'worktable',
       caption: tx('早起，先讀一段', '早起，先读一段'),
-      task: tx('閱讀《心經》', '阅读《心经》'),
-      line: tx('讀到經文開頭', '读到经文开头'),
+      marker: tx('經典閱讀', '经典阅读'),
+      place: tx('上次停下的段落', '上次停下的段落'),
+      task: tx('晨間讀經', '晨间读经'),
+      line: tx('每天留幾分鐘', '每天留几分钟'),
     },
     {
       name: tx('通勤', '通勤'),
       image: 'train',
-      caption: tx('在車上，接著昨天讀', '在车上，接着昨天读'),
-      task: tx('回到上次的段落', '回到上次的段落'),
-      line: tx('讀到「色不異空」', '读到「色不异空」'),
+      caption: tx('在車上，讀一段人物生平', '在车上，读一段人物生平'),
+      marker: tx('人物傳記', '人物传记'),
+      place: tx('上次讀到的章節', '上次读到的章节'),
+      task: tx('接著讀傳記', '接着读传记'),
+      line: tx('利用搭車的時間', '利用乘车的时间'),
     },
     {
       name: tx('夜晚', '夜晚'),
       image: 'evening',
       caption: tx('睡前，留下讀後的想法', '睡前，留下读后的想法'),
+      marker: tx('讀書筆記', '读书笔记'),
+      place: tx('今天想留住的一句', '今天想留住的一句'),
       task: tx('寫一則筆記', '写一则笔记'),
       line: tx('再讀一次今天的摘句', '再读一次今天的摘句'),
     },
@@ -208,21 +225,18 @@ function PersonalScenes() {
         aria-labelledby={'scene-view-' + selected}
       >
         {options.map((option, i) => (
-          <ScenePhoto
+          <SceneArt
             className="personal-photo"
             key={option.image}
             name={option.image}
+            sizes="(max-width: 760px) min(423px, 65vw), 351px"
             aria-hidden={selected !== i}
           />
         ))}
         <div className="memory-slip slip-quote">
-          <span className="slip-label">{tx('今日摘句', '今日摘句')}</span>
+          <span className="slip-label">{s.marker}</span>
           <BookOpen size={17} />
-          <p lang="zh-Hant">
-            色不異空
-            <br />
-            空不異色
-          </p>
+          <p>{s.place}</p>
         </div>
         <div className="memory-slip slip-plan">
           <span className="slip-label">{tx('閱讀計畫', '阅读计划')}</span>
@@ -241,7 +255,7 @@ function PersonalScenes() {
         <TimedTabs
           labels={options.map((option) => (
             <>
-              <ScenePhoto name={option.image} thumbnail />
+              <SceneArt name={option.image} thumbnail />
               {option.name}
             </>
           ))}
@@ -262,62 +276,62 @@ function LifeCards() {
   return (
     <section className="site-section life-section" id="scenes">
       <SectionTitle label={tx('使用情境', '使用场景')} title={tx('讓經典走進日常。', '让经典走进日常。')}>
-        {tx('在車上讀幾行，遇到疑惑時問一句。', '在车上读几行，遇到疑惑时问一句。')}
+        {tx('讀經、翻傳記，遇到疑惑就問塔寶。', '读经、翻传记，遇到疑惑就问塔宝。')}
         <br />
-        {tx('回到家，給下一次閱讀留一點時間。', '回到家，给下一次阅读留一点时间。')}
+        {tx('回到家，靜下心持咒，記下今天的遍數。', '回到家，静下心持咒，记下今天的遍数。')}
       </SectionTitle>
       <div className="life-grid">
         <article className="life-card">
-          <ScenePhoto name="by-window" />
+          <SceneArt name="by-window" />
           <div className="life-speech">
             <span className="tabao-portrait" aria-hidden="true" />
             <div>
               <p>
                 {tx(
-                  '「色即是空，空即是色」出自哪一段？回到原文，看看這句前後怎麼說。',
-                  '「色即是空，空即是色」出自哪一段？回到原文，看看这句前后怎么说。'
+                  '讀到不熟悉的佛學用語？把前後文帶給塔寶，問問這個詞怎麼理解。',
+                  '读到不熟悉的佛学用语？把上下文带给塔宝，问问这个词怎么理解。'
                 )}
               </p>
-              <a href={bookPath + '#verse-source'}>
-                {tx('查看這一句', '查看这一句')}
-                <ArrowRight size={14} />
-              </a>
+              <ActionLink className="text-link" intent="ask">
+                {tx('在 App 問塔寶', '在 App 问塔宝')}
+                <ArrowUpRight size={14} />
+              </ActionLink>
             </div>
           </div>
         </article>
         <article className="life-card">
-          <ScenePhoto name="turning-page" />
+          <SceneArt name="turning-page" />
           <div className="life-overlay">
             <p>
               {tx(
-                '讀到「照見五蘊皆空」，想知道「五蘊」在這裡指什麼？把這句帶給塔寶。',
-                '读到「照见五蕴皆空」，想知道「五蕴」在这里指什么？把这句带给塔宝。'
+                '翻開一部經，從眼前這一段，照自己的步調慢慢讀。',
+                '翻开一部经，从眼前这一段，按自己的节奏慢慢读。'
               )}
             </p>
-            <ActionLink intent="ask" quote="照見五蘊皆空">
-              {tx('在 App 問塔寶', '在 App 问塔宝')}
-            </ActionLink>
+            <a className="site-action" href={libraryPath}>
+              {tx('前往閱讀專區', '前往阅读专区')}
+            </a>
           </div>
         </article>
         <article className="life-card">
-          <ScenePhoto name="quiet-room" />
+          <SceneArt name="quiet-room" />
           <div className="life-overlay routine">
-            <p>
-              <Check />
-              <span>
-                {tx('讀完今天的一段', '读完今天的一段')}
-                <small>{tx('早晨', '早晨')}</small>
-              </span>
-            </p>
             <p>
               <Circle />
               <span>
-                {tx('重讀一句經文', '重读一句经文')}
-                <small>{tx('晚間', '晚上')}</small>
+                {tx('隨著念珠持咒', '随着念珠持咒')}
+                <small>{tx('每念一遍，撥一顆珠', '每念一遍，拨一颗珠')}</small>
               </span>
             </p>
-            <ActionLink className="text-link" intent="plan">
-              {tx('安排我的閱讀計畫', '安排我的阅读计划')}
+            <p>
+              <Check />
+              <span>
+                {tx('記下持咒遍數', '记下持咒遍数')}
+                <small>{tx('今天的修學紀錄', '今天的修学记录')}</small>
+              </span>
+            </p>
+            <ActionLink className="text-link" intent="count">
+              {tx('在 App 記下遍數', '在 App 记下遍数')}
               <ChevronRight size={15} />
             </ActionLink>
           </div>
@@ -341,12 +355,12 @@ function ReadingFeature() {
   const [visible, setVisible] = useState(false)
   const [hover, setHover] = useState(false)
   const slides = [
-    ['evening', tx('晚飯後，留下今天的讀經心得。', '晚饭后，留下今天的读经心得。')],
+    ['evening', tx('晚飯後，寫下今天的讀書心得。', '晚饭后，写下今天的读书心得。')],
     ['worktable', tx('早晨留幾分鐘，讀一段經文。', '早晨留几分钟，读一段经文。')],
-    ['turning-page', tx('翻到《心經》，從第一句讀起。', '翻到《心经》，从第一句读起。')],
-    ['train', tx('在通勤途中，接著上次讀。', '在通勤途中，接着上次读。')],
-    ['quiet-room', tx('回到家，重讀讓你停下來的那一句。', '回到家，重读让你停下来的那一句。')],
-    ['by-window', tx('想到一個問題，就帶著經句問塔寶。', '想到一个问题，就带着经句问塔宝。')],
+    ['turning-page', tx('翻開經書，慢慢讀完這一頁。', '翻开经书，慢慢读完这一页。')],
+    ['train', tx('搭車時，接著讀人物傳記。', '乘车时，接着读人物传记。')],
+    ['quiet-room', tx('在家持咒，撥一顆念珠記一遍。', '在家持咒，拨一颗念珠记一遍。')],
+    ['by-window', tx('把剛讀到的疑問帶給塔寶。', '把刚读到的疑问带给塔宝。')],
   ]
   const count = slides.length
   const paint = () => {
@@ -442,7 +456,7 @@ function ReadingFeature() {
           const slot = railSlot(i, 2, count)
           return (
             <figure className="rail-photo" key={im} style={{ '--slot': slot, '--depth': slot * slot }}>
-              <ScenePhoto name={im} draggable={false} />
+              <SceneArt name={im} sizes="(max-width: 760px) 200px, 280px" draggable={false} />
               <figcaption>{caption}</figcaption>
             </figure>
           )
@@ -559,8 +573,8 @@ function Capabilities() {
       SquarePlus,
       tx('計數與修學紀錄', '计数与修学记录'),
       tx(
-        '請塔寶記下念佛遍數，打開修學日曆，查看讀經時間與修學天數。',
-        '请塔宝记下念佛遍数，打开修学日历，查看读经时间与修学天数。'
+        '念佛或持咒後，可以請塔寶記下遍數。打開修學日曆，也能查看讀經時間與修學天數。',
+        '念佛或持咒后，可以请塔宝记下遍数。打开修学日历，也能查看读经时间与修学天数。'
       ),
       'count',
     ],
@@ -652,7 +666,7 @@ export default function Home() {
           <p>
             <span>{tx('找經、讀經、聽經，有疑問就問塔寶。', '找经、读经、听经，有疑问就问塔宝。')}</span>
             <span>
-              {tx('念佛計數、訂修學計畫，', '念佛计数、订修学计划，')}
+              {tx('念佛、持咒計數，訂修學計畫，', '念佛、持咒计数，订修学计划，')}
               <wbr />
               {tx('查看修學日曆與統計。', '查看修学日历与统计。')}
             </span>

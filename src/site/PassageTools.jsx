@@ -20,7 +20,7 @@ function usePassageAnchor(id, menu) {
   useLayoutEffect(() => {
     const el = menu.current
     const anchor = document.getElementById(id)
-    const toolbar = anchor.closest('.reader-body').querySelector('.reader-tools')
+    const toolbar = anchor.closest('.reader-body').querySelector('.reader-toolbar')
     const viewport = window.visualViewport
     const position = () => {
       const gap = 10
