@@ -25,17 +25,16 @@ import {
 
 const SmartLinkJourneyContext = createContext(null)
 
-function safelyCaptureEntry(search, allowStoredEntry) {
+function safelyCaptureEntry(search, hash) {
     try {
         // A malformed inbound bearer must fail closed instead of silently
         // resuming a different journey from session storage.
         if (hasSmartLinkBearer(search)) {
-            const inbound = parseSmartLinkEntry(search)
+            const inbound = parseSmartLinkEntry(search, hash)
             if (!inbound) clearSmartLinkEntrySession()
             return inbound ? persistSmartLinkEntry(inbound) : null
         }
-        if (allowStoredEntry) return captureSmartLinkEntry({ search })
-        return parseSmartLinkEntry(search)
+        return captureSmartLinkEntry({ search, hash })
     } catch {
         return null
     }
@@ -111,13 +110,13 @@ export function SmartLinkJourneyProvider({ children }) {
         || (homepageSurfaceEnabled && isMarketingPath(location.pathname))
     const [entry, setEntry] = useState(() => (
         entryEligiblePath
-            ? safelyCaptureEntry(window.location.search, true)
+            ? safelyCaptureEntry(window.location.search, window.location.hash)
             : null
     ))
 
     useEffect(() => {
         if (!entryEligiblePath) return
-        const nextEntry = safelyCaptureEntry(location.search, true)
+        const nextEntry = safelyCaptureEntry(location.search, location.hash)
         setEntry(previous => (
             previous?.mode === nextEntry?.mode
             && previous?.stateToken === nextEntry?.stateToken
@@ -126,7 +125,7 @@ export function SmartLinkJourneyProvider({ children }) {
             && previous?.choice === nextEntry?.choice
                 ? previous : nextEntry
         ))
-    }, [entryEligiblePath, location.search])
+    }, [entryEligiblePath, location.hash, location.search])
 
     const usesHomepageSurface = Boolean(
         homepageSurfaceEnabled

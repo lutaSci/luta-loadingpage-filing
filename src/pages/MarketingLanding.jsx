@@ -13,12 +13,13 @@ import { getMarketingContent } from '../content/marketingLanding.js'
 import { config } from '../config/index.js'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
-import { buildInstallEntryUrl, getTrafficPurpose, resolveRouteContext } from '../lib/attributionState.js'
-import { detectDevice, detectIsMainlandChina } from '../lib/deviceDetection.js'
+import { buildInstallEntryUrl, getTrafficPurpose } from '../lib/attributionState.js'
+import { detectDevice } from '../lib/deviceDetection.js'
 import { resolveHandoffMarket, resolveMobileHandoff } from '../lib/mobileAppHandoff.js'
 import { resolveInstallPlatformPresentation } from '../lib/installFlow.js'
 import {
     hasExplicitTestflightParam,
+    readWebsiteDownloadMarket,
     persistTestflightExpansion,
     readTestflightExpansion,
     resolveMarketingDevice,
@@ -103,7 +104,7 @@ export default function MarketingLanding({ locale }) {
             entryChoice: entry?.choice,
             campaignTargetMarket: usesHomepageSurface ? controller.installContext?.campaignTargetMarket : null,
             recommendedRegion: usesHomepageSurface ? controller.installContext?.recommendedRegion : null,
-            defaultMarket: resolveRouteContext(detectIsMainlandChina()).market,
+            defaultMarket: controller.preferredMarket,
         }),
         userAgent: navigator.userAgent,
         hasEntry: Boolean(entry),
@@ -120,9 +121,10 @@ export default function MarketingLanding({ locale }) {
     const heroValueCtaCopy = ctaExperiment.useValueCopy
         ? content.hero.primaryCta
         : undefined
+    const headerDownloadMarket = readWebsiteDownloadMarket()
     const headerInstallHref = usesHomepageSurface
         ? '#download-options'
-        : buildInstallEntryUrl('marketing_header')
+        : buildInstallEntryUrl('marketing_header', headerDownloadMarket)
     const { changeLanguage } = useLanguage()
     const [desktopTab, setDesktopTab] = useState(getInitialStorePlatform)
     const [testflightExpanded, setTestflightExpanded] = useState(

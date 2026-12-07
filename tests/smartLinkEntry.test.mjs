@@ -140,3 +140,16 @@ test('provider click ID parser and later display URL fail closed on ambiguity', 
         search: '?choice=cn&fbclid=meta_1',
     }), '/install?choice=global&fbclid=meta_1')
 })
+
+test('legacy redirects carry a download choice without changing the original click or signed links', () => {
+    const search = `?legacy_slug=campaign&click_id=${LEGACY_CLICK_ID}`
+    const legacy = parseSmartLinkEntry(search, '#choice=cn')
+    assert.equal(legacy.choice, 'cn')
+    assert.deepEqual(legacy.legacyEntry, { legacySlug: 'campaign', clickId: LEGACY_CLICK_ID })
+    assert.equal(parseSmartLinkEntry(search + '&choice=global', '#choice=cn').choice, 'global')
+    assert.equal(parseSmartLinkEntry(search, '#unrelated').choice, null)
+    assert.equal(parseSmartLinkEntry('?state=signed.state', '#choice=cn').choice, null)
+    assert.equal(parseSmartLinkEntry('', '#choice=cn'), null)
+    assert.equal(resolveSmartLinkCleanupLocation({ pathname: '/install', search, hash: '#choice=cn' }), '/install?choice=cn')
+    assert.equal(resolveSmartLinkCleanupLocation({ pathname: '/install', search, hash: '#choice=cn', homepageSurfaceEnabled: true }), '/')
+})

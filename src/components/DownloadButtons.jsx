@@ -5,9 +5,10 @@ import { config } from '../config'
 import { Colors } from '../design/colors'
 import { memo, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { detectDevice, detectIsMainlandChina, detectIsWeChat } from '../lib/deviceDetection'
+import { detectDevice, detectIsWeChat } from '../lib/deviceDetection'
 import { trackWebsiteEvent } from '../lib/analytics'
-import { buildContinueUrl, buildVerifiedApkEntryUrl, resolveRouteContext } from '../lib/attributionState'
+import { buildContinueUrl, buildVerifiedApkEntryUrl } from '../lib/attributionState'
+import { readWebsiteDownloadMarket } from '../lib/marketingStoreActions.js'
 import WeChatMask from './WeChatMask'
 
 const SILK_COLOR = `rgb(${Colors.background.silk.join(',')})` // rgb(52,152,118)
@@ -194,7 +195,7 @@ PcTabSwitcher.displayName = 'PcTabSwitcher'
 // ============================================
 // PC 端标签内容切换（固定高度容器，防止布局抖动）
 // ============================================
-const PcTabContent = memo(({ pcTab, onPcTabChange, t, isMainlandChina }) => {
+const PcTabContent = memo(({ pcTab, onPcTabChange, t, storeMarket }) => {
     const containerRef = useRef(null)
     const [containerHeight, setContainerHeight] = useState(0)
 
@@ -234,10 +235,7 @@ const PcTabContent = memo(({ pcTab, onPcTabChange, t, isMainlandChina }) => {
                             <IOSGuide
                                 t={t}
                                 placement="desktop_ios_tab"
-                                appStoreUrl={isMainlandChina
-                                    ? config.downloads.appStore
-                                    : config.downloads.appStoreGlobal}
-                                showTestFlight={isMainlandChina}
+                                market={storeMarket}
                             />
                         </motion.div>
                     ) : (
@@ -248,7 +246,7 @@ const PcTabContent = memo(({ pcTab, onPcTabChange, t, isMainlandChina }) => {
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.15 }}
                         >
-                            {isMainlandChina
+                            {storeMarket === 'cn'
                                 ? <AndroidGuideChina t={t} placement="desktop_android_tab" />
                                 : <AndroidGuideOverseas t={t} placement="desktop_android_tab" />
                             }
@@ -267,9 +265,10 @@ PcTabContent.displayName = 'PcTabContent'
 const IOSGuide = memo(({
     t,
     placement = 'mobile_ios',
-    appStoreUrl = config.downloads.appStore,
-    showTestFlight = true,
+    market = 'global',
 }) => {
+    const showTestFlight = market === 'cn'
+    const appStoreUrl = showTestFlight ? config.downloads.appStore : config.downloads.appStoreGlobal
     const [showBeta, setShowBeta] = useState(false)
     const [showConfirm, setShowConfirm] = useState(false)
 
@@ -285,9 +284,9 @@ const IOSGuide = memo(({
             cta_target: 'apple_store',
             placement,
         })
-        const url = buildContinueUrl('apple', placement) || appStoreUrl
+        const url = buildContinueUrl('apple', placement, market) || appStoreUrl
         window.open(url, '_blank')
-    }, [appStoreUrl, placement])
+    }, [appStoreUrl, market, placement])
 
     const handleBetaToggle = useCallback(() => {
         setShowBeta(prev => {
@@ -320,7 +319,7 @@ const IOSGuide = memo(({
             cta_target: 'testflight_beta',
             placement,
         })
-        window.location.href = buildContinueUrl('testflight_beta', placement) || config.downloads.iosTestFlight
+        window.location.href = buildContinueUrl('testflight_beta', placement, 'cn') || config.downloads.iosTestFlight
     }, [placement])
 
     return (
@@ -478,7 +477,7 @@ const AndroidGuideOverseas = memo(({ t, placement = 'mobile_android_overseas' })
             cta_target: 'google_play',
             placement,
         })
-        const url = buildContinueUrl('google', placement) || config.downloads.googlePlay
+        const url = buildContinueUrl('google', placement, 'global') || config.downloads.googlePlay
         window.open(url, '_blank')
     }, [placement])
 
@@ -504,11 +503,7 @@ const DownloadButtons = memo(({ pcTab = 'ios', onPcTabChange }) => {
     const { t } = useLanguage()
 
     const device = useMemo(() => detectDevice(), [])
-    const routeContext = useMemo(
-        () => resolveRouteContext(detectIsMainlandChina()),
-        [],
-    )
-    const isMainlandChina = routeContext.market === 'cn'
+    const storeMarket = useMemo(readWebsiteDownloadMarket, [])
     const isWeChat = useMemo(() => detectIsWeChat(), [])
 
     const needWeChatMask = isWeChat && !device.isIOS && !device.isHarmonyOSNext
@@ -536,10 +531,7 @@ const DownloadButtons = memo(({ pcTab = 'ios', onPcTabChange }) => {
             return <IOSGuide
                 t={t}
                 placement="mobile_ios"
-                appStoreUrl={isMainlandChina
-                    ? config.downloads.appStore
-                    : config.downloads.appStoreGlobal}
-                showTestFlight={isMainlandChina}
+                market={storeMarket}
             />
         }
 
@@ -548,7 +540,7 @@ const DownloadButtons = memo(({ pcTab = 'ios', onPcTabChange }) => {
         }
 
         if (device.isAndroid || device.isHarmonyOS) {
-            if (isMainlandChina) {
+            if (storeMarket === 'cn') {
                 return <AndroidGuideChina t={t} placement="mobile_android_china" />
             }
             return <AndroidGuideOverseas t={t} placement="mobile_android_overseas" />
@@ -558,7 +550,7 @@ const DownloadButtons = memo(({ pcTab = 'ios', onPcTabChange }) => {
             pcTab={pcTab}
             onPcTabChange={onPcTabChange}
             t={t}
-            isMainlandChina={isMainlandChina}
+            storeMarket={storeMarket}
         />
     }
 

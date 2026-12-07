@@ -14,6 +14,7 @@ import {
     isOptionCompatibleWithDevice,
     normalizeInstallContext,
     parseLegacyInstallEntry,
+    preferredInstallMarket,
     resolveMarketChoiceRelation,
     selectDirectInstallChoices,
     sortInstallOptions,
@@ -180,7 +181,17 @@ test('campaign and selected region reorder options without dropping any channel'
     assert.deepEqual(new Set(sorted.map(option => option.optionId)), new Set(['apple-cn', 'apple-global', 'waitlist']))
 })
 
-test('iPhone direct choices are one-tap mainland store and overseas waitlist', () => {
+test('only the visitor choice or a verified mainland download root changes the default store', () => {
+    assert.equal(preferredInstallMarket(null), 'global')
+    assert.equal(preferredInstallMarket(null, 'a-mainland-campaign'), 'global')
+    assert.equal(preferredInstallMarket(null, 'website-direct'), 'global')
+    assert.equal(preferredInstallMarket(null, 'global-store'), 'global')
+    assert.equal(preferredInstallMarket(null, 'cn-store'), 'cn')
+    assert.equal(preferredInstallMarket('cn', 'global-store'), 'cn')
+    assert.equal(preferredInstallMarket('global', 'cn-store'), 'global')
+})
+
+test('an explicit mainland choice puts its iOS store before the overseas waitlist', () => {
     const options = normalizeInstallContext({
         options: [
             { option_id: 'apple-cn', channel: 'apple', platform: 'ios', region: 'cn', status: 'available' },
@@ -191,7 +202,7 @@ test('iPhone direct choices are one-tap mainland store and overseas waitlist', (
 
     const choices = selectDirectInstallChoices(options, {
         deviceOs: 'ios',
-        campaignTargetMarket: 'cn',
+        preferredMarket: 'cn',
     })
 
     assert.deepEqual(choices.map(choice => ({
@@ -215,7 +226,6 @@ test('a verified overseas App Store automatically replaces the waitlist choice',
 
     const choices = selectDirectInstallChoices(options, {
         deviceOs: 'ios',
-        campaignTargetMarket: 'global',
     })
 
     assert.equal(choices[0].key, 'global')
@@ -246,7 +256,6 @@ test('an unavailable overseas App Store falls back to the regional waitlist', ()
 
     const choices = selectDirectInstallChoices(options, {
         deviceOs: 'ios',
-        campaignTargetMarket: 'global',
     })
 
     assert.equal(choices.length, 1)
@@ -254,7 +263,7 @@ test('an unavailable overseas App Store falls back to the regional waitlist', ()
     assert.equal(choices[0].option.optionId, 'waitlist-global')
 })
 
-test('Android direct choices keep APK and Google Play while campaign only changes priority', () => {
+test('Android defaults to Google Play and keeps the verified APK as an alternative', () => {
     const options = normalizeInstallContext({
         options: [
             {
@@ -271,7 +280,6 @@ test('Android direct choices keep APK and Google Play while campaign only change
 
     const choices = selectDirectInstallChoices(options, {
         deviceOs: 'android',
-        campaignTargetMarket: 'global',
     })
 
     assert.deepEqual(choices.map(choice => choice.key), ['google_play', 'apk'])
@@ -304,7 +312,7 @@ test('a degraded published channel stays visible while an available alternative 
 
     const choices = selectDirectInstallChoices(options, {
         deviceOs: 'android',
-        campaignTargetMarket: 'cn',
+        preferredMarket: 'cn',
     })
 
     assert.deepEqual(choices.map(choice => choice.option.optionId), ['play-global', 'apk-cn'])

@@ -230,18 +230,20 @@ function firstMatchingOption(options, predicate) {
     return options.find(option => predicate(option)) || null
 }
 
-/**
- * Returns at most two one-tap choices for the selected platform. Campaign
- * market controls visual priority only; it never removes the other safe path.
- */
+// The dedicated mainland QR opens a verified cn-store root on the scanning device.
+export function preferredInstallMarket(visitorChoice, verifiedLegacySlug) {
+    return normalizeMarket(visitorChoice)
+        || (config.attribution.legacySlugMarkets[verifiedLegacySlug] === 'cn' ? 'cn' : 'global')
+}
+
+/** Prefer an actionable overseas channel unless the visitor selected another market. */
 export function selectDirectInstallChoices(options, {
     deviceOs = 'desktop',
-    campaignTargetMarket = null,
+    preferredMarket = 'global',
 } = {}) {
-    const campaignMarket = normalizeMarket(campaignTargetMarket)
     const sorted = sortInstallOptions(options, {
         deviceOs,
-        campaignTargetMarket: campaignMarket,
+        selectedRegion: preferredMarket,
     }).filter(option => isOptionCompatibleWithDevice(option, deviceOs))
 
     let choices = []
@@ -292,9 +294,8 @@ export function selectDirectInstallChoices(options, {
         const leftActionable = isInstallOptionActionable(left.option, deviceOs) ? 1 : 0
         const rightActionable = isInstallOptionActionable(right.option, deviceOs) ? 1 : 0
         if (leftActionable !== rightActionable) return rightActionable - leftActionable
-        if (!campaignMarket) return 0
-        const leftMatches = left.region === campaignMarket ? 1 : 0
-        const rightMatches = right.region === campaignMarket ? 1 : 0
+        const leftMatches = left.region === preferredMarket ? 1 : 0
+        const rightMatches = right.region === preferredMarket ? 1 : 0
         return rightMatches - leftMatches
     })
 }

@@ -4,8 +4,7 @@ import { config } from '../config/index.js'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { trackMobileHandoffEvent } from '../lib/analytics.js'
-import { buildContinueUrl, resolveRouteContext } from '../lib/attributionState.js'
-import { detectIsMainlandChina } from '../lib/deviceDetection.js'
+import { buildContinueUrl } from '../lib/attributionState.js'
 import { buildControlledOutUrl, buildLegacyControlledOutUrl } from '../lib/installFlow.js'
 import { hasSmartLinkBearer } from '../lib/smartLinkEntry.js'
 import {
@@ -37,7 +36,7 @@ export default function MobileAppHandoff() {
         entryChoice: entry?.choice,
         campaignTargetMarket: entry ? context?.campaignTargetMarket : null,
         recommendedRegion: entry ? context?.recommendedRegion : null,
-        defaultMarket: resolveRouteContext(detectIsMainlandChina()).market,
+        defaultMarket: controller.preferredMarket,
     })
     const policy = resolveMobileHandoff({
         enabled: config.mobileHandoff.enabled, pathname: location.pathname, market,
@@ -52,7 +51,7 @@ export default function MobileAppHandoff() {
             legacySlug: entry.legacyEntry?.legacySlug, clickId: entry.legacyEntry?.clickId, optionId: option.optionId })
         : buildControlledOutUrl({ base: config.smartLink.outBase,
             state: entry.stateToken, linkId: context?.linkId, optionId: option.optionId }))
-        : buildContinueUrl(policy.platform === 'ios' ? 'apple' : 'google', 'mobile_handoff')
+        : buildContinueUrl(policy.platform === 'ios' ? 'apple' : 'google', 'mobile_handoff', 'global')
             || (policy.platform === 'ios' ? config.downloads.appStoreGlobal : config.downloads.googlePlay)
     const recoveryStoreUrl = buildStoreRecoveryUrl(storeUrl, navigator.userAgent)
     const eligible = policy.eligible
