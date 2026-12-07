@@ -77,12 +77,18 @@ function legacyMarketFragment(hash) {
  * Smart Link state is a bearer capability. Accept one unambiguous signed state
  * or one strict legacy tuple, never both and never arbitrary query fields.
  */
-export function parseSmartLinkEntry(search = '', hash = '') {
+export function parseSmartLinkEntry(search = '', hash = '', { website = false } = {}) {
     try {
         const params = new URLSearchParams(search)
         const states = params.getAll('state')
+        // Older website campaign URLs spell the server-issued root "slug".
+        // The install endpoint still requires its canonical tuple, and the
+        // catalog API verifies the root and click before exposing store actions.
+        if (website && states.length === 0 && !params.has('legacy_slug') && params.getAll('slug').length === 1) {
+            params.set('legacy_slug', params.get('slug'))
+        }
         const hasLegacyField = params.has('legacy_slug') || params.has('click_id')
-        const legacyEntry = parseLegacyInstallEntry(search)
+        const legacyEntry = parseLegacyInstallEntry(params)
 
         if (
             states.length === 1

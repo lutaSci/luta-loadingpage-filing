@@ -47,13 +47,12 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   const downloadRegion = useWebsiteDownloadRegion(journey)
   const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteMarket: downloadRegion.market })
   const quickDownload = () => {
-    if (journey.entry || journey.usesHomepageSurface || !['ios', 'android'].includes(stores.device)) return false
+    if (journey.entry || journey.usesHomepageSurface || stores.device !== 'android') return false
     const action = stores.primaryAction
     if (
       !action ||
       action.status !== 'ready' ||
       ![
-        MARKETING_ACTION_KEYS.APPLE_STORE,
         MARKETING_ACTION_KEYS.GOOGLE_PLAY,
         MARKETING_ACTION_KEYS.VERIFIED_APK,
       ].includes(action.actionKey)

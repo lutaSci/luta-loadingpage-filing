@@ -97,11 +97,20 @@ export default function DownloadDialog({ handoff, region, close }) {
   }
   const storeButton = (state) => {
     const label = (state.copy || content.store.actions[state.actionKey])?.label || content.store.loading
+    const className = state === primary ? 'site-action' : 'soft-action'
+    if (!usesHomepageSurface && direct.device === 'ios'
+      && state.actionKey === MARKETING_ACTION_KEYS.APPLE_STORE && state.status === 'ready') {
+      return (
+        <a key={state.actionKey} className={className} href={direct.appStoreHref} onClick={() => direct.recordStoreClick(state)}>
+          {label}
+        </a>
+      )
+    }
     return (
       <button
         type="button"
         key={state.actionKey}
-        className={state === primary ? 'site-action' : 'soft-action'}
+        className={className}
         disabled={['disabled', 'loading'].includes(state.status)}
         onClick={() => adapter.activate(state.actionKey)}
       >

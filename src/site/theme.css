@@ -545,6 +545,22 @@
   background: rgb(255 255 255 / 0.96);
   box-shadow: 0 20px 90px #10182030;
 }
+.download-fallback {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  place-items: center;
+  background: #232b343e;
+  backdrop-filter: blur(7px);
+}
+.download-fallback:is(:target, [data-opening]) { display: grid; }
+.download-fallback .site-modal { position: relative; }
+.download-fallback-status { display: none; }
+html[data-download-context] .download-fallback .modal-actions { display: none; }
+html[data-download-context] .download-fallback-status { display: block; }
+html:has(.download-fallback:is(:target, [data-opening])) { overflow: hidden; }
+.luta-site:has(dialog.site-modal[open]) .download-fallback { display: none; }
 .site-modal::backdrop {
   background: #232b343e;
   backdrop-filter: blur(7px);

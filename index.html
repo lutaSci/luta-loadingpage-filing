@@ -69,6 +69,13 @@
         || hasSmartLinkBearer
         || hasSmartLinkSession;
 
+      // Let the verified catalog or the visitor's saved choice supply this dialog's actions.
+      let customDownloadContext = isSmartLinkJourney || smartLinkParams.has('slug');
+      try {
+        customDownloadContext = customDownloadContext || window.sessionStorage.getItem('luta-download-market') === 'cn';
+      } catch { /* The default overseas resources are available without storage. */ }
+      if (customDownloadContext) document.documentElement.setAttribute('data-download-context', '');
+
       if (isSmartLinkJourney) {
         const robots = document.createElement('meta');
         robots.name = 'robots';
