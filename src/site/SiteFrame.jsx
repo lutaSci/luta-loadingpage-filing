@@ -27,7 +27,7 @@ export function ActionLink({
   chooseStore = false,
   ...props
 }) {
-  const { openApp, quickDownload, editionId } = useSite()
+  const { openApp, quickDownload, prepareDownload, editionId } = useSite()
   const viaTabao = ['ask', 'count', 'calendar', 'statistics'].includes(intent)
   return (
     <a
@@ -35,6 +35,8 @@ export function ActionLink({
         viaTabao && config.smartLink.appLinkBase ? tabaoEntry : buildInstallEntryUrl('website_' + intent)
       }
       className={className}
+      onPointerEnter={prepareDownload}
+      onFocus={prepareDownload}
       {...props}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
@@ -386,7 +388,7 @@ function SiteFooter() {
   )
 }
 
-export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, editionId, children }) {
+export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, downloadRegion, editionId, children }) {
   const tw = locale !== 'zh-cn'
   const tx = (traditional, simplified) => (tw ? traditional : simplified)
   const [handoff, openApp] = useState(null)
@@ -402,7 +404,11 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
     <SiteContext.Provider
       value={{
         tx,
-        openApp,
+        openApp: (next) => {
+          downloadRegion?.prepare()
+          openApp(next)
+        },
+        prepareDownload: downloadRegion?.prepare,
         quickDownload,
         editionId,
         motion,
@@ -425,7 +431,7 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
         <SiteFooter />
         {handoff && (
           <Suspense fallback={null}>
-            <DownloadDialog handoff={handoff} close={() => openApp(null)} />
+            <DownloadDialog handoff={handoff} region={downloadRegion} close={() => openApp(null)} />
           </Suspense>
         )}
       </div>

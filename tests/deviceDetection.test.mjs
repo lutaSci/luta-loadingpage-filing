@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { resolveWebsiteDeviceOs } from '../src/lib/analytics.js'
-import { detectDeviceFromUserAgent, storeRegionHint } from '../src/lib/deviceDetection.js'
+import { detectDeviceFromUserAgent, fetchNetworkStoreMarket } from '../src/lib/deviceDetection.js'
 import {
     isInstallPlatformSelectable,
     normalizeInstallContext,
@@ -143,9 +143,29 @@ test('desktop-mode iPad uses iOS while Mac and touch Windows use the desktop cho
     assert.equal(detectDeviceFromUserAgent('Mozilla/5.0 (Windows NT 10.0)', 10).isDesktop, true)
 })
 
-test('ambiguous store region is selectable independently of the website language', () => {
-    assert.deepEqual(storeRegionHint('Asia/Shanghai', ['zh-Hant-TW']), { market: 'cn', ambiguous: true })
-    assert.deepEqual(storeRegionHint('Asia/Shanghai', ['zh-Hans-CN']), { market: 'cn', ambiguous: false })
-    assert.deepEqual(storeRegionHint('Asia/Taipei', ['zh-TW']), { market: 'global', ambiguous: false })
-    assert.deepEqual(storeRegionHint('Europe/Paris', ['zh-CN']), { market: 'global', ambiguous: true })
+test('website storefront suggestion follows the public network-country response', async (t) => {
+    let countryCode = 'TW'
+    const signal = new AbortController().signal
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url.pathname, '/api/v1/public/login-region')
+        assert.deepEqual(options, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+        return Response.json({ code: 0, data: { source: 'network_ip', countryCode } })
+    })
+    for (const [country, expected] of [['TW', 'global'], ['HK', 'global'], ['US', 'global'], ['CN', 'cn'], [null, null], ['ZZ', null]]) {
+        countryCode = country
+        assert.equal(await fetchNetworkStoreMarket(signal), expected, country)
+    }
+})
+
+test('unavailable, malformed and failed network responses leave the market unconfirmed', async (t) => {
+    const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({
+        code: 0, data: { countryCode: 'CN', source: 'unavailable' },
+    }))
+    assert.equal(await fetchNetworkStoreMarket(), null)
+    fetchMock.mock.mockImplementation(async () => new Response('invalid'))
+    assert.equal(await fetchNetworkStoreMarket(), null)
+    fetchMock.mock.mockImplementation(async () => new Response(null, { status: 503 }))
+    assert.equal(await fetchNetworkStoreMarket(), null)
+    fetchMock.mock.mockImplementation(async () => { throw new TypeError('Network unavailable') })
+    assert.equal(await fetchNetworkStoreMarket(), null)
 })

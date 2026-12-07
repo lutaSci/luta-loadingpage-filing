@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, ExternalLink, X } from 'lucide-react'
+import { ChevronDown, Copy, ExternalLink, X } from 'lucide-react'
 import { getMarketingContent } from '../content/marketingLanding.js'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useStoreActionAdapter } from '../components/marketing/useStoreActionAdapter.js'
@@ -12,22 +12,27 @@ import { useSite } from './SiteContext.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { tabaoEntry, sutra } from './edition.js'
 
-export default function DownloadDialog({ handoff, close }) {
+export default function DownloadDialog({ handoff, region, close }) {
   const { locale, tx, editionId } = useSite()
   const { usesHomepageSurface, controller } = useSmartLinkJourney()
   const content = getMarketingContent(locale)
   const { intent, quote, viaTabao } = handoff
   const placement = 'website_' + intent
-  const direct = useStoreActionAdapter({ locale: content.locale, placement, websiteRegions: true })
+  const direct = useStoreActionAdapter({ locale: content.locale, placement, websiteMarket: region.market })
   const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement })
   const adapter = usesHomepageSurface ? smart : direct
-  const [code, setCode] = useState('')
+  const [qr, setQr] = useState(null)
   const [notice, setNotice] = useState('')
   const dialog = useRef(null)
-  const entry = buildInstallEntryUrl(placement, usesHomepageSurface ? null : direct.selectedMarket)
+  const options = useRef(null)
+  const entry = buildInstallEntryUrl(placement, usesHomepageSurface ? null : region.market)
   const nativeLink =
     config.smartLink.appLinkBase && (viaTabao ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
-  const qrUrl = viaTabao && nativeLink ? nativeLink : entry
+  const showWechatGuide = !usesHomepageSurface && adapter.primaryAction?.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE
+  const needsMarket = !showWechatGuide && direct.device !== 'harmonyos_next'
+  const waitingForMarket = needsMarket && region.pending && (!usesHomepageSurface || controller.loadStatus === 'ready')
+  const qrUrl = viaTabao && nativeLink ? nativeLink : waitingForMarket ? null : entry
+  const qrReady = qr && qr.url === qrUrl
   const titles = {
     ask: tx('在 App 問塔寶', '在 App 问塔宝'),
     notes: tx('在 App 寫筆記', '在 App 写笔记'),
@@ -61,14 +66,14 @@ export default function DownloadDialog({ handoff, close }) {
     }
   }, [])
   useEffect(() => {
-    if (!adapter.isDesktop) return
+    if (!adapter.isDesktop || !qrUrl) return
     let live = true
     import('qrcode')
       .then((q) => q.default.toDataURL(qrUrl, { scale: 9, margin: 4, errorCorrectionLevel: 'M' }))
-      .then((url) => {
-        if (live) setCode(url)
+      .then((src) => {
+        if (live) setQr({ url: qrUrl, src })
       })
-      .catch(() => {})
+      .catch(() => { if (live) setQr({ url: qrUrl, src: null }) })
     return () => {
       live = false
     }
@@ -81,25 +86,35 @@ export default function DownloadDialog({ handoff, close }) {
       setNotice(tx('請選取上方經句，使用裝置的複製功能。', '请选中上方经句，使用设备的复制功能。'))
     }
   }
-  const showWechatGuide = !usesHomepageSurface && adapter.primaryAction?.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE
-  const storeActions = adapter.states.filter(state => !(showWechatGuide && state.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE)).map((state) => {
+  const states = showWechatGuide ? [] : adapter.states
+  const primary = (usesHomepageSurface && states.find(state => state.market === region.market && state.status === 'ready'))
+    || adapter.primaryAction || states[0]
+  const alternatives = states.filter(state => state !== primary)
+  const canSwitchMarket = region.canSelect && needsMarket
+  const switchMarket = () => {
+    adapter.closeTestflightConfirm()
+    region.selectMarket(region.market === 'cn' ? 'global' : 'cn')
+    options.current.open = false
+    options.current.querySelector('summary').focus()
+  }
+  const storeButton = (state) => {
     const label = (state.copy || content.store.actions[state.actionKey])?.label || content.store.loading
     return (
       <button
         type="button"
         key={state.actionKey}
-        className={state === adapter.primaryAction ? 'site-action' : 'soft-action'}
+        className={state === primary ? 'site-action' : 'soft-action'}
         disabled={['disabled', 'loading'].includes(state.status)}
         onClick={() => adapter.activate(state.actionKey)}
       >
         {label}
       </button>
     )
-  })
+  }
   return (
     <dialog
       ref={dialog}
-      className="site-modal"
+      className={intent === 'download' ? 'site-modal download-modal' : 'site-modal'}
       aria-labelledby="handoff-title"
       onCancel={(e) => {
         e.preventDefault()
@@ -138,20 +153,6 @@ export default function DownloadDialog({ handoff, close }) {
           )}
         </p>
       )}
-      {!usesHomepageSurface && !showWechatGuide && direct.canSelectMarket && direct.device !== 'harmonyos_next' && (
-        <div className="download-region">
-          <span id="region-label">{tx('下載地區', '下载地区')}</span>
-          <div className="site-segments" role="group" aria-labelledby="region-label">
-            {[
-              ['cn', tx('中國大陸', '中国大陆')],
-              ['global', tx('台灣及其他地區', '中国大陆以外地区')],
-            ].map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={direct.market === value}
-                onClick={() => direct.selectMarket(value)}>{label}</button>
-            ))}
-          </div>
-        </div>
-      )}
       {adapter.platformSelectable && !showWechatGuide && (
         <div className="site-segments device-tabs" role="group" aria-label={tx('下載平台', '下载平台')}>
           {['ios', 'android'].map((os) => (
@@ -165,16 +166,18 @@ export default function DownloadDialog({ handoff, close }) {
           ))}
         </div>
       )}
-      {adapter.isDesktop && code && (
+      {adapter.isDesktop && (!qrReady || qr.src) && (
         <>
-          <img className="qr" src={code} width="164" height="164" alt={tx('汝塔行動入口 QR Code', '汝塔手机入口二维码')} />
+          <div className="download-qr" aria-busy={!qrReady}>
+            {qrReady && <img className="qr" src={qr.src} width="164" height="164" alt={tx('汝塔行動入口 QR Code', '汝塔手机入口二维码')} />}
+          </div>
           <p className="qr-caption">
             {viaTabao && nativeLink
               ? tx(
                   '用手機掃描 QR Code 開啟塔寶，或選擇適合手機的下載方式。',
                   '用手机扫码打开塔宝，或按手机系统下载汝塔。'
                 )
-              : tx('用手機掃描 QR Code，選擇適合手機的下載方式。', '用手机扫码，按手机系统下载汝塔。')}
+              : tx('用手機掃描 QR Code 下載', '用手机扫码下载')}
           </p>
         </>
       )}
@@ -191,15 +194,32 @@ export default function DownloadDialog({ handoff, close }) {
             <ExternalLink size={15} />
           </a>
         )}
-        {storeActions}
+        {waitingForMarket ? (
+          <span className="download-pending" role="status">{tx('正在準備下載方式…', '正在准备下载方式…')}</span>
+        ) : !showWechatGuide && primary && storeButton(primary)}
       </div>
-      {adapter.testflightConfirmVisible && (
-        <div className="modal-actions">
-          <p>{tx('這個步驟將開啟 TestFlight 的商品頁。', '这一步将打开 TestFlight 的商店页面。')}</p>
-          <button className="soft-action" onClick={adapter.confirmTestflightApp}>
-            TestFlight <ExternalLink size={14} />
-          </button>
-        </div>
+      {(canSwitchMarket || alternatives.length > 0) && (
+        <details className="download-alternatives" ref={options}>
+          <summary>{tx('其他下載方式', '其他下载方式')} <ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="modal-actions">
+            {!waitingForMarket && alternatives.map(storeButton)}
+            {adapter.testflightConfirmVisible && adapter.testflightExpanded && (
+              <>
+                <p>{tx('這個步驟將開啟 TestFlight 的商品頁。', '这一步将打开 TestFlight 的商店页面。')}</p>
+                <button className="soft-action" onClick={adapter.confirmTestflightApp}>
+                  TestFlight <ExternalLink size={14} />
+                </button>
+              </>
+            )}
+            {canSwitchMarket && (
+              <button type="button" className="soft-action" onClick={switchMarket}>
+                {region.market === 'cn'
+                  ? tx('使用台灣及其他地區的商店', '使用中国大陆以外的应用商店')
+                  : tx('使用中國大陸的下載方式', '使用中国大陆的下载方式')}
+              </button>
+            )}
+          </div>
+        </details>
       )}
       {(showWechatGuide || adapter.wechatGuideVisible || controller.wechatEmphasis) && (
         <p role="status">

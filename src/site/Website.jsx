@@ -10,6 +10,7 @@ import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
 import { editions, readingPages, readingAlternates } from './edition.js'
 import SiteFrame from './SiteFrame.jsx'
 import { useHydrating } from './SiteContext.js'
+import { useWebsiteDownloadRegion } from './useWebsiteDownloadRegion.js'
 import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
@@ -18,12 +19,12 @@ import { embeddedBookCards } from './reflectionArchive.js'
 
 const bookNotes = { T0251: HeartSutraNotes }
 
-export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, initialCards }) {
+export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards }) {
   const { pathname } = useLocation()
   const edition = editions.find((book) => book.path === pathname.replace(/\/+$/, ''))
   const Notes = edition && bookNotes[edition.id]
   return (
-    <SiteFrame locale={locale} page={page} quickDownload={quickDownload} editionId={edition?.id}>
+    <SiteFrame locale={locale} page={page} quickDownload={quickDownload} downloadRegion={downloadRegion} editionId={edition?.id}>
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
       {page === 'reader' && edition ? (
         <Reader key={edition.path} edition={edition} Notes={Notes}
@@ -42,10 +43,11 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   const { pathname, search } = useLocation()
   const { changeLanguage } = useLanguage()
   const content = getMarketingContent(locale)
-  const { entry, usesHomepageSurface } = useSmartLinkJourney()
-  const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteRegions: true })
+  const journey = useSmartLinkJourney()
+  const downloadRegion = useWebsiteDownloadRegion(journey)
+  const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteMarket: downloadRegion.market })
   const quickDownload = () => {
-    if (entry || usesHomepageSurface || stores.marketNeedsChoice || !['ios', 'android'].includes(stores.device)) return false
+    if (journey.entry || journey.usesHomepageSurface || !downloadRegion.confirmed || !['ios', 'android'].includes(stores.device)) return false
     const action = stores.primaryAction
     if (
       !action ||
@@ -89,6 +91,7 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
       locale={hydrating && pathname === '/' && typeof document !== 'undefined' ? document.documentElement.lang.toLowerCase() : locale}
       page={page}
       quickDownload={quickDownload}
+      downloadRegion={downloadRegion}
       recovery={!hydrating && page === 'home'}
     />
   )
