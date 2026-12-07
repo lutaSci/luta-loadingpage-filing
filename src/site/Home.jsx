@@ -24,7 +24,6 @@ import {
 } from 'lucide-react'
 import { ActionLink, ArrowLink, Daylight, SectionTitle } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
-import { bookPath, libraryPath } from './edition.js'
 import ProductDemo, { TabaoWelcome } from './ProductDemo.jsx'
 import TimedTabs from './TimedTabs.jsx'
 import './home.css'
@@ -210,7 +209,7 @@ function PersonalScenes() {
     <section className="site-section personal-section auto-slides" id="remember">
       <SectionTitle
         label={tx('閱讀日常', '阅读日常')}
-        title={tx('記得你讀到的地方。', '记得你读到的地方。')}
+        title={tx('記得您讀到的地方。', '记得您读到的地方。')}
       >
         {tx(
           '讀到的一句話、寫下的一個問題，下一次打開時還找得到。',
@@ -272,7 +271,7 @@ function PersonalScenes() {
 }
 
 function LifeCards() {
-  const { tx } = useSite()
+  const { tx, libraryPath } = useSite()
   return (
     <section className="site-section life-section" id="scenes">
       <SectionTitle label={tx('使用情境', '使用场景')} title={tx('讓經典走進日常。', '让经典走进日常。')}>
@@ -345,7 +344,7 @@ function railSlot(index, position, count) {
   return ((((index - position + count * 1.5) % count) + count) % count) - count / 2
 }
 
-function ReadingFeature() {
+function ReadingAlbum() {
   const { tx, motion } = useSite()
   const rail = useRef(null)
   const position = useRef(2)
@@ -435,7 +434,7 @@ function ReadingFeature() {
     move(0)
   }
   return (
-    <section className="site-section reading-feature" id="try-reading">
+    <div className="site-section reading-feature reading-album">
       <div
         className="photo-rail"
         role="group"
@@ -478,14 +477,22 @@ function ReadingFeature() {
           <ChevronRight />
         </button>
       </div>
-      <SectionTitle label={tx('線上閱讀', '在线阅读')} title={tx('哪裡能免費讀《心經》？', '哪里能免费读《心经》？')}>
+    </div>
+  )
+}
+
+function ReadingFeature() {
+  const { tx, libraryPath } = useSite()
+  return (
+    <section className="site-section reading-feature reading-entry" id="try-reading">
+      <SectionTitle label={tx('閱讀專區', '阅读专区')} title={tx('想從哪部經典讀起？', '想从哪部经典读起？')}>
         {tx(
-          '在汝塔閱讀專區，可以免費讀玄奘譯《心經》全文、對照白話、聽朗讀。下次用同一個瀏覽器開啟，就能接著上次的段落讀。',
-          '在汝塔阅读专区，可以免费读玄奘译《心经》全文、对照白话、听朗读。下次用同一个浏览器打开，就能接着上次的段落读。'
+          '在閱讀專區選一部經典，免費讀全文。有白話或朗讀的版本，也可以邊讀邊對照、邊聽邊讀。下次用同一個瀏覽器開啟，就能從上次的段落繼續。',
+          '在阅读专区选一部经典，免费读全文。有白话或朗读的版本，也可以对照着读、听着读。下次用同一个浏览器打开，就能从上次的段落继续。'
         )}
       </SectionTitle>
-      <a className="site-action" href={bookPath}>
-        {tx('線上閱讀《心經》', '在线阅读《心经》')}
+      <a className="site-action" href={libraryPath}>
+        {tx('前往閱讀專區', '前往阅读专区')}
         <ArrowRight size={16} />
       </a>
     </section>
@@ -497,7 +504,7 @@ function FeatureSample({ index }) {
   const samples = [
     <>
       <BookOpen />
-      <span>觀自在菩薩</span>
+      <span>{tx('觀自在菩薩', '观自在菩萨')}</span>
       <small>CBETA T0251</small>
     </>,
     <>
@@ -535,7 +542,7 @@ function FeatureSample({ index }) {
 }
 
 function Capabilities() {
-  const { tx } = useSite()
+  const { tx, bookPath, libraryPath } = useSite()
   const { pathname } = useLocation()
   const question = tx('汝塔能幫我做什麼？', '汝塔能帮我做什么？')
   const features = [
@@ -560,7 +567,7 @@ function Capabilities() {
     [
       NotebookPen,
       tx('閱讀筆記', '阅读笔记'),
-      tx('記下一句觸動你的經文，和當時想留下的念頭。', '记下一句触动你的经文，和当时想留下的念头。'),
+      tx('記下一句觸動您的經文，和當時想留下的念頭。', '记下一句触动您的经文，和当时想留下的念头。'),
       'notes',
     ],
     [
@@ -589,8 +596,8 @@ function Capabilities() {
     <section className="site-section feature-section" id="features">
       <SectionTitle label="App" title={question}>
         {tx(
-          '汝塔是讀經與修學 App。你可以先在網頁免費讀《心經》，也可以在 App 問塔寶、寫筆記，查看每天的修學紀錄。',
-          '汝塔是读经与修学 App。你可以先在网页免费读《心经》，也可以在 App 问塔宝、写笔记，查看每天的修学记录。'
+          '您可以在網頁免費讀經，也可以在汝塔 App 問塔寶、寫筆記、安排功課，查看每天的修學紀錄。',
+          '您可以在网页免费读经，也可以在汝塔 App 问塔宝、写笔记、安排功课，查看每天的修学记录。'
         )}
       </SectionTitle>
       <ul className="features-grid" role="list">
@@ -628,7 +635,7 @@ function Capabilities() {
           about: {
             '@type': 'Brand',
             '@id': MARKETING_ORIGIN + '/#brand',
-            name: '汝塔 Luta',
+            name: '汝塔 LUTA',
             logo: MARKETING_ORIGIN + '/site-media/luta-icon.webp',
             sameAs: FOOTER_SOCIAL_CHANNELS.filter((channel) => channel.page).map((channel) => channel.page),
           },
@@ -677,6 +684,7 @@ export default function Home() {
       <ScrollStory />
       <PersonalScenes />
       <LifeCards />
+      <ReadingAlbum />
       <ReadingFeature />
       <Capabilities />
     </>

@@ -1,3 +1,4 @@
+import { useSite } from './SiteContext.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookOpen,
@@ -77,6 +78,7 @@ function usePassageAnchor(id, menu) {
 }
 
 export default function PassageTools({ edition, picked, close, script, play, playing }) {
+  const { tx } = useSite()
   const [detail, setDetail] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
   const menu = useRef(null)
@@ -118,7 +120,7 @@ export default function PassageTools({ edition, picked, close, script, play, pla
     try {
       await navigator.clipboard.writeText(url.href)
       trackReaderUse('quote_link_copied', edition.id)
-      setCopyStatus('已複製經句連結')
+      setCopyStatus(tx('已複製經句連結', '已复制经句链接'))
     } catch {
       setCopyStatus(url.href)
     }
@@ -133,7 +135,7 @@ export default function PassageTools({ edition, picked, close, script, play, pla
       ref={menu}
       id="passage-actions"
       role="group"
-      aria-label="經句操作"
+      aria-label={tx('經句操作', '经句操作')}
       onKeyDown={(e) => {
         if (e.key === 'Tab' && e.shiftKey && e.target === menu.current.querySelector('button')) {
           e.preventDefault()
@@ -143,29 +145,27 @@ export default function PassageTools({ edition, picked, close, script, play, pla
     >
       <div className="passage-row">
         <button
-          aria-label="查看出處"
+          aria-label={tx('查看出處', '查看出处')}
           onClick={() => show('source', 'source_opened')}
           aria-expanded={detail === 'source'}
         >
           <BookOpen size={15} />
           <span>
-            <span className="passage-long">查看</span>出處
-          </span>
+            <span className="passage-long">查看</span>{tx('出處', '出处')}</span>
         </button>
         {plain && (
           <button
-            aria-label="本段白話"
+            aria-label={tx('本段白話', '本段白话')}
             onClick={() => show('plain', 'plain_opened')}
             aria-expanded={detail === 'plain'}
           >
             <span>
-              <span className="passage-long">本段</span>白話
-            </span>
+              <span className="passage-long">本段</span>{tx('白話', '白话')}</span>
           </button>
         )}
         {play && (
           <button
-            aria-label={playing ? '暫停本段' : '聽這段'}
+            aria-label={playing ? tx('暫停本段', '暂停本段') : tx('聽這段', '听这段')}
             onClick={() => {
               play()
               deselect()
@@ -173,27 +173,25 @@ export default function PassageTools({ edition, picked, close, script, play, pla
           >
             {playing ? <Pause size={15} /> : <Headphones size={15} />}
             {playing ? (
-              '暫停'
+              tx('暫停', '暂停')
             ) : (
-              <span>
-                聽<span className="passage-long">這段</span>
+              <span>{tx('聽', '听')}<span className="passage-long">{tx('這段', '这段')}</span>
               </span>
             )}
           </button>
         )}
         <ActionLink className="passage-link" intent="ask" quote={quote} quoteLang={lang}>
-          <MessageCircle size={15} />在 App 問塔寶
-        </ActionLink>
-        <button onClick={() => show('more')} aria-expanded={detail === 'more'} aria-label="更多選句操作">
+          <MessageCircle size={15} />{tx('在 App 問塔寶', '在 App 问塔宝')}</ActionLink>
+        <button onClick={() => show('more')} aria-expanded={detail === 'more'} aria-label={tx('更多選句操作', '更多选句操作')}>
           <MoreHorizontal size={17} />
         </button>
-        <button onClick={deselect} aria-label="取消選句">
+        <button onClick={deselect} aria-label={tx('取消選句', '取消选句')}>
           <X size={16} />
         </button>
       </div>
       {detail === 'plain' && (
         <div className="passage-plain">
-          <small>本段白話 · 汝塔</small>
+          <small>{tx('本段白話 · 汝塔', '本段白话 · 汝塔')}</small>
           <p lang={lang}>{plain}</p>
         </div>
       )}
@@ -209,12 +207,9 @@ export default function PassageTools({ edition, picked, close, script, play, pla
         <>
           <div className="passage-row secondary">
             <button onClick={share}>
-              <Link size={15} />
-              複製經句連結
-            </button>
+              <Link size={15} />{tx('複製經句連結', '复制经句链接')}</button>
             <ActionLink intent="notes" quote={quote} quoteLang={lang} className="passage-link">
-              <NotebookPen size={15} />在 App 寫筆記
-            </ActionLink>
+              <NotebookPen size={15} />{tx('在 App 寫筆記', '在 App 写笔记')}</ActionLink>
           </div>
           {copyStatus && (
             <p className="status" role="status">

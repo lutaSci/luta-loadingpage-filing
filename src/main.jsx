@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
-import { editions, libraryPath } from './site/edition.js'
+import { editions, libraryPath, readingPathFor } from './site/edition.js'
 import { BrowserOnly } from './site/SiteContext.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
@@ -51,8 +51,8 @@ async function attachClient() {
                 <Route path="/install" element={<SmartLinkInstallEntry />} />
                 <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
                 <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
-                <Route path={libraryPath} element={<MarketingLanding locale="zh-tw" page="library" />} />
-                {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale="zh-tw" page="reader" />} />)}
+                {['zh-tw', 'zh-cn'].map(locale => <Route key={locale} path={readingPathFor(libraryPath, locale)} element={<MarketingLanding locale={locale} page="library" />} />)}
+                {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale={edition.locale} page="reader" />} />)}
                 <Route path="/global/en" element={<RetiredMarketingLocaleRedirect />} />
                 <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
                 <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />

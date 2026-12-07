@@ -40,6 +40,8 @@ RUN npm run build
 ## Stage 2: Serve with Nginx
 ## ---------------------------------------
 FROM nginx:1.27-alpine
+RUN sed -i '1i load_module modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf
+COPY src/lib/chineseLocale.js /etc/nginx/luta/chineseLocale.js
 
 # Copy custom nginx config (SPA fallback, caching, gzip)
 ARG VITE_DEPLOYMENT_ENV

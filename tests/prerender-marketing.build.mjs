@@ -11,7 +11,9 @@ const load = name => readFile(new URL(name, dist), 'utf8')
 
 test('the first HTTP document contains localized marketing content and resolvable assets', async () => {
     for (const [pathname, locale, file] of [
-        ['/', 'zh-cn', 'index.html'],
+        ['/', 'zh-tw', 'index.html'],
+        ['/', 'zh-cn', 'root-zh-cn.html'],
+        ['/', 'zh-tw', 'root-zh-tw.html'],
         ['/global/zh-cn', 'zh-cn', 'global/zh-cn.html'],
         ['/global/zh-tw', 'zh-tw', 'global/zh-tw.html'],
     ]) {
@@ -22,7 +24,7 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.match(html, /<main[^>]*>[\s\S]*<h1\b/)
         assert.equal(html.match(/<h1\b/g)?.length, 1, pathname)
         assert.ok(html.includes(locale === 'zh-tw' ? '遇見汝塔' : '遇见汝塔'))
-        assert.ok(html.includes('href="/global/zh-tw/sutras/heart-sutra"'))
+        assert.ok(html.includes(`href="/global/${locale}/sutras/heart-sutra"`))
         assert.ok(html.includes(`href="/contact?locale=${content.locale}"`))
         assert.ok(html.includes(`href="/privacy?locale=${content.locale}"`))
         assert.ok(html.includes('type="application/ld+json"'))
@@ -75,7 +77,9 @@ test('the library and scripture deliver indexable content, citations and navigat
         assert.ok(html.includes('rel="canonical" href="https://lutaai.com/' + path + '"'))
         assert.ok(html.includes('般若波羅蜜多心經'))
         assert.ok(html.includes('type="application/ld+json"'))
-        assert.doesNotMatch(html, /hreflang=/)
+        for (const lang of ['zh-TW', 'zh-CN']) {
+            assert.ok(html.includes(`hreflang="${lang}" href="${MARKETING_ORIGIN}/${path.replace('zh-tw', lang.toLowerCase())}"`))
+        }
         if (path.endsWith('heart-sutra')) {
             assert.match(html, /rel="ard" href="\/\.well-known\/ard\.json"/)
             const catalog = JSON.parse(await load('.well-known/ard.json'))
@@ -84,6 +88,24 @@ test('the library and scripture deliver indexable content, citations and navigat
             assert.ok(entry.representativeQueries.length >= 2)
             for (const text of ['觀自在菩薩', '究竟涅槃', '揭帝', '莎婆訶', '0848c07', '大明太祖高皇帝御製般若心經序', '摩訶般若波羅蜜大明咒經']) assert.ok(html.includes(text), text)
             assert.ok(html.indexOf('id="prefaces"') < html.indexOf('class="book-end"'))
+        }
+    }
+})
+
+test('Simplified and Traditional readers have their own first HTML, links and anchors', async () => {
+    const tw = await load('documents/global/zh-tw/sutras/heart-sutra.html')
+    for (const suffix of ['/sutras', '/sutras/heart-sutra']) {
+        const path = '/global/zh-cn' + suffix
+        const cn = await load('documents' + path + '.html')
+        assert.ok(cn.includes('<html lang="zh-CN">'))
+        assert.ok(cn.includes(`rel="canonical" href="${MARKETING_ORIGIN}${path}"`))
+        assert.ok(cn.includes('般若波罗蜜多心经'))
+        assert.ok(cn.includes('阅读专区'))
+        assert.ok(cn.includes(`hreflang="zh-TW" href="${MARKETING_ORIGIN}/global/zh-tw${suffix}"`))
+        if (suffix.endsWith('heart-sutra')) {
+            for (const phrase of ['观自在菩萨', '照见五蕴皆空', '经句与出处']) assert.ok(cn.includes(phrase), phrase)
+            const ids = html => [...html.matchAll(/ id="(pT[0-9a-z-]+)"/g)].map(m => m[1])
+            assert.deepEqual(ids(cn), ids(tw))
         }
     }
 })

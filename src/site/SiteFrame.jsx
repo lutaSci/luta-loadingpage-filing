@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { saveLanguagePreference } from '../lib/languagePreference.js'
+import { buildInstallEntryUrl } from '../lib/attributionState.js'
 import { config } from '../config/index.js'
 import { localizedPageHref } from '../lib/pageLocale.js'
 import {
@@ -9,7 +12,7 @@ import {
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { trackReaderUse } from '../lib/analytics.js'
-import { libraryPath, bookPath, tabaoEntry, sutra } from './edition.js'
+import { libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useSite } from './SiteContext.js'
 import './theme.css'
 
@@ -21,21 +24,22 @@ export function ActionLink({
   quoteLang = 'zh-Hant',
   children,
   className = 'site-action',
+  chooseStore = false,
   ...props
 }) {
-  const { openApp, quickDownload, languageKey, editionId } = useSite()
+  const { openApp, quickDownload, editionId } = useSite()
   const viaTabao = ['ask', 'count', 'calendar', 'statistics'].includes(intent)
   return (
     <a
       href={
-        viaTabao && config.smartLink.appLinkBase ? tabaoEntry : localizedPageHref('/install', languageKey)
+        viaTabao && config.smartLink.appLinkBase ? tabaoEntry : buildInstallEntryUrl('website_' + intent)
       }
       className={className}
       {...props}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
         e.preventDefault()
-        if (intent === 'download' && quickDownload?.()) return
+        if (intent === 'download' && !chooseStore && quickDownload?.()) return
         if (['ask', 'notes', 'plan', 'sync'].includes(intent))
           trackReaderUse(intent + '_selected', editionId || (quote ? sutra.id : undefined))
         openApp({ intent, quote, quoteLang, viaTabao })
@@ -49,9 +53,9 @@ export function ActionLink({
 function Wordmark() {
   const { home, tx } = useSite()
   return (
-    <a href={home} className="site-wordmark" aria-label={tx('Luta 汝塔首頁', 'Luta 汝塔首页')}>
+    <a href={home} className="site-wordmark" aria-label={tx('LUTA 汝塔首頁', 'LUTA 汝塔首页')}>
       <img src="/site-media/luta-icon.webp" alt={tx('汝塔 App 圖示', '汝塔 App 图标')} width="32" height="32" />
-      <span>Luta</span>
+      <span>LUTA</span>
       <span className="wordmark-cjk">汝塔</span>
     </a>
   )
@@ -82,7 +86,7 @@ function useMenu() {
 }
 
 function ReadingMenu({ page }) {
-  const { tx } = useSite()
+  const { tx, libraryPath, bookPath } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   return (
     <div
@@ -127,7 +131,7 @@ function ReadingMenu({ page }) {
 }
 
 function Header({ page }) {
-  const { home, tx } = useSite()
+  const { home, tx, libraryPath, bookPath } = useSite()
   const [compact, setCompact] = useState(false)
   const { open, setOpen, container, trigger } = useMenu()
   const items = [
@@ -194,7 +198,7 @@ function Header({ page }) {
           <BookOpen size={16} />
           {tx('讀《心經》', '读《心经》')}
         </a>
-        <ActionLink>{tx('下載汝塔 App', '下载汝塔 App')}</ActionLink>
+        <ActionLink>{tx('選擇 App 下載方式', '选择 App 下载方式')}</ActionLink>
       </nav>
     </header>
   )
@@ -260,6 +264,10 @@ function PrivacySettings() {
 }
 
 function LanguageMenu() {
+  const location = useLocation()
+  const query = new URLSearchParams(location.search)
+  for (const key of ['locale', 'state', 'click_id', 'legacy_slug']) query.delete(key)
+  const suffix = query.size ? '?' + query : ''
   const { tx, locale } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   const openedByHover = useRef(false)
@@ -300,7 +308,8 @@ function LanguageMenu() {
       <nav aria-label={tx('選擇語言', '选择语言')}>
         {['zh-tw', 'zh-cn'].map((lang) => (
           <a
-            href={'/global/' + lang}
+            href={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + location.hash}
+            onClick={() => saveLanguagePreference(lang === 'zh-tw' ? 'zhTW' : 'zh')}
             key={lang}
             lang={lang}
             aria-current={lang === locale ? 'true' : undefined}
@@ -314,7 +323,7 @@ function LanguageMenu() {
 }
 
 function SiteFooter() {
-  const { tx, languageKey, locale, page } = useSite()
+  const { tx, languageKey, locale, libraryPath, bookPath } = useSite()
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -322,8 +331,8 @@ function SiteFooter() {
           <h2>{tx('經典閱讀', '经典阅读')}</h2>
           <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
           <a href={bookPath}>{tx('《心經》全文', '《心经》全文')}</a>
-          <ActionLink id="download-options" className="text-link">
-            {tx('下載汝塔 App', '下载汝塔 App')}
+          <ActionLink chooseStore id="download-options" className="text-link">
+            {tx('選擇 App 下載方式', '选择 App 下载方式')}
           </ActionLink>
         </div>
         <div>
@@ -360,18 +369,18 @@ function SiteFooter() {
         </div>
         <div>
           <h2>{tx('語言', '语言')}</h2>
-          {page === 'home' ? <LanguageMenu /> : <span>繁體中文</span>}
+          <LanguageMenu />
         </div>
       </div>
       <div className="site-footer-signature">
-        <a href={'/global/' + locale} aria-label="汝塔 Luta">
-          Luta
+        <a href={'/global/' + locale} aria-label="汝塔 LUTA">
+          LUTA
         </a>
-        <p>{tx('與你一起修學', '与你一起修学')}</p>
+        <p>{tx('與您一起修學', '与您一起修学')}</p>
       </div>
       <div className="site-footer-bottom">
         <span>{tx('汝塔 · 經典閱讀與聽讀', '汝塔 · 经典阅读与听读')}</span>
-        <span suppressHydrationWarning>© {new Date().getFullYear()} 汝塔 Luta</span>
+        <span suppressHydrationWarning>© {new Date().getFullYear()} 汝塔 LUTA</span>
       </div>
     </footer>
   )
@@ -400,6 +409,8 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
         page,
         locale,
         home: '/global/' + locale,
+        libraryPath: readingPathFor(libraryPath, locale),
+        bookPath: readingPathFor(bookPath, locale),
         languageKey: tw ? 'zhTW' : 'zh',
       }}
     >

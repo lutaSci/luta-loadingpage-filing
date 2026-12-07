@@ -15,7 +15,7 @@ import {
   SquarePlus,
   Wifi,
 } from 'lucide-react'
-import { bookPath, quoteId, sutra } from './edition.js'
+import { quoteId, sutra } from './edition.js'
 import { ActionLink } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
 import TimedTabs from './TimedTabs.jsx'
@@ -133,7 +133,7 @@ function PracticeStats({ petals, onSwitch }) {
 }
 
 function BookResult() {
-  const { tx, locale } = useSite()
+  const { tx, locale, bookPath } = useSite()
   const title = tx(sutra.title, sutra.resources?.simplified?.title || sutra.title)
   return (
     <a
@@ -152,7 +152,7 @@ function BookResult() {
   )
 }
 
-function conversations(tx, stats) {
+function conversations(tx, bookPath, stats) {
   return [
     {
       name: tx('找經', '找经'),
@@ -273,7 +273,7 @@ function conversations(tx, stats) {
       name: tx('統計', '统计'),
       shortcut: tx('看修學統計', '看修学统计'),
       prompt: tx('這週我念了幾遍佛號？', '这周我念了几遍佛号？'),
-      reply: tx('你這週念了 324 遍阿彌陀佛。', '你这周念了 324 遍阿弥陀佛。'),
+      reply: tx('您這週念了 324 遍阿彌陀佛。', '您这周念了 324 遍阿弥陀佛。'),
       result: stats,
       action: tx('在 App 查看修學統計', '在 App 查看修学统计'),
       intent: 'statistics',
@@ -321,11 +321,11 @@ function PromptList({ examples, selected, choose }) {
 }
 
 export default function ProductDemo() {
-  const { tx, motion } = useSite()
+  const { tx, motion, bookPath } = useSite()
   const [selected, setSelected] = useState(0)
   const [petals, setPetals] = useState(true)
   const view = useRef(null)
-  const examples = conversations(tx, <PracticeStats petals={petals} onSwitch={() => setPetals(!petals)} />)
+  const examples = conversations(tx, bookPath, <PracticeStats petals={petals} onSwitch={() => setPetals(!petals)} />)
   const { name, prompt, reply, result, Icon, intent, quote, action } = examples[selected]
   let delay = 550
   const typed =

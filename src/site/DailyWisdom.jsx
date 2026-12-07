@@ -1,8 +1,10 @@
+import { useSite } from './SiteContext.js'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { fetchBookCards } from './reflectionArchive.js'
 
 function CardDialog({ card, bookId, title, locale, onClose }) {
+  const { tx } = useSite()
   const dialog = useRef(null)
   const [detail, setDetail] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -26,22 +28,26 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
         const bounds = dialog.current.getBoundingClientRect()
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current.close()
       } }}>
-      <button type="button" className="site-close" aria-label="關閉" onClick={() => dialog.current.close()}><X size={18} /></button>
+      <button type="button" className="site-close" aria-label={tx('關閉', '关闭')} onClick={() => dialog.current.close()}><X size={18} /></button>
       <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
-      <h2 id="wisdom-dialog-title">今日慧語</h2>
+      <h2 id="wisdom-dialog-title">{tx('今日慧語', '今日慧语')}</h2>
       <p>《{title}》</p>
       {detail ? <>
-        <div className="wisdom-field"><h3>經文</h3><blockquote>{detail.quote}</blockquote></div>
-        <div className="wisdom-field"><h3>白話</h3><p>{detail.plain}</p></div>
-        {detail.reflection && <div className="wisdom-field"><h3>觀照</h3><p>{detail.reflection}</p></div>}
-      </> : failed ? <p role="status">這張卡片暫時無法載入。 <button type="button" onClick={() => {
+        <div className="wisdom-field"><h3>{tx('經文', '经文')}</h3><blockquote>{detail.quote}</blockquote>
+          {detail.presentation?.fields?.quote?.source && <a className="text-link" href={detail.presentation.fields.quote.source}>{tx('核對 CBETA 引文', '核对 CBETA 引文')}</a>}
+          {detail.presentation?.fields?.quote?.method === 'script_transcription' && <small>{tx('引文依原卡字形轉寫', '引文依原卡字形转写')}</small>}
+        </div>
+        <div className="wisdom-field"><h3>{tx('白話', '白话')}</h3><p>{detail.plain}</p></div>
+        {detail.reflection && <div className="wisdom-field"><h3>{tx('觀照', '观照')}</h3><p>{detail.reflection}</p></div>}
+      </> : failed ? <p role="status">{tx('這張卡片暫時無法載入。 ', '这张卡片暂时无法加载。 ')}<button type="button" onClick={() => {
         setFailed(false); setAttempt((n) => n + 1)
-      }}>再試一次</button></p> : <p role="status">正在載入全文…</p>}
+      }}>{tx('再試一次', '再试一次')}</button></p> : <p role="status">{tx('正在載入全文…', '正在加载全文…')}</p>}
     </dialog>
   )
 }
 
 export default function DailyWisdom({ feed, bookId, title, locale }) {
+  const { tx } = useSite()
   const rail = useRef(null)
   const [position, setPosition] = useState({ start: true, end: false })
   const [selected, select] = useState(null)
@@ -87,22 +93,22 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
   }
   return (
     <section id="daily-wisdom" aria-labelledby="wisdom-heading">
-      <div className="wisdom-heading"><h2 id="wisdom-heading">今日慧語</h2>
-        {Number.isInteger(feed.total) && <span className="wisdom-count">{feed.total} 則</span>}
+      <div className="wisdom-heading"><h2 id="wisdom-heading">{tx('今日慧語', '今日慧语')}</h2>
+        {Number.isInteger(feed.total) && <span className="wisdom-count">{feed.total}{tx(' 則', ' 则')}</span>}
         {(feed.items.length > 1 || feed.nextCursor) && <div className="wisdom-arrows">
-          <button type="button" aria-label="上一張慧語" disabled={position.start} onClick={() => step(-1)}><ChevronLeft size={18} /></button>
-          <button type="button" aria-label="下一張慧語" disabled={position.end && (!feed.nextCursor || feed.loading)} onClick={next}><ChevronRight size={18} /></button>
+          <button type="button" aria-label={tx('上一張慧語', '上一张慧语')} disabled={position.start} onClick={() => step(-1)}><ChevronLeft size={18} /></button>
+          <button type="button" aria-label={tx('下一張慧語', '下一张慧语')} disabled={position.end && (!feed.nextCursor || feed.loading)} onClick={next}><ChevronRight size={18} /></button>
         </div>}
       </div>
       <ul ref={rail} className="wisdom-rail" onScroll={measure}>
         {feed.items.map((card) => <li key={card.id}><button type="button" className="wisdom-card" aria-haspopup="dialog" onClick={() => select(card)}>
           <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
           <strong>{card.quote}</strong><span>{card.plain}</span>
-          <span className="wisdom-open">展開慧語 <ArrowRight size={15} /></span>
+          <span className="wisdom-open">{tx('展開慧語 ', '展开慧语 ')}<ArrowRight size={15} /></span>
         </button></li>)}
       </ul>
-      {feed.loading && <p role="status">正在載入更多慧語…</p>}
-      {feed.error && <p role="status">其他慧語暫時無法載入。 <button type="button" onClick={feed.more}>再試一次</button></p>}
+      {feed.loading && <p role="status">{tx('正在載入更多慧語…', '正在加载更多慧语…')}</p>}
+      {feed.error && <p role="status">{tx('其他慧語暫時無法載入。 ', '其他慧语暂时无法加载。 ')}<button type="button" onClick={feed.more}>{tx('再試一次', '再试一次')}</button></p>}
       {selected && <CardDialog card={selected} bookId={bookId} title={title} locale={locale} onClose={() => select(null)} />}
     </section>
   )

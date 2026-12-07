@@ -455,6 +455,8 @@
   margin: 0 auto 25px;
   padding: 0 20px;
 }
+.site-section.reading-album { padding-bottom: 0; }
+.site-section.reading-entry { padding-top: 0; }
 .feature-section {
   text-align: center;
 }
@@ -466,8 +468,8 @@
   grid-template-columns: 1fr 1.48fr 1fr;
   grid-template-rows: auto auto;
   gap: 16px;
-  margin: 0 auto 26px;
 }
+.feature-section .features-grid { margin: 0 auto 26px; }
 .features-grid > li > a {
   height: 100%;
   position: relative;

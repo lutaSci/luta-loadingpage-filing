@@ -11,6 +11,8 @@ import {
   Plus,
 } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
+import { saveLanguagePreference } from '../lib/languagePreference.js'
+import { useSite } from './SiteContext.js'
 import { Daylight } from './SiteFrame.jsx'
 import ReadingAudio from './ReadingAudio.jsx'
 import PassageTools from './PassageTools.jsx'
@@ -18,15 +20,13 @@ import DailyWisdom from './DailyWisdom.jsx'
 import { useBookCards } from './useBookCards.js'
 import {
   bookSchema,
-  libraryPath,
+  readingPathFor,
   readProgress,
   quoteId,
   readSize,
-  readScript,
   textSource,
   writeProgress,
   writeSize,
-  writeScript,
 } from './edition.js'
 import './reading.css'
 
@@ -155,8 +155,9 @@ function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
 }
 
 function Contents({ outline, active, onNavigate }) {
+  const { tx } = useSite()
   return (
-    <nav aria-label="本頁目錄" className="reader-links">
+    <nav aria-label={tx('本頁目錄', '本页目录')} className="reader-links">
       {outline.map(([id, title]) => (
         <a
           key={id}
@@ -172,6 +173,7 @@ function Contents({ outline, active, onNavigate }) {
 }
 
 function ReaderToolbar({ children }) {
+  const { tx } = useSite()
   const slotRef = useRef(null)
   useLayoutEffect(() => {
     const slot = slotRef.current
@@ -215,7 +217,7 @@ function ReaderToolbar({ children }) {
   }, [])
   return (
     <div className="reader-toolbar-slot" ref={slotRef}>
-      <div className="reader-toolbar" role="group" aria-label="閱讀工具">
+      <div className="reader-toolbar" role="group" aria-label={tx('閱讀工具', '阅读工具')}>
         {children}
       </div>
     </div>
@@ -223,6 +225,7 @@ function ReaderToolbar({ children }) {
 }
 
 function ReaderTools({ outline, size, changeSize, active, children }) {
+  const { tx } = useSite()
   const [tool, setTool] = useState('')
   const el = useRef(null)
   useEffect(() => {
@@ -250,13 +253,9 @@ function ReaderTools({ outline, size, changeSize, active, children }) {
         aria-expanded={tool === 'contents'}
         onClick={() => setTool(tool === 'contents' ? '' : 'contents')}
       >
-        <List size={16} />
-        目錄
-      </button>
+        <List size={16} />{tx('目錄', '目录')}</button>
       {children}
-      <button aria-expanded={tool === 'size'} onClick={() => setTool(tool === 'size' ? '' : 'size')}>
-        字級
-        <ChevronDown size={14} />
+      <button aria-expanded={tool === 'size'} onClick={() => setTool(tool === 'size' ? '' : 'size')}>{tx('字級', '字号')}<ChevronDown size={14} />
       </button>
       {tool === 'contents' && (
         <div className="reader-popover">
@@ -265,12 +264,12 @@ function ReaderTools({ outline, size, changeSize, active, children }) {
       )}
       {tool === 'size' && (
         <div className="reader-popover size-popover">
-          <button aria-label="縮小字級" disabled={size === 0} onClick={() => changeSize(size - 1)}>
+          <button aria-label={tx('縮小字級', '缩小字号')} disabled={size === 0} onClick={() => changeSize(size - 1)}>
             <Minus size={16} />
           </button>
-          <output>{['小', '標準', '大', '特大', '最大'][size]}</output>
+          <output>{['小', tx('標準', '标准'), '大', '特大', '最大'][size]}</output>
           <button
-            aria-label="放大字級"
+            aria-label={tx('放大字級', '放大字号')}
             disabled={size === sizes.length - 1}
             onClick={() => changeSize(size + 1)}
           >
@@ -284,7 +283,9 @@ function ReaderTools({ outline, size, changeSize, active, children }) {
 
 export default function Reader({ edition: sutra, Notes, initialCards }) {
   const [size, setSize] = useState(1)
-  const [script, setScript] = useState('hant')
+  const { tx, locale, libraryPath } = useSite()
+  const script = locale === 'zh-cn' ? 'hans' : 'hant'
+  const alternate = locale === 'zh-cn' ? 'zh-tw' : 'zh-cn'
   const [showPlain, setShowPlain] = useState(false)
   const audio = useRef(null)
   const [listening, setListening] = useState(null)
@@ -302,12 +303,11 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const cards = useBookCards(sutra.catalogUUID, cardLocale, initialCards)
   const hasCards = cards.items.length > 0
   const outline = useMemo(() => hasCards
-    ? [sutra.outline[0], ['daily-wisdom', '今日慧語'], ...sutra.outline.slice(1)]
-    : sutra.outline, [sutra, hasCards])
+    ? [sutra.outline[0], ['daily-wisdom', locale === 'zh-tw' ? '今日慧語' : '今日慧语'], ...sutra.outline.slice(1)]
+    : sutra.outline, [sutra, hasCards, locale])
   useEffect(() => {
     setSize(readSize())
-    if (resources?.simplified) setScript(readScript())
-  }, [resources])
+  }, [])
   useReadingPosition(sutra, setPicked, setCurrent)
   useEffect(() => {
     const sections = outline.map(([id]) => document.getElementById(id))
@@ -340,9 +340,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
       <div className="reader-lead">
         <Daylight />
         <div className="reader-heading">
-          <a href={libraryPath} className="site-chip">
-            閱讀專區
-          </a>
+          <a href={libraryPath} className="site-chip">{tx('閱讀專區', '阅读专区')}</a>
           <h1 lang={lang}>{simplified?.title || sutra.title}</h1>
           <p>
             {simplified?.translator || sutra.translator} <span>·</span>{' '}
@@ -355,16 +353,14 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
         <div className="reader-window">
           <aside className="reader-aside">
             <div>
-              <span>本頁目錄</span>
+              <span>{tx('本頁目錄', '本页目录')}</span>
               <Contents outline={outline} active={section} />
             </div>
           </aside>
           <div className="reader-body">
             <ReaderToolbar>
               <span className="reader-caption">
-                <BookOpen size={15} />
-                經文
-              </span>
+                <BookOpen size={15} />{tx('經文', '经文')}</span>
               <ReaderTools
                 outline={outline}
                 active={section}
@@ -377,12 +373,12 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                 {fullAudio && (
                   <button
                     id="listen"
-                    aria-label={listening?.scope === 'all' ? '暫停全文' : '聽全文'}
+                    aria-label={listening?.scope === 'all' ? tx('暫停全文', '暂停全文') : tx('聽全文', '听全文')}
                     aria-pressed={listening?.scope === 'all'}
                     onClick={() => audio.current.toggle('all')}
                   >
                     {listening?.scope === 'all' ? <Pause size={15} /> : <Headphones size={15} />}
-                    {listening?.scope === 'all' ? '暫停' : '聽'}
+                    {listening?.scope === 'all' ? tx('暫停', '暂停') : tx('聽', '听')}
                   </button>
                 )}
                 {hasPlain && (
@@ -392,22 +388,23 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                       if (!showPlain) trackReaderUse('plain_opened', sutra.id)
                       setShowPlain(!showPlain)
                     }}
-                  >
-                    白話
-                  </button>
+                  >{tx('白話', '白话')}</button>
                 )}
                 {resources?.simplified && (
-                  <button
-                    aria-label={simplified ? '切換為繁體' : '切換為簡體'}
-                    onClick={() => {
-                      const next = simplified ? 'hant' : 'hans'
-                      setScript(next)
-                      writeScript(next)
+                  <a
+                    className="script-switch"
+                    href={readingPathFor(sutra.path, alternate)}
+                    aria-label={tx('切換為簡體', '切换为繁体')}
+                    onClick={(event) => {
+                      saveLanguagePreference(alternate === 'zh-tw' ? 'zhTW' : 'zh')
+                      const target = new URL(event.currentTarget.href)
+                      target.hash = picked ? quoteId(picked.p, picked.i) : section === 'text' ? current : section
+                      event.currentTarget.href = target.href
                     }}
                   >
                     <Languages size={15} />
-                    {simplified ? '繁體' : '簡體'}
-                  </button>
+                    {tx('簡體', '繁体')}
+                  </a>
                 )}
               </ReaderTools>
             </ReaderToolbar>
@@ -428,7 +425,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                   />
                   {materials?.[p.id]?.plain?.[script] && (
                     <p className="plain-text" hidden={!showPlain}>
-                      <small>{simplified ? '汝塔白话' : '汝塔白話'}</small>
+                      <small>{tx('汝塔白話', '汝塔白话')}</small>
                       {materials[p.id].plain[script]}
                     </p>
                   )}
@@ -464,7 +461,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
       )}
       <div className="book-notes">
         <DailyWisdom key={cardLocale} feed={cards} bookId={sutra.catalogUUID} title={sutra.title} locale={cardLocale} />
-        {Notes && <Notes simplified={simplified} />}
+        {Notes && <Notes simplified={simplified} edition={sutra} />}
       </div>
       <script type="application/ld+json">
         {JSON.stringify({
@@ -474,7 +471,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
             {
               '@type': 'ListItem',
               position: 1,
-              name: '閱讀專區',
+              name: tx('閱讀專區', '阅读专区'),
               item: 'https://lutaai.com' + libraryPath,
             },
             {

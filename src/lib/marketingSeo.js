@@ -34,7 +34,7 @@ export function isStandaloneDocumentPath(pathname) {
     return STANDALONE_DOCUMENT_PATHS.includes(normalizePathname(pathname))
 }
 
-function updateMarketingAlternates(documentRef, links) {
+export function updateMarketingAlternates(documentRef, links) {
     for (const oldLink of documentRef.querySelectorAll?.('link[rel="alternate"][hreflang]') || []) oldLink.remove()
     for (const { hreflang, href } of links) {
         const link = documentRef.createElement('link')

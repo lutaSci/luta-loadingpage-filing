@@ -9,6 +9,7 @@ import {
 } from '../../lib/attributionState.js'
 import {
     detectDevice,
+    storeRegionHint,
     detectIsMainlandChina,
     detectIsWeChat,
 } from '../../lib/deviceDetection.js'
@@ -32,6 +33,7 @@ export function useStoreActionAdapter({
     locale,
     placement,
     analyticsContext = EMPTY_ANALYTICS_CONTEXT,
+    websiteRegions = false,
     desktopTab: controlledDesktopTab,
     onDesktopTabChange,
     testflightExpanded: controlledTestflightExpanded,
@@ -39,14 +41,20 @@ export function useStoreActionAdapter({
 }) {
     const device = useMemo(() => detectDevice(), [])
     const deviceKey = useMemo(() => resolveMarketingDevice(device), [device])
+    const regionHint = useMemo(() => storeRegionHint(
+        Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages || navigator.language,
+    ), [])
+    const [selectedMarket, selectMarket] = useState(null)
     const route = useMemo(
-        () => resolveRouteContext(detectIsMainlandChina()),
-        [],
+        () => resolveRouteContext(websiteRegions ? regionHint.market === 'cn' : detectIsMainlandChina()),
+        [regionHint.market, websiteRegions],
     )
+    const canSelectMarket = websiteRegions && route.source === 'heuristic'
+    const market = canSelectMarket && selectedMarket ? selectedMarket : route.market
     const isWeChat = useMemo(() => detectIsWeChat(), [])
     const apkEntryUrl = useMemo(
-        () => buildVerifiedApkEntryUrl(placement),
-        [placement],
+        () => buildVerifiedApkEntryUrl(placement, canSelectMarket ? selectedMarket : null),
+        [placement, canSelectMarket, selectedMarket],
     )
 
     const [internalDesktopTab, setInternalDesktopTab] = useState(() => resolveInstallPlatformPresentation(deviceKey))
@@ -69,14 +77,14 @@ export function useStoreActionAdapter({
 
     useEffect(() => {
         if (!testflightExpanded) return
-        if (desktopTab === 'ios' && route.market === 'cn') return
+        if (desktopTab === 'ios' && market === 'cn') return
         changeTestflightExpanded(false)
-    }, [changeTestflightExpanded, desktopTab, route.market, testflightExpanded])
+    }, [changeTestflightExpanded, desktopTab, market, testflightExpanded])
 
     const states = useMemo(
         () => getMarketingStoreActionStates({
             locale,
-            market: route.market,
+            market,
             device: presentedDeviceKey,
             placement,
             isWeChat,
@@ -91,7 +99,7 @@ export function useStoreActionAdapter({
             locale,
             placement,
             presentedDeviceKey,
-            route.market,
+            market,
             testflightExpanded,
         ],
     )
@@ -220,8 +228,12 @@ export function useStoreActionAdapter({
         desktopTab,
         device: deviceKey,
         isDesktop: deviceKey === 'desktop',
-        market: route.market,
+        market,
         platformSelectable,
+        canSelectMarket,
+        marketNeedsChoice: canSelectMarket && regionHint.ambiguous && !selectedMarket,
+        selectedMarket,
+        selectMarket,
         primaryAction,
         selectedPlatform,
         states,

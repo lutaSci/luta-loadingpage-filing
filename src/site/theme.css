@@ -498,6 +498,8 @@
 }
 .site-language nav {
   position: absolute;
+  display: grid;
+  gap: 6px;
   right: 0;
   bottom: calc(100% + 6px);
   z-index: 3;
@@ -517,9 +519,13 @@
 .site-footer-inner .site-language a {
   text-decoration: none;
 }
-.site-language a:is([aria-current], :hover) {
+.site-language a[aria-current] {
   color: var(--brand-ink);
   background: var(--select);
+}
+.site-language a:not([aria-current]):is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  background: var(--assistant-surface);
 }
 .site-modal .modal-actions a.site-action + button {
   background: var(--assistant-surface);
@@ -850,3 +856,6 @@ body:has(.luta-site) [data-measurement-prompt] button.bg-emerald-700 {
   justify-content: center;
   gap: 14px;
 }
+
+.download-region { margin: 16px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.875rem; }
+.download-region .site-segments { margin: 0; }

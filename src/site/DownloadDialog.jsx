@@ -4,6 +4,7 @@ import { getMarketingContent } from '../content/marketingLanding.js'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useStoreActionAdapter } from '../components/marketing/useStoreActionAdapter.js'
 import { useSmartLinkStoreActionAdapter } from '../components/marketing/useSmartLinkStoreActionAdapter.js'
+import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { buildInstallEntryUrl } from '../lib/attributionState.js'
 import { buildHandoffAppUrl } from '../lib/mobileAppHandoff.js'
 import { config } from '../config/index.js'
@@ -17,13 +18,13 @@ export default function DownloadDialog({ handoff, close }) {
   const content = getMarketingContent(locale)
   const { intent, quote, viaTabao } = handoff
   const placement = 'website_' + intent
-  const direct = useStoreActionAdapter({ locale: content.locale, placement })
+  const direct = useStoreActionAdapter({ locale: content.locale, placement, websiteRegions: true })
   const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement })
   const adapter = usesHomepageSurface ? smart : direct
   const [code, setCode] = useState('')
   const [notice, setNotice] = useState('')
   const dialog = useRef(null)
-  const entry = buildInstallEntryUrl(placement)
+  const entry = buildInstallEntryUrl(placement, usesHomepageSurface ? null : direct.selectedMarket)
   const nativeLink =
     config.smartLink.appLinkBase && (viaTabao ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
   const qrUrl = viaTabao && nativeLink ? nativeLink : entry
@@ -77,10 +78,11 @@ export default function DownloadDialog({ handoff, close }) {
       await navigator.clipboard.writeText(quote)
       setNotice(tx('已複製，可以貼到汝塔 App。', '已复制，可以粘贴到汝塔 App。'))
     } catch {
-      setNotice(tx('請選取上方經句，使用裝置的拷貝功能。', '请选中上方经句，使用设备的复制功能。'))
+      setNotice(tx('請選取上方經句，使用裝置的複製功能。', '请选中上方经句，使用设备的复制功能。'))
     }
   }
-  const storeActions = adapter.states.map((state) => {
+  const showWechatGuide = !usesHomepageSurface && adapter.primaryAction?.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE
+  const storeActions = adapter.states.filter(state => !(showWechatGuide && state.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE)).map((state) => {
     const label = (state.copy || content.store.actions[state.actionKey])?.label || content.store.loading
     return (
       <button
@@ -136,7 +138,21 @@ export default function DownloadDialog({ handoff, close }) {
           )}
         </p>
       )}
-      {adapter.platformSelectable && (
+      {!usesHomepageSurface && !showWechatGuide && direct.canSelectMarket && direct.device !== 'harmonyos_next' && (
+        <div className="download-region">
+          <span id="region-label">{tx('下載地區', '下载地区')}</span>
+          <div className="site-segments" role="group" aria-labelledby="region-label">
+            {[
+              ['cn', tx('中國大陸', '中国大陆')],
+              ['global', tx('台灣及其他地區', '中国大陆以外地区')],
+            ].map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={direct.market === value}
+                onClick={() => direct.selectMarket(value)}>{label}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {adapter.platformSelectable && !showWechatGuide && (
         <div className="site-segments device-tabs" role="group" aria-label={tx('下載平台', '下载平台')}>
           {['ios', 'android'].map((os) => (
             <button
@@ -155,10 +171,10 @@ export default function DownloadDialog({ handoff, close }) {
           <p className="qr-caption">
             {viaTabao && nativeLink
               ? tx(
-                  '用手機掃碼開啟塔寶，或依手機系統下載汝塔。',
+                  '用手機掃描 QR Code 開啟塔寶，或選擇適合手機的下載方式。',
                   '用手机扫码打开塔宝，或按手机系统下载汝塔。'
                 )
-              : tx('用手機掃碼，依手機系統下載汝塔。', '用手机扫码，按手机系统下载汝塔。')}
+              : tx('用手機掃描 QR Code，選擇適合手機的下載方式。', '用手机扫码，按手机系统下载汝塔。')}
           </p>
         </>
       )}
@@ -185,7 +201,7 @@ export default function DownloadDialog({ handoff, close }) {
           </button>
         </div>
       )}
-      {(adapter.wechatGuideVisible || controller.wechatEmphasis) && (
+      {(showWechatGuide || adapter.wechatGuideVisible || controller.wechatEmphasis) && (
         <p role="status">
           {tx('請使用系統瀏覽器開啟這個頁面，再繼續安裝。', '请使用系统浏览器打开本页，再继续安装。')}
         </p>

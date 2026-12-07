@@ -126,6 +126,7 @@ function getCanonicalLegacyRoot(state) {
 }
 
 export function getAttributionState() {
+    if (typeof window === 'undefined') return null
     if (_cached) return _cached
 
     const params = new URLSearchParams(window.location.search)
@@ -236,12 +237,21 @@ export function buildContinueUrl(store, placement) {
     return `${config.attribution.continueBase}/r/${encodeURIComponent(legacyRoot.slug)}/continue?${qs.toString()}`
 }
 
+function publicInstallSlug(state, selectedMarket) {
+    if (state?.slug && ATTRIBUTION_SLUG_RE.test(state.slug)) return state.slug
+    if (selectedMarket === 'cn' || selectedMarket === 'global') {
+        return Object.keys(config.attribution.legacySlugMarkets).find(slug => config.attribution.legacySlugMarkets[slug] === selectedMarket)
+            || config.attribution.defaultSlug
+    }
+    return config.attribution.defaultSlug
+}
+
 /**
  * Route the public homepage's APK action through a server-owned install root.
  * The install page then reads the verified runtime catalog and exposes the
  * current APK metadata; the homepage never owns a mutable package URL.
  */
-export function buildVerifiedApkEntryUrl(placement) {
+export function buildVerifiedApkEntryUrl(placement, selectedMarket) {
     const state = getAttributionState()
 
     // A canonical legacy root can continue without creating a second click.
@@ -257,7 +267,7 @@ export function buildVerifiedApkEntryUrl(placement) {
     if (placement && !qs.has('utm_content')) qs.set('utm_content', placement)
     if (!qs.has('platform')) qs.set('platform', 'website')
 
-    return `${config.attribution.continueBase}/r/${encodeURIComponent(config.attribution.defaultSlug)}?${qs.toString()}`
+    return `${config.attribution.continueBase}/r/${encodeURIComponent(publicInstallSlug(state, selectedMarket))}?${qs.toString()}`
 }
 
 /**
@@ -269,12 +279,9 @@ export function buildVerifiedApkEntryUrl(placement) {
  * A bare /install URL is intentionally not used because it has no signed or
  * legacy attribution context and must fall back to missing-state recovery.
  */
-export function buildInstallEntryUrl(placement) {
+export function buildInstallEntryUrl(placement, selectedMarket) {
     const state = getAttributionState()
-    const stateSlug = state?.slug || ''
-    const slug = ATTRIBUTION_SLUG_RE.test(stateSlug)
-        ? stateSlug
-        : config.attribution.defaultSlug
+    const slug = publicInstallSlug(state, selectedMarket)
 
     const qs = new URLSearchParams()
     appendValidWebsiteEntryFields(qs, state)

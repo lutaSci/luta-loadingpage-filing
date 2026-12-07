@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { resolveWebsiteDeviceOs } from '../src/lib/analytics.js'
-import { detectDeviceFromUserAgent } from '../src/lib/deviceDetection.js'
+import { detectDeviceFromUserAgent, storeRegionHint } from '../src/lib/deviceDetection.js'
 import {
     isInstallPlatformSelectable,
     normalizeInstallContext,
@@ -134,4 +134,18 @@ test('ArkWeb alone is not treated as an operating-system identity', () => {
     assert.equal(device.isHarmonyOS, false)
     assert.equal(device.isHarmonyOSNext, false)
     assert.equal(resolveDeviceOs(device), 'desktop')
+})
+
+test('desktop-mode iPad uses iOS while Mac and touch Windows use the desktop chooser', () => {
+    const desktopApple = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Safari/605.1.15'
+    assert.equal(detectDeviceFromUserAgent(desktopApple, 5).isIOS, true)
+    assert.equal(detectDeviceFromUserAgent(desktopApple, 0).isDesktop, true)
+    assert.equal(detectDeviceFromUserAgent('Mozilla/5.0 (Windows NT 10.0)', 10).isDesktop, true)
+})
+
+test('ambiguous store region is selectable independently of the website language', () => {
+    assert.deepEqual(storeRegionHint('Asia/Shanghai', ['zh-Hant-TW']), { market: 'cn', ambiguous: true })
+    assert.deepEqual(storeRegionHint('Asia/Shanghai', ['zh-Hans-CN']), { market: 'cn', ambiguous: false })
+    assert.deepEqual(storeRegionHint('Asia/Taipei', ['zh-TW']), { market: 'global', ambiguous: false })
+    assert.deepEqual(storeRegionHint('Europe/Paris', ['zh-CN']), { market: 'global', ambiguous: true })
 })

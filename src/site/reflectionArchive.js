@@ -33,13 +33,13 @@ export async function fetchBookCards(bookId, { locale = 'zh-TW', cursor, cardId,
   return data
 }
 
-export function embeddedBookCards(bookId) {
+export function embeddedBookCards(bookId, locale) {
   if (!bookId || typeof document === 'undefined') return null
   const json = document.getElementById('book-card-summaries')?.textContent
   if (!json) return null
   try {
     const page = JSON.parse(json)
-    return page.bookId === bookId && Array.isArray(page.items) ? page : null
+    return page.bookId === bookId && page.locale === locale && Array.isArray(page.items) ? page : null
   } catch {
     return null
   }
