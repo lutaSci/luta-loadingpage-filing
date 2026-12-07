@@ -1,4 +1,4 @@
-import chineseLocale from './chineseLocale.js'
+import { config } from '../config/index.js'
 
 // ============================================
 // 设备与地区检测工具
@@ -71,15 +71,19 @@ export const detectIsWeChat = () => {
     return /MicroMessenger/i.test(ua);
 };
 
-const mainlandZones = new Set(['asia/shanghai', 'asia/chongqing', 'asia/chungking', 'asia/urumqi', 'asia/harbin', 'prc'])
-
-export function storeRegionHint(timeZone, languages) {
-    const mainland = mainlandZones.has(String(timeZone || '').toLowerCase())
-    const script = chineseLocale.preferred(languages)
-    const genericChinese = /^zh(?:,|$)/i.test(String(languages || ''))
-    return {
-        market: mainland ? 'cn' : 'global',
-        ambiguous: mainland ? script !== 'zh-cn' && !genericChinese : script === 'zh-cn',
+export async function fetchNetworkStoreMarket(signal) {
+    try {
+        const result = await fetch(new URL('/api/v1/public/login-region', config.api.base), {
+            signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+        })
+        if (!result.ok) return null
+        const { code, data } = await result.json()
+        const country = data?.countryCode
+        if (code !== 0 || data?.source !== 'network_ip' || typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)
+            || country === 'ZZ' || country === 'XX') return null
+        return country === 'CN' ? 'cn' : 'global'
+    } catch {
+        return null
     }
 }
 

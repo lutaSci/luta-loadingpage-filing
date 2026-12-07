@@ -165,8 +165,7 @@ function androidActions(context, { apkAvailable }) {
 
 /**
  * Resolve visible marketing actions without creating or exposing a destination
- * URL. Locale selects copy only; market must already come from the existing
- * attribution route resolver.
+ * URL. Locale selects copy only; the caller supplies the resolved store market.
  */
 export function getMarketingStoreActionStates({
     locale,

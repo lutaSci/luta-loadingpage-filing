@@ -28,6 +28,7 @@
   --window-radius: 24px;
   --tile-radius: 36px;
   --section: 1130px;
+  --feature-width: 1200px;
   --window: 1096px;
   --rail: 1024px;
   --gutter: clamp(20px, 4.45vw, 64px);
@@ -597,12 +598,20 @@
   background: #f1f3f3 !important;
   font-size: 14px !important;
 }
-.site-modal .qr {
-  display: block;
+.download-qr {
   width: 164px;
   aspect-ratio: 1;
   margin: 12px auto 5px;
 }
+.download-qr img { display: block; width: 100%; height: auto; }
+.site-modal.download-modal {
+  width: min(504px, calc(100% - 32px));
+  padding: clamp(24px, 2.5vw, 36px);
+}
+.download-modal h2 { font-size: clamp(26px, 2vw, 32px); font-weight: 550; }
+.download-modal .download-qr { width: min(204px, 100%); margin-top: 16px; }
+.download-modal .device-tabs button { min-width: clamp(86px, 7.7vw, 110px); }
+.download-modal .modal-actions .site-action { min-height: 50px; }
 .site-modal .qr-caption {
   text-align: center;
   color: var(--muted);
@@ -857,5 +866,29 @@ body:has(.luta-site) [data-measurement-prompt] button.bg-emerald-700 {
   gap: 14px;
 }
 
-.download-region { margin: 16px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.875rem; }
-.download-region .site-segments { margin: 0; }
+.site-modal .download-alternatives {
+  border: 0;
+  padding: 0;
+  margin: 6px 0 -8px;
+}
+.download-alternatives summary {
+  width: fit-content;
+  margin: 0 auto;
+  min-height: 44px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+}
+.download-alternatives summary::-webkit-details-marker { display: none; }
+.download-alternatives summary:hover { color: var(--ink); }
+.download-alternatives[open] summary svg { transform: rotate(180deg); }
+.download-alternatives .modal-actions { margin: 0 0 8px; }
+.download-pending {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}

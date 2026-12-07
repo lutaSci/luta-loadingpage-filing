@@ -484,17 +484,18 @@ function ReadingAlbum() {
 function ReadingFeature() {
   const { tx, libraryPath } = useSite()
   return (
-    <section className="site-section reading-feature reading-entry" id="try-reading">
-      <SectionTitle label={tx('閱讀專區', '阅读专区')} title={tx('想從哪部經典讀起？', '想从哪部经典读起？')}>
-        {tx(
-          '在閱讀專區選一部經典，免費讀全文。有白話或朗讀的版本，也可以邊讀邊對照、邊聽邊讀。下次用同一個瀏覽器開啟，就能從上次的段落繼續。',
-          '在阅读专区选一部经典，免费读全文。有白话或朗读的版本，也可以对照着读、听着读。下次用同一个浏览器打开，就能从上次的段落继续。'
-        )}
-      </SectionTitle>
-      <a className="site-action" href={libraryPath}>
-        {tx('前往閱讀專區', '前往阅读专区')}
-        <ArrowRight size={16} />
-      </a>
+    <section className="site-section reading-entry" id="try-reading" aria-labelledby="reading-entry-title">
+      <div className="reading-entry-panel">
+        <div className="reading-entry-copy">
+          <h2 id="reading-entry-title">{tx('閱讀專區', '阅读专区')}</h2>
+          <p>{tx('選一部經典，從第一句讀起。', '选一部经典，从第一句读起。')}</p>
+          <a className="site-action" href={libraryPath}>
+            {tx('前往閱讀專區', '前往阅读专区')}
+            <ArrowRight size={19} aria-hidden="true" />
+          </a>
+        </div>
+        <SceneArt name="turning-page" sizes="(max-width: 760px) min(88vw, 380px), min(49vw, 620px)" />
+      </div>
     </section>
   )
 }

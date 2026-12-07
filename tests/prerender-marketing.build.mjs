@@ -24,6 +24,10 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.match(html, /<main[^>]*>[\s\S]*<h1\b/)
         assert.equal(html.match(/<h1\b/g)?.length, 1, pathname)
         assert.ok(html.includes(locale === 'zh-tw' ? '遇見汝塔' : '遇见汝塔'))
+        const readingEntry = html.match(/<section[^>]*id="try-reading"[^>]*>([\s\S]*?)<\/section>/)?.[1]
+        assert.ok(readingEntry?.includes(locale === 'zh-tw' ? '選一部經典，從第一句讀起。' : '选一部经典，从第一句读起。'))
+        assert.ok(readingEntry.includes(`href="/global/${locale}/sutras"`))
+        assert.ok(readingEntry.includes('turning-page-840.png'))
         assert.ok(html.includes(`href="/global/${locale}/sutras/heart-sutra"`))
         assert.ok(html.includes(`href="/contact?locale=${content.locale}"`))
         assert.ok(html.includes(`href="/privacy?locale=${content.locale}"`))

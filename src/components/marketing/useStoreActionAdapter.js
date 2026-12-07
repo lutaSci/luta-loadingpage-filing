@@ -9,7 +9,6 @@ import {
 } from '../../lib/attributionState.js'
 import {
     detectDevice,
-    storeRegionHint,
     detectIsMainlandChina,
     detectIsWeChat,
 } from '../../lib/deviceDetection.js'
@@ -33,7 +32,7 @@ export function useStoreActionAdapter({
     locale,
     placement,
     analyticsContext = EMPTY_ANALYTICS_CONTEXT,
-    websiteRegions = false,
+    websiteMarket,
     desktopTab: controlledDesktopTab,
     onDesktopTabChange,
     testflightExpanded: controlledTestflightExpanded,
@@ -41,20 +40,11 @@ export function useStoreActionAdapter({
 }) {
     const device = useMemo(() => detectDevice(), [])
     const deviceKey = useMemo(() => resolveMarketingDevice(device), [device])
-    const regionHint = useMemo(() => storeRegionHint(
-        Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages || navigator.language,
-    ), [])
-    const [selectedMarket, selectMarket] = useState(null)
-    const route = useMemo(
-        () => resolveRouteContext(websiteRegions ? regionHint.market === 'cn' : detectIsMainlandChina()),
-        [regionHint.market, websiteRegions],
-    )
-    const canSelectMarket = websiteRegions && route.source === 'heuristic'
-    const market = canSelectMarket && selectedMarket ? selectedMarket : route.market
+    const market = useMemo(() => websiteMarket ?? resolveRouteContext(detectIsMainlandChina()).market, [websiteMarket])
     const isWeChat = useMemo(() => detectIsWeChat(), [])
     const apkEntryUrl = useMemo(
-        () => buildVerifiedApkEntryUrl(placement, canSelectMarket ? selectedMarket : null),
-        [placement, canSelectMarket, selectedMarket],
+        () => buildVerifiedApkEntryUrl(placement, websiteMarket),
+        [placement, websiteMarket],
     )
 
     const [internalDesktopTab, setInternalDesktopTab] = useState(() => resolveInstallPlatformPresentation(deviceKey))
@@ -230,10 +220,6 @@ export function useStoreActionAdapter({
         isDesktop: deviceKey === 'desktop',
         market,
         platformSelectable,
-        canSelectMarket,
-        marketNeedsChoice: canSelectMarket && regionHint.ambiguous && !selectedMarket,
-        selectedMarket,
-        selectMarket,
         primaryAction,
         selectedPlatform,
         states,
