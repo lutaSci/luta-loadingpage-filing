@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
 import { buildInstallEntryUrl } from '../lib/attributionState.js'
 import { config } from '../config/index.js'
@@ -17,6 +17,7 @@ import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import './theme.css'
 
 const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
+const downloadAnchor = 'download-app'
 
 export function ActionLink({
   intent = 'download',
@@ -29,13 +30,16 @@ export function ActionLink({
 }) {
   const { openApp, quickDownload, downloadMarket, hydrating, editionId } = useSite()
   const viaTabao = ['ask', 'count', 'calendar', 'statistics'].includes(intent)
+  let href = '#' + downloadAnchor
+  if (intent !== 'download') {
+    href = viaTabao && config.smartLink.appLinkBase
+      ? tabaoEntry
+      : buildInstallEntryUrl('website_' + intent, downloadMarket, hydrating ? null : undefined)
+  }
   return (
     <a
-      href={
-        viaTabao && config.smartLink.appLinkBase
-          ? tabaoEntry
-          : buildInstallEntryUrl('website_' + intent, downloadMarket, hydrating ? null : undefined)
-      }
+      href={href}
+      aria-haspopup={intent === 'download' ? 'dialog' : undefined}
       className={className}
       {...props}
       onClick={(e) => {
@@ -388,11 +392,44 @@ function SiteFooter() {
   )
 }
 
+// This fragment works on first paint, before React can handle a tap, and with scripts off.
+function DownloadFallback({ opening, close }) {
+  const { tx } = useSite()
+  return (
+    <div id={downloadAnchor} className="download-fallback" data-opening={opening || undefined} role="dialog" aria-modal="true" aria-labelledby="download-fallback-title">
+      <div className="site-modal download-modal">
+        <a className="site-close" href="#site-main" aria-label={tx('關閉', '关闭')} onClick={(event) => {
+          event.preventDefault()
+          close()
+        }}><X size={17} /></a>
+        <h2 id="download-fallback-title">{tx('下載汝塔 App', '下载汝塔 App')}</h2>
+        <div className="modal-actions">
+          <a className="site-action" href={config.downloads.appStoreGlobal}>{tx('前往 App Store 下載', '前往 App Store 下载')}</a>
+          <a className="soft-action" href={config.downloads.googlePlay}>{tx('前往 Google Play 下載', '前往 Google Play 下载')}</a>
+        </div>
+        <p className="download-fallback-status" role="status">{tx('正在載入下載方式…', '正在加载下载方式…')}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, downloadRegion, editionId, children }) {
   const hydrating = useHydrating()
   const tw = locale !== 'zh-cn'
   const tx = (traditional, simplified) => (tw ? traditional : simplified)
+  const location = useLocation()
+  const navigate = useNavigate()
   const [handoff, openApp] = useState(null)
+  const openedByFragment = location.hash === '#' + downloadAnchor
+  const activeHandoff = handoff || (!hydrating && openedByFragment ? { intent: 'download' } : null)
+  function closeHandoff() {
+    openApp(null)
+    if (openedByFragment) {
+      navigate({ pathname: location.pathname, search: location.search, hash: '' }, {
+        replace: true, state: location.state, preventScrollReset: true,
+      })
+    }
+  }
   const [motion, setMotion] = useState(false)
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -428,9 +465,10 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
           {children}
         </main>
         <SiteFooter />
-        {handoff && (
+        <DownloadFallback opening={handoff?.intent === 'download'} close={closeHandoff} />
+        {activeHandoff && (
           <Suspense fallback={null}>
-            <DownloadDialog handoff={handoff} region={downloadRegion} close={() => openApp(null)} />
+            <DownloadDialog handoff={activeHandoff} region={downloadRegion} close={closeHandoff} />
           </Suspense>
         )}
       </div>

@@ -61,6 +61,17 @@ test('accepts one strict legacy tuple and optional normalized choice', () => {
     })
 })
 
+test('a website campaign can select a verified store without re-entering the install page', () => {
+    const query = '?slug=campaign&click_id=' + LEGACY_CLICK_ID
+    const website = { website: true }
+    assert.deepEqual(parseSmartLinkEntry(query, '', website), parseSmartLinkEntry(query.replace('slug=', 'legacy_slug=')))
+    assert.equal(parseSmartLinkEntry(query), null)
+    assert.equal(parseSmartLinkEntry(query + '&slug=other', '', website), null)
+    assert.equal(parseSmartLinkEntry(query + '&click_id=' + LEGACY_CLICK_ID, '', website), null)
+    assert.equal(parseSmartLinkEntry(query + '&state=also-signed', '', website), null)
+    assert.equal(parseSmartLinkEntry('?slug=campaign&click_id=client-visit', '', website), null)
+})
+
 test('persists only within the bounded tab session and updates explicit choice', () => {
     const storage = createStorage()
     const captured = captureSmartLinkEntry({

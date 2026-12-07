@@ -25,12 +25,12 @@ import {
 
 const SmartLinkJourneyContext = createContext(null)
 
-function safelyCaptureEntry(search, hash) {
+function safelyCaptureEntry(search, hash, website) {
     try {
         // A malformed inbound bearer must fail closed instead of silently
         // resuming a different journey from session storage.
         if (hasSmartLinkBearer(search)) {
-            const inbound = parseSmartLinkEntry(search, hash)
+            const inbound = parseSmartLinkEntry(search, hash, { website })
             if (!inbound) clearSmartLinkEntrySession()
             return inbound ? persistSmartLinkEntry(inbound) : null
         }
@@ -106,17 +106,17 @@ export function SmartLinkJourneyProvider({ children }) {
         }
     }, [location.search])
     const homepageSurfaceEnabled = config.smartLink.homepageSurfaceEnabled
-    const entryEligiblePath = location.pathname === '/install'
-        || (homepageSurfaceEnabled && isMarketingPath(location.pathname))
+    const websiteEntry = homepageSurfaceEnabled && isMarketingPath(location.pathname)
+    const entryEligiblePath = location.pathname === '/install' || websiteEntry
     const [entry, setEntry] = useState(() => (
         entryEligiblePath
-            ? safelyCaptureEntry(window.location.search, window.location.hash)
+            ? safelyCaptureEntry(window.location.search, window.location.hash, websiteEntry)
             : null
     ))
 
     useEffect(() => {
         if (!entryEligiblePath) return
-        const nextEntry = safelyCaptureEntry(location.search, location.hash)
+        const nextEntry = safelyCaptureEntry(location.search, location.hash, websiteEntry)
         setEntry(previous => (
             previous?.mode === nextEntry?.mode
             && previous?.stateToken === nextEntry?.stateToken
@@ -125,7 +125,7 @@ export function SmartLinkJourneyProvider({ children }) {
             && previous?.choice === nextEntry?.choice
                 ? previous : nextEntry
         ))
-    }, [entryEligiblePath, location.hash, location.search])
+    }, [entryEligiblePath, websiteEntry, location.hash, location.search])
 
     const usesHomepageSurface = Boolean(
         homepageSurfaceEnabled

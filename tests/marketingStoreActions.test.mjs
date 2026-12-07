@@ -272,7 +272,7 @@ test('direct overseas iOS uses the global App Store fallback without a waitlist 
     ])
 
     assert.match(configSource, /appStoreGlobal:\s*'https:\/\/apps\.apple\.com\/app\/id6778084383'/)
-    assert.match(adapterSource, /state\.market === 'global'[\s\S]{0,120}config\.downloads\.appStoreGlobal/)
+    assert.match(adapterSource, /market === 'global' \? config\.downloads\.appStoreGlobal : config\.downloads\.appStore/)
     assert.doesNotMatch(adapterSource, /WAITLIST|iosOverseasWaitlist|buildWaitlistFallbackUrl/)
 })
 

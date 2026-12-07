@@ -117,6 +117,9 @@ export function useStoreActionAdapter({
         })
     }, [analyticsContext, locale])
 
+    const appStoreHref = buildContinueUrl('apple', placement, market)
+        || (market === 'global' ? config.downloads.appStoreGlobal : config.downloads.appStore)
+
     const activate = useCallback((actionKey) => {
         const state = states.find(candidate => candidate.actionKey === actionKey)
         if (!state || ['disabled', 'loading'].includes(state.status)) return
@@ -124,12 +127,7 @@ export function useStoreActionAdapter({
         switch (actionKey) {
         case MARKETING_ACTION_KEYS.APPLE_STORE:
             trackCta(state)
-            openExternal(
-                buildContinueUrl('apple', placement, state.market)
-                || (state.market === 'global'
-                    ? config.downloads.appStoreGlobal
-                    : config.downloads.appStore),
-            )
+            openExternal(appStoreHref)
             break
         case MARKETING_ACTION_KEYS.GOOGLE_PLAY:
             trackCta(state)
@@ -166,6 +164,7 @@ export function useStoreActionAdapter({
             break
         }
     }, [
+        appStoreHref,
         apkEntryUrl,
         changeTestflightExpanded,
         placement,
@@ -213,6 +212,8 @@ export function useStoreActionAdapter({
     }, [locale, placement])
 
     return {
+        appStoreHref,
+        recordStoreClick: trackCta,
         desktopTab,
         device: deviceKey,
         isDesktop: deviceKey === 'desktop',
