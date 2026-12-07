@@ -310,3 +310,11 @@ test('canonical legacy TestFlight handoff can use the backend compatibility brid
     assert.equal(continueUrl.searchParams.get('store'), 'testflight_beta')
     assert.equal(continueUrl.searchParams.get('click_id'), clickId)
 })
+
+test('manual store region uses the matching public root and preserves an existing campaign root', async () => {
+    const direct = await loadAttributionModule('https://lutaai.com/', 'manual-region')
+    assert.equal(new URL(direct.buildInstallEntryUrl('website_download', 'global')).pathname, '/r/global-store')
+    assert.equal(new URL(direct.buildVerifiedApkEntryUrl('website_download', 'cn')).pathname, '/r/cn-store')
+    const previous = await loadAttributionModule('https://lutaai.com/?slug=other-campaign', 'campaign-region')
+    assert.equal(new URL(previous.buildInstallEntryUrl('website_download', 'global')).pathname, '/r/other-campaign')
+})

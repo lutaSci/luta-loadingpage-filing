@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument, bookSchema, editions, readingPages, libraryPath, fetchBookCards } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, bookSchema, editions, readingPages, readingAlternates, fetchBookCards } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -27,7 +27,9 @@ function renderSeoBlock(content, pathname, documentSeo) {
     if (documentSeo) {
         Object.assign(seo, documentSeo, { canonicalUrl: MARKETING_ORIGIN + pathname, ogLocaleAlternates: [] })
     }
-    const alternateLinks = (documentSeo ? [] : MARKETING_HREFLANG_LINKS)
+    const isReading = Boolean(readingPages[pathname])
+    if (isReading) seo.ogLocaleAlternates = [content.localeKey === 'zh-cn' ? 'zh_TW' : 'zh_CN']
+    const alternateLinks = (isReading ? readingAlternates(pathname) : documentSeo ? [] : MARKETING_HREFLANG_LINKS)
         .map(({ hreflang, href }) => (
             `    <link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(href)}" />`
         ))
@@ -81,7 +83,7 @@ await mkdir(outputDirectory, { recursive: true })
 
 // Publish only the same public book descriptions readers see on each edition page.
 const catalog = {
-    entries: editions.map(edition => ({
+    entries: editions.filter(edition => edition.locale === 'zh-tw').map(edition => ({
         identifier: `urn:air:lutaai.com:sutras:${edition.teiId}`,
         displayName: edition.title,
         description: edition.seo.description,
@@ -107,16 +109,18 @@ const styleLinks = siteChunk.css.map(file => `<link rel="stylesheet" href="/${es
 const rootMarker = '<div id="root"></div>'
 if (!builtIndex.includes(rootMarker)) throw new Error('Missing React mount point in the client shell')
 
-for (const pathname of ['/', ...MARKETING_LOCALES.map(key => MARKETING_CONTENT[key].path)]) {
-    const localeKey = pathname === '/' ? 'zh-cn' : pathname.split('/').at(-1)
+for (const [localeKey, pathname] of MARKETING_LOCALES.flatMap(locale => [
+    [locale, '/'], [locale, MARKETING_CONTENT[locale].path],
+])) {
     const content = MARKETING_CONTENT[localeKey]
     const html = builtIndex
         .replace(/<html lang="[^"]+">/, `<html lang="${escapeHtml(content.locale)}">`)
         .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname))
         .replace('</head>', `${styleLinks}\n</head>`)
         .replace(rootMarker, () => `<div id="root">${renderMarketing(content, pathname)}</div>`)
-    const destination = pathname === '/' ? builtIndexPath : path.join(outputDirectory, `${localeKey}.html`)
+    const destination = pathname === '/' ? path.join(distDirectory, `root-${localeKey}.html`) : path.join(outputDirectory, `${localeKey}.html`)
     await writeFile(destination, html)
+    if (pathname === '/' && localeKey === 'zh-tw') await writeFile(builtIndexPath, html)
 }
 
 for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
@@ -130,13 +134,14 @@ for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
 }
 
 for (const [pathname, seo] of Object.entries(readingPages)) {
-    const content = MARKETING_CONTENT['zh-tw']
-    const page = pathname === libraryPath ? 'library' : 'reader'
+    const content = MARKETING_CONTENT[pathname.split('/')[2]]
+    const page = pathname.endsWith('/sutras') ? 'library' : 'reader'
     const bookId = editions.find(edition => edition.path === pathname)?.catalogUUID
     let cards = null
     if (bookId) {
         try {
-            cards = await fetchBookCards(bookId, { signal: AbortSignal.timeout(5000) })
+            const data = await fetchBookCards(bookId, { locale: content.locale, signal: AbortSignal.timeout(9000) })
+            cards = { ...data, locale: content.locale }
         } catch {
             console.warn('Daily wisdom unavailable at build time for', pathname, '— the reader will retry on visit.')
         }
@@ -144,7 +149,7 @@ for (const [pathname, seo] of Object.entries(readingPages)) {
     const cardScript = cards?.items.length
         ? '<script type="application/json" id="book-card-summaries">' + JSON.stringify(cards).replaceAll('<', '\\u003c') + '</script>'
         : ''
-    const html = builtIndex.replace(/<html lang="[^"]+">/, '<html lang="zh-TW">')
+    const html = builtIndex.replace(/<html lang="[^"]+">/, `<html lang="${content.locale}">`)
         .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo))
         .replace('</head>', styleLinks + '\n</head>')
         .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page, cards) + '</div>' + cardScript)

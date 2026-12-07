@@ -1,3 +1,5 @@
+import chineseLocale from './chineseLocale.js'
+
 // ============================================
 // 设备与地区检测工具
 // ============================================
@@ -9,10 +11,11 @@
  * @param {string} userAgent
  * @returns {{ isIOS: boolean, isAndroid: boolean, isOpenHarmony: boolean, isHarmonyOS: boolean, isHarmonyOSNext: boolean, isMobile: boolean, isDesktop: boolean }}
  */
-export const detectDeviceFromUserAgent = (userAgent = '') => {
+export const detectDeviceFromUserAgent = (userAgent = '', maxTouchPoints = 0) => {
     const ua = typeof userAgent === 'string' ? userAgent : '';
 
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    // iPadOS Safari may request the desktop website and send a Macintosh UA.
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
     const isAndroid = /Android/i.test(ua);
     const isOpenHarmony = /\bOpenHarmony\b/i.test(ua);
     const isLegacyHarmonyOS = /\bHarmonyOS\b/i.test(ua);
@@ -56,7 +59,7 @@ export const detectDeviceFromUserAgent = (userAgent = '') => {
  * 检测用户设备类型
  * @returns {{ isIOS: boolean, isAndroid: boolean, isOpenHarmony: boolean, isHarmonyOS: boolean, isHarmonyOSNext: boolean, isMobile: boolean, isDesktop: boolean }}
  */
-export const detectDevice = () => detectDeviceFromUserAgent(navigator.userAgent || '');
+export const detectDevice = () => detectDeviceFromUserAgent(navigator.userAgent || '', navigator.maxTouchPoints || 0);
 
 /**
  * 检测是否在微信内置浏览器中
@@ -67,6 +70,18 @@ export const detectIsWeChat = () => {
     const ua = navigator.userAgent || '';
     return /MicroMessenger/i.test(ua);
 };
+
+const mainlandZones = new Set(['asia/shanghai', 'asia/chongqing', 'asia/chungking', 'asia/urumqi', 'asia/harbin', 'prc'])
+
+export function storeRegionHint(timeZone, languages) {
+    const mainland = mainlandZones.has(String(timeZone || '').toLowerCase())
+    const script = chineseLocale.preferred(languages)
+    const genericChinese = /^zh(?:,|$)/i.test(String(languages || ''))
+    return {
+        market: mainland ? 'cn' : 'global',
+        ambiguous: mainland ? script !== 'zh-cn' && !genericChinese : script === 'zh-cn',
+    }
+}
 
 /**
  * 检测用户是否在中国大陆

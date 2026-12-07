@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 import { resolveRootHomepage } from '../src/lib/rootHomepage.js'
+import chineseLocale from '../src/lib/chineseLocale.js'
 import { resolvePreferredLanguage } from '../src/lib/languagePreference.js'
 
 test('root homepage uses the shared marketing experience for active Chinese languages', () => {
@@ -90,7 +91,7 @@ test('language provider uses region defaults and standard HTML language tags', a
 
     assert.match(source, /currentLanguage === 'zhTW' \? 'zh-TW'/)
     assert.match(source, /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/)
-    assert.doesNotMatch(source, /navigator\.(languages|language|userLanguage)/)
+    assert.match(source, /browserLanguages: navigator\.languages/)
     assert.doesNotMatch(source, /localStorage\.setItem\('preferred-language', currentLanguage\)/)
 })
 
@@ -108,23 +109,20 @@ test('language priority is explicit route, saved choice, mainland timezone, then
     }
 })
 
-test('automatic language follows timezone regardless of the browser language list', () => {
-    const mainlandTimeZones = ['Asia/Shanghai', 'Asia/Chongqing', 'Asia/Urumqi', 'Asia/Harbin', 'Asia/Chungking', 'PRC', ' asia/SHANGHAI ']
-    const otherTimeZones = ['Asia/Taipei', 'Asia/Hong_Kong', 'Asia/Macau', 'Asia/Macao', 'Asia/Singapore', 'Asia/Kuala_Lumpur', 'Asia/Tokyo', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'UTC', 'invalid', '', null, undefined]
-    const browserLanguageLists = [['en-US'], ['zh-Hans-SG'], ['zh-CN'], ['zh-Hant-TW'], ['ja-JP', 'zh-Hans-CN'], []]
-
-    for (const [expected, timeZones] of [['zh', mainlandTimeZones], ['zhTW', otherTimeZones]]) {
-        for (const timeZone of timeZones) {
-            for (const browserLanguages of browserLanguageLists) {
-                assert.equal(resolvePreferredLanguage({
-                    timeZone,
-                    browserLanguages,
-                    browserLanguage: browserLanguages[0],
-                }), expected, `${timeZone}: ${browserLanguages.join(',')}`)
-            }
-        }
-    }
-    assert.equal(resolvePreferredLanguage(), 'zhTW')
+test('language negotiation gives scripts and browser priority precedence over time zone', () => {
+    assert.equal(resolvePreferredLanguage({ browserLanguages: ['zh-Hant-CN'], timeZone: 'Asia/Shanghai' }), 'zhTW')
+    assert.equal(resolvePreferredLanguage({ browserLanguages: ['en', 'zh-TW'], timeZone: 'Asia/Shanghai' }), 'zhTW')
+    assert.equal(resolvePreferredLanguage({ browserLanguages: ['zh-Hans-TW'], timeZone: 'Asia/Taipei' }), 'zh')
+    assert.equal(resolvePreferredLanguage({ savedLanguage: 'zh', browserLanguages: ['zh-TW'] }), 'zh')
+    assert.equal(resolvePreferredLanguage({ browserLanguages: ['zh'], timeZone: 'PRC' }), 'zh')
+    assert.equal(resolvePreferredLanguage({ browserLanguages: ['en'], timeZone: 'Asia/Taipei' }), 'zhTW')
+    assert.equal(chineseLocale.preferred('zh-CN;q=0, en, zh-Hant;q=0.7'), 'zh-tw')
+    const request = { variables: {}, headersIn: { 'Accept-Language': 'zh-CN;q=0.3, zh-TW;q=0.9' } }
+    assert.equal(chineseLocale.rootLocale(request), 'zh-tw')
+    request.variables.cookie_luta_language = 'zh-cn'
+    assert.equal(chineseLocale.rootLocale(request), 'zh-cn')
+    request.variables.arg_locale = 'zh-Hant'
+    assert.equal(chineseLocale.rootLocale(request), 'zh-tw')
 })
 
 test('retired locale redirect preserves URL state for the active root experience', async () => {
@@ -134,19 +132,14 @@ test('retired locale redirect preserves URL state for the active root experience
     assert.match(source, /<Navigate replace to=\{`\/\$\{search\}\$\{hash\}`\} \/>/)
 })
 
-test('marketing routes persist explicit locales but never persist root defaults', async () => {
-    const landing = await readFile(new URL('../src/pages/MarketingLanding.jsx', import.meta.url), 'utf8')
-    const provider = await readFile(new URL('../src/contexts/LanguageContext.jsx', import.meta.url), 'utf8')
-
-    assert.match(landing, /changeLanguage\(content\.languageKey, \{ persist: Boolean\(explicitPageLanguage\(pathname, search\)\) \}\)/)
-    assert.doesNotMatch(landing, /currentLanguage !== language/)
-    assert.match(provider, /isMarketingPath\(window\.location\.pathname\)/)
-    assert.match(provider, /if \(!isMarketingLanding\)/)
-    assert.match(provider, /localStorage\.setItem\('preferred-language', language\)/)
-    assert.match(provider, /const changeLanguage = useCallback\(\(language, \{ persist = true \} = \{\}\)/)
-    assert.match(provider, /if \(persist\) \{\s*try \{ localStorage\.setItem/)
-    assert.doesNotMatch(landing, /document\.title = previous/)
-    assert.doesNotMatch(landing, /document\.documentElement\.lang = previous/)
+test('only intentional language selections persist the homepage choice', async () => {
+    const [site, frame, preference] = await Promise.all([
+        '../src/site/Website.jsx', '../src/site/SiteFrame.jsx', '../src/lib/languagePreference.js',
+    ].map(path => readFile(new URL(path, import.meta.url), 'utf8')))
+    assert.match(site, /changeLanguage\(content.languageKey, \{ persist: false \}\)/)
+    assert.match(frame, /onClick=\{\(\) => saveLanguagePreference/)
+    assert.match(preference, /localStorage.setItem\('preferred-language'/)
+    assert.match(preference, /document.cookie = 'luta_language='/)
 })
 
 test('marketing path detection accepts canonical locale routes with a trailing slash', async () => {

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { explicitPageLanguage } from '../lib/pageLocale.js';
-import { resolvePreferredLanguage } from '../lib/languagePreference.js';
+import { resolvePreferredLanguage, saveLanguagePreference } from '../lib/languagePreference.js';
 import {
     isActiveMarketingLanguage,
     isMarketingPath,
@@ -36,14 +36,14 @@ const translations = {
         androidSafeInstall: "✅ 安全安装",
 
         iosSteps: "App Store 官方下载",
-        androidSteps: "选择适合你的官方安装方式",
+        androidSteps: "选择适合您的官方安装方式",
 
         iosAppStoreTitle: "下载汝塔",
         iosAppStoreDesc: "前往 App Store 查看当前可用版本并安装",
         iosAppStoreCta: "前往 App Store 下载",
         iosWaitlistSteps: "iOS 即将开放",
         iosWaitlistTitle: "汝塔 iOS 版开放时通知我",
-        iosWaitlistDesc: "留下邮箱，等你所在地区可以安装 iOS 版时，我们马上通知你。",
+        iosWaitlistDesc: "留下邮箱，等您所在地区可以安装 iOS 版时，我们马上通知您。",
         iosWaitlistCta: "开放时通知我",
         iosWaitlistNote: "邮箱仅用于本次 iOS 开放通知。",
         iosWaitlistUnavailableCta: "通知入口待配置",
@@ -102,7 +102,7 @@ const translations = {
         smartLinkRecoveryPreparingTitle: "这条链接还在准备中",
         smartLinkRecoveryPausedTitle: "这条链接已暂停使用",
         smartLinkRecoveryUnavailableTitle: "这条链接暂时无法继续",
-        smartLinkRecoveryDescription: "你没有做错任何事。我们不会把你带到不可用的商店；你仍可查看官网当前可用的安装方式。",
+        smartLinkRecoveryDescription: "这个链接暂时无法用于安装。您可以在官网查看其他安装方式。",
         smartLinkRecoveryPrimaryAction: "查看可用安装方式",
         smartLinkRecoveryDismiss: "关闭提示并继续浏览官网",
 
@@ -120,23 +120,23 @@ const translations = {
     },
 
     zhTW: {
-        title: "汝塔APP",
+        title: "汝塔 App",
         subtitle: "您的讀經夥伴",
         appStore: "蘋果手機",
-        googlePlay: "安卓 華為鴻蒙手機",
-        downloadApk: "下載安裝包",
+        googlePlay: "Android 與華為鴻蒙手機",
+        downloadApk: "下載安裝檔",
         installDoc: "安裝教學",
         puzzleBlessing: "拼圖送祝福",
-        wecomButton: "加入微信群",
-        wecomJoin: "加入官方微信群",
-        wecomTipMobile: "長按保存二維碼 → 打開微信掃一掃相冊",
-        wecomTipDesktop: "請使用手機微信掃描下方二維碼加入群組",
-        saveImage: "保存二維碼",
-        openImage: "打開二維碼",
+        wecomButton: "加入 WeChat 群組",
+        wecomJoin: "加入官方 WeChat 群組",
+        wecomTipMobile: "按住 QR Code 儲存圖片，再到 WeChat 從相簿掃描",
+        wecomTipDesktop: "用手機的 WeChat 掃描下方 QR Code 加入群組",
+        saveImage: "儲存 QR Code",
+        openImage: "開啟 QR Code",
         close: "關閉",
 
-        helpButton: "幫助",
-        helpToastMessage: "已將客服微信號 {wechatId} 複製到剪貼板，請前往微信添加好友獲取幫助",
+        helpButton: "取得協助",
+        helpToastMessage: "已複製客服的 WeChat 帳號 {wechatId}。在 WeChat 加入好友即可聯絡我們。",
         copiedToast: "已複製",
 
         editorChoice: "編輯推薦",
@@ -144,56 +144,56 @@ const translations = {
         androidSafeInstall: "✅ 安全安裝",
 
         iosSteps: "App Store 官方下載",
-        androidSteps: "選擇適合你的官方安裝方式",
+        androidSteps: "選擇適合您的官方安裝方式",
 
         iosAppStoreTitle: "下載汝塔",
         iosAppStoreDesc: "前往 App Store 查看目前可用版本並安裝",
         iosAppStoreCta: "前往 App Store 下載",
         iosWaitlistSteps: "iOS 即將開放",
         iosWaitlistTitle: "汝塔 iOS 版開放時通知我",
-        iosWaitlistDesc: "留下電子郵件，等你所在地區可以安裝 iOS 版時，我們馬上通知你。",
+        iosWaitlistDesc: "留下電子郵件，等您所在地區可以安裝 iOS 版時，我們馬上通知您。",
         iosWaitlistCta: "開放時通知我",
         iosWaitlistNote: "電子郵件僅用於本次 iOS 開放通知。",
-        iosWaitlistUnavailableCta: "通知入口待配置",
+        iosWaitlistUnavailableCta: "目前尚未開放登記",
 
-        iosTestFlightLabel: "參與內測",
-        iosTestFlightStep1Title: "第1步 · 準備安裝",
-        iosTestFlightStep1Desc: "請先下載蘋果官方軟件「TestFlight」，安裝內測版需要用到它",
-        iosTestFlightStep1Cta: "去下載 TestFlight",
-        iosTestFlightStep1Note: "下載後回到本頁面即可，無需打開它",
+        iosTestFlightLabel: "參加測試",
+        iosTestFlightStep1Title: "第 1 步 · 準備安裝",
+        iosTestFlightStep1Desc: "請先下載 Apple 的 TestFlight，稍後會用它安裝測試版。",
+        iosTestFlightStep1Cta: "下載 TestFlight",
+        iosTestFlightStep1Note: "下載後請回到這一頁，繼續第 2 步。",
         iosTestFlightConfirmTitle: "即將前往 App Store",
-        iosTestFlightConfirmDo1: "下載後直接回到本頁面",
-        iosTestFlightConfirmDo2: "點擊第2步完成安裝",
-        iosTestFlightConfirmDont: "無需打開 TestFlight（否則會彈出兌換碼）",
-        iosTestFlightConfirmBtn: "好的，前往下載",
-        iosTestFlightStep2Title: "第2步 · 安裝內測版汝塔",
-        iosTestFlightStep2Desc: "點擊按鈕後按照提示完成安裝",
-        iosTestFlightStep2Cta: "安裝內測版",
-        iosTestFlightStep2Note: "若彈出「兌換碼」頁面，請先關閉 TestFlight 再點擊此按鈕",
+        iosTestFlightConfirmDo1: "下載後直接回到這一頁",
+        iosTestFlightConfirmDo2: "點選第 2 步完成安裝",
+        iosTestFlightConfirmDont: "看到兌換碼畫面時，請先回到這一頁。",
+        iosTestFlightConfirmBtn: "前往下載",
+        iosTestFlightStep2Title: "第 2 步 · 安裝測試版汝塔",
+        iosTestFlightStep2Desc: "點選按鈕後按照提示完成安裝",
+        iosTestFlightStep2Cta: "安裝測試版",
+        iosTestFlightStep2Note: "若出現「兌換碼」畫面，請先關閉 TestFlight 再點選此按鈕",
 
-        androidStep1Title: "獲取官方安裝包",
+        androidStep1Title: "取得官方安裝檔",
         androidStep1Desc: "下載前請核對版本與檔案資訊，下載後按照瀏覽器和系統提示完成安裝",
-        androidStep1Cta: "下載汝塔安裝包",
-        androidUnavailableCta: "安裝包資訊正在核驗",
+        androidStep1Cta: "下載汝塔安裝檔",
+        androidUnavailableCta: "正在確認安裝檔資訊",
         androidStep1CtaGooglePlay: "前往 Google Play 下載",
 
         wechatGuideTitle: "在瀏覽器中安裝",
-        wechatGuideDesc: "微信中無法直接安裝，請先在瀏覽器中打開本頁面",
-        wechatGuideCta: "去瀏覽器打開",
+        wechatGuideDesc: "微信中無法直接安裝，請先用系統瀏覽器開啟這一頁",
+        wechatGuideCta: "在瀏覽器中開啟",
 
-        wechatMaskTitle: "請在瀏覽器中打開",
-        wechatMaskStep1: "點擊右上角 「···」按鈕",
+        wechatMaskTitle: "請用瀏覽器開啟",
+        wechatMaskStep1: "點選右上角 「···」按鈕",
         wechatMaskStep2: "選擇「在瀏覽器中打開」",
 
-        needHelp: "需要幫助",
+        needHelp: "需要協助",
 
         pcTabIos: "蘋果 iPhone",
-        pcTabAndroid: "安卓 / 華為鴻蒙",
+        pcTabAndroid: "Android / 華為鴻蒙",
 
         privacy: "隱私政策",
-        terms: "使用協議",
+        terms: "使用條款",
         contact: "聯絡我們",
-        copyright: "© 2024 深圳市师利千秋文化科技有限公司. 保留所有权利.",
+        copyright: "© 2024 深圳市师利千秋文化科技有限公司。保留所有權利。",
         icp: "粤ICP备2025461997号",
         icpFull: "粤ICP备2025461997号-1",
         backToHome: "返回首頁",
@@ -210,11 +210,11 @@ const translations = {
         smartLinkRecoveryPreparingTitle: "這條連結仍在準備中",
         smartLinkRecoveryPausedTitle: "這條連結已暫停使用",
         smartLinkRecoveryUnavailableTitle: "這條連結暫時無法繼續",
-        smartLinkRecoveryDescription: "你沒有做錯任何事。我們不會把你帶到無法使用的商店；你仍可查看官網目前可用的安裝方式。",
+        smartLinkRecoveryDescription: "目前無法使用這個連結安裝。您可以在官網查看其他安裝方式。",
         smartLinkRecoveryPrimaryAction: "查看可用安裝方式",
         smartLinkRecoveryDismiss: "關閉提示並繼續瀏覽官網",
 
-        metaDescription: "汝塔APP－您的讀經夥伴！",
+        metaDescription: "汝塔 App－您的讀經夥伴！",
         metaKeywords: "汝塔, LUTA, 讀經夥伴, AI讀經, 佛學學習, 經文理解, 聞思修",
 
         language: "語言",
@@ -564,9 +564,17 @@ const detectLanguage = () => {
     let savedLanguage;
     try { savedLanguage = localStorage.getItem('preferred-language'); } catch { /* Storage is optional. */ }
 
+    if (!savedLanguage) {
+        try {
+            const preference = document.cookie.match(/(?:^|; )luta_language=(zh-tw|zh-cn)(?:;|$)/i)
+            if (preference) savedLanguage = preference[1].toLowerCase() === 'zh-tw' ? 'zhTW' : 'zh'
+        } catch { /* Cookies are optional. */ }
+    }
     return resolvePreferredLanguage({
         explicitLanguage: explicitPageLanguage(window.location.pathname, window.location.search),
         savedLanguage,
+        browserLanguages: navigator.languages,
+        browserLanguage: navigator.language,
         timeZone,
     });
 };
@@ -621,9 +629,7 @@ export const LanguageProvider = ({ children, initialLanguage }) => {
         if (isActiveMarketingLanguage(language)) {
             // Only an explicit route or user selection is a saved preference.
             // Automatic defaults must be reevaluated on the next visit.
-            if (persist) {
-                try { localStorage.setItem('preferred-language', language); } catch { /* Keep the in-memory choice. */ }
-            }
+            if (persist) saveLanguagePreference(language)
             setCurrentLanguage(language);
         }
     }, []);

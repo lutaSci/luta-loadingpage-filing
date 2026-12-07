@@ -1,3 +1,4 @@
+import { useSite } from './SiteContext.js'
 import { useImperativeHandle, useRef, useState } from 'react'
 import { Pause, Play, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
@@ -8,6 +9,7 @@ function minutes(seconds) {
 }
 
 export default function ReadingAudio({ ref, edition, onProgress }) {
+  const { tx } = useSite()
   const { audio, paragraphs } = edition.resources
   const node = useRef(null)
   const [range, setRange] = useState(null)
@@ -92,16 +94,16 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
         }}
       />
       {range && (
-        <div className="reading-player" role="group" aria-label="經文朗讀">
+        <div className="reading-player" role="group" aria-label={tx('經文朗讀', '经文朗读')}>
           <button
             type="button"
-            aria-label={playing ? '暫停朗讀' : '播放朗讀'}
+            aria-label={playing ? tx('暫停朗讀', '暂停朗读') : tx('播放朗讀', '播放朗读')}
             onClick={() => toggle(range.id)}
           >
             {playing ? <Pause size={18} /> : <Play size={18} />}
           </button>
           {error ? (
-            <span role="status">音訊載入失敗，請再按播放。</span>
+            <span role="status">{tx('音訊載入失敗，請再按播放。', '音频加载失败，请再按播放。')}</span>
           ) : (
             <>
               <span>{range.id === 'all' ? '全文' : '第 ' + number + ' 段'}</span>
@@ -111,7 +113,7 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
                 max={range.end - range.start}
                 value={time - range.start}
                 step="0.01"
-                aria-label="朗讀進度"
+                aria-label={tx('朗讀進度', '朗读进度')}
                 aria-valuetext={minutes(time - range.start)}
                 onChange={(e) => seek(range.start + Number(e.target.value))}
               />
@@ -120,7 +122,7 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
               </small>
             </>
           )}
-          <button type="button" aria-label="結束朗讀" onClick={close}>
+          <button type="button" aria-label={tx('結束朗讀', '结束朗读')} onClick={close}>
             <X size={17} />
           </button>
         </div>

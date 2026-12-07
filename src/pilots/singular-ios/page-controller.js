@@ -33,8 +33,8 @@ export function mountPilotPage({ config, credentials, window, document, loadSdk,
     button.disabled = true
     consent.disabled = !eligible
     status.textContent = eligible
-        ? '你可以選擇連接本次下載來源，也可以直接前往 App Store。'
-        : '測試入口尚未開放。你仍可直接從 App Store 下載。'
+        ? '您可以選擇連接本次下載來源，也可以直接前往 App Store。'
+        : '測試入口尚未開放。您仍可直接從 App Store 下載。'
 
     function cancel() {
         generation += 1
@@ -47,17 +47,17 @@ export function mountPilotPage({ config, credentials, window, document, loadSdk,
         if (disposed || navigated || !eligible) return
         if (!consent.checked) {
             cancel()
-            status.textContent = '已取消來源連接。你可以直接下載；若要重試，請重新整理此頁。'
+            status.textContent = '已取消來源連接。您可以直接下載；若要重試，請重新整理此頁。'
             return
         }
         if (cancelled) {
             consent.checked = false
-            status.textContent = '你可以直接下載；若要重試來源連接，請重新整理此頁。'
+            status.textContent = '您可以直接下載；若要重試來源連接，請重新整理此頁。'
             return
         }
         const current = ++generation
         button.disabled = true
-        status.textContent = '正在準備下載。你仍可直接前往 App Store。'
+        status.textContent = '正在準備下載。您仍可直接前往 App Store。'
         waiting = bootstrap.start({ consent: true }).then(result => {
             if (disposed || cancelled || navigated || !consent.checked || current !== generation) return
             if (result.status !== 'ready' || page.getUrl() !== cleanUrl) {
@@ -84,7 +84,7 @@ export function mountPilotPage({ config, credentials, window, document, loadSdk,
         const result = download.prepare({ consent: true })
         navigated = true
         button.disabled = true
-        status.textContent = '正在前往下載頁。你也可以拒絕貼上，正常使用 App。'
+        status.textContent = '正在前往下載頁。您也可以拒絕貼上，正常使用 App。'
         // ecid is not a copy acknowledgement or an installation/source receipt.
         window.location.assign(result.url)
     }

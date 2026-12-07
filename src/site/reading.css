@@ -261,7 +261,7 @@
 }
 .reader-caption,
 .reader-tools,
-.reader-tools button {
+.reader-tools :is(button, .script-switch) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -270,7 +270,7 @@
   position: relative;
   gap: 4px;
 }
-.reader-tools > button {
+.reader-tools > :is(button, .script-switch) {
   font-size: 13px;
   color: #454949;
   border-radius: var(--pill);
@@ -279,7 +279,7 @@
   background: #eff1f1;
   white-space: nowrap;
 }
-.reader-tools > button:hover,
+.reader-tools > :is(button, .script-switch):hover,
 .reader-tools > button[aria-pressed='true'] {
   background: var(--select);
   color: var(--brand-ink);
@@ -801,7 +801,7 @@
     display: inline-flex;
     margin-right: auto;
   }
-  .reader-tools > button {
+  .reader-tools > :is(button, .script-switch) {
     min-height: 40px;
     justify-content: center;
     gap: 4px;
@@ -845,7 +845,7 @@
   .passage-actions {
     padding-inline: 4px;
   }
-  .reader-tools > button {
+  .reader-tools > :is(button, .script-switch) {
     flex: 1;
     padding-inline: 5px;
   }

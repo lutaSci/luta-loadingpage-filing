@@ -5,10 +5,9 @@ import { useStoreActionAdapter } from '../components/marketing/useStoreActionAda
 import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
-import { applyMarketingMetadata, MARKETING_ORIGIN } from '../lib/marketingSeo.js'
-import { explicitPageLanguage } from '../lib/pageLocale.js'
+import { applyMarketingMetadata, MARKETING_ORIGIN, updateMarketingAlternates } from '../lib/marketingSeo.js'
 import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
-import { editions, readingPages } from './edition.js'
+import { editions, readingPages, readingAlternates } from './edition.js'
 import SiteFrame from './SiteFrame.jsx'
 import { useHydrating } from './SiteContext.js'
 import Home from './Home.jsx'
@@ -28,7 +27,7 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
       {page === 'reader' && edition ? (
         <Reader key={edition.path} edition={edition} Notes={Notes}
-          initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID)} />
+          initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID, getMarketingContent(locale).locale)} />
       ) : page === 'library' ? (
         <Library />
       ) : (
@@ -44,9 +43,9 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   const { changeLanguage } = useLanguage()
   const content = getMarketingContent(locale)
   const { entry, usesHomepageSurface } = useSmartLinkJourney()
-  const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download' })
+  const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteRegions: true })
   const quickDownload = () => {
-    if (entry || usesHomepageSurface || !['ios', 'android'].includes(stores.device)) return false
+    if (entry || usesHomepageSurface || stores.marketNeedsChoice || !['ios', 'android'].includes(stores.device)) return false
     const action = stores.primaryAction
     if (
       !action ||
@@ -62,12 +61,12 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   }
   useEffect(() => {
     const book = readingPages[pathname.replace(/\/+$/, '')]
-    changeLanguage(content.languageKey, { persist: Boolean(explicitPageLanguage(pathname, search)) })
+    changeLanguage(content.languageKey, { persist: false })
     if (!book) {
       applyMarketingMetadata(content, { pathname })
       return
     }
-    document.documentElement.lang = 'zh-TW'
+    document.documentElement.lang = content.locale
     document.title = book.title
     document
       .querySelector('link[rel=canonical]')
@@ -79,18 +78,15 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
       ['meta[property="og:title"]', book.title],
       ['meta[name="twitter:title"]', book.title],
       ['meta[property="og:url"]', MARKETING_ORIGIN + pathname.replace(/\/+$/, '')],
-      ['meta[property="og:locale"]', 'zh_TW'],
+      ['meta[property="og:locale"]', content.locale.replace('-', '_')],
     ]) {
       document.querySelector(selector)?.setAttribute('content', value)
     }
-    for (const link of document.querySelectorAll(
-      'link[rel=alternate][hreflang], meta[property="og:locale:alternate"]'
-    ))
-      link.remove()
+    updateMarketingAlternates(document, readingAlternates(pathname))
   }, [changeLanguage, content, pathname, search])
   return (
     <WebsiteView
-      locale={hydrating && pathname === '/' ? 'zh-cn' : locale}
+      locale={hydrating && pathname === '/' && typeof document !== 'undefined' ? document.documentElement.lang.toLowerCase() : locale}
       page={page}
       quickDownload={quickDownload}
       recovery={!hydrating && page === 'home'}
