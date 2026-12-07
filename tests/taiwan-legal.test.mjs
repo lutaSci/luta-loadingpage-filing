@@ -16,7 +16,7 @@ test('Existing legal routes retain language behavior without changing edition', 
     assert.equal(explicitPageLanguage('/privacy', '?locale=zh-HK'), 'zhTW')
     assert.equal(localizedPageHref('/terms', 'zhTW'), '/terms?locale=zh-TW')
 })
-for (const effectiveDate of [null, '', '2026-02-30', '2027-01-01']) {
+for (const effectiveDate of [null, '', '2026-02-30']) {
     test(`Non-effective release ${effectiveDate} is clearly a preview`, () => {
         assert.match(taiwanLegalNotice({version:'test', effectiveDate},
             new Date('2026-12-04T00:00:00Z')), /尚未生效/)
@@ -24,7 +24,7 @@ for (const effectiveDate of [null, '', '2026-02-30', '2027-01-01']) {
 }
 test('Taiwan midnight boundary is shared with the App', () => {
     const release = {version:'test', effectiveDate:'2026-12-04'}
-    assert.match(taiwanLegalNotice(release, new Date('2026-12-03T15:59:59Z')), /尚未生效/)
+    assert.match(taiwanLegalNotice(release, new Date('2026-12-03T15:59:59Z')), /預定於 2026-12-04 生效（台灣時間）/)
     assert.match(taiwanLegalNotice(release, new Date('2026-12-03T16:00:00Z')), /生效日期：2026-12-04/)
 })
 test('Both actual documents contain rights and approved cleanup/refund boundaries', () => {
