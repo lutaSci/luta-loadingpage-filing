@@ -1,5 +1,3 @@
-import { config } from '../config/index.js'
-
 // ============================================
 // 设备与地区检测工具
 // ============================================
@@ -70,22 +68,6 @@ export const detectIsWeChat = () => {
     const ua = navigator.userAgent || '';
     return /MicroMessenger/i.test(ua);
 };
-
-export async function fetchNetworkStoreMarket(signal) {
-    try {
-        const result = await fetch(new URL('/api/v1/public/login-region', config.api.base), {
-            signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-        })
-        if (!result.ok) return null
-        const { code, data } = await result.json()
-        const country = data?.countryCode
-        if (code !== 0 || data?.source !== 'network_ip' || typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)
-            || country === 'ZZ' || country === 'XX') return null
-        return country === 'CN' ? 'cn' : 'global'
-    } catch {
-        return null
-    }
-}
 
 /**
  * 检测用户是否在中国大陆

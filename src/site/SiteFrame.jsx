@@ -13,7 +13,7 @@ import {
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
-import { SiteContext, useSite } from './SiteContext.js'
+import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import './theme.css'
 
 const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
@@ -27,16 +27,16 @@ export function ActionLink({
   chooseStore = false,
   ...props
 }) {
-  const { openApp, quickDownload, prepareDownload, editionId } = useSite()
+  const { openApp, quickDownload, downloadMarket, hydrating, editionId } = useSite()
   const viaTabao = ['ask', 'count', 'calendar', 'statistics'].includes(intent)
   return (
     <a
       href={
-        viaTabao && config.smartLink.appLinkBase ? tabaoEntry : buildInstallEntryUrl('website_' + intent)
+        viaTabao && config.smartLink.appLinkBase
+          ? tabaoEntry
+          : buildInstallEntryUrl('website_' + intent, downloadMarket, hydrating ? null : undefined)
       }
       className={className}
-      onPointerEnter={prepareDownload}
-      onFocus={prepareDownload}
       {...props}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
@@ -389,6 +389,7 @@ function SiteFooter() {
 }
 
 export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, downloadRegion, editionId, children }) {
+  const hydrating = useHydrating()
   const tw = locale !== 'zh-cn'
   const tx = (traditional, simplified) => (tw ? traditional : simplified)
   const [handoff, openApp] = useState(null)
@@ -404,11 +405,9 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
     <SiteContext.Provider
       value={{
         tx,
-        openApp: (next) => {
-          downloadRegion?.prepare()
-          openApp(next)
-        },
-        prepareDownload: downloadRegion?.prepare,
+        openApp,
+        hydrating,
+        downloadMarket: hydrating ? 'global' : downloadRegion?.market,
         quickDownload,
         editionId,
         motion,

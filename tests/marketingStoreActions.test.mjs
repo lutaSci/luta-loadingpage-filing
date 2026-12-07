@@ -10,6 +10,8 @@ import {
     MARKETING_CTA_TARGETS,
     persistTestflightExpansion,
     readTestflightExpansion,
+    readWebsiteDownloadMarket,
+    saveWebsiteDownloadMarket,
     resolvePrimaryMarketingAction,
     resolveMarketingDevice,
     TESTFLIGHT_EXPANSION_SESSION_KEY,
@@ -332,10 +334,10 @@ test('header get-app preserves direct journey creation but reuses the stateful h
     assert.doesNotMatch(header, /go\.lutaai\.com|\/install(?:\W|$)/)
     assert.match(pageShell, /installHref=\{headerInstallHref\}/)
     assert.match(pageShell, /onInstall=\{onHeaderInstall\}/)
-    assert.match(landing, /buildInstallEntryUrl\('marketing_header'\)/)
+    assert.match(landing, /const headerDownloadMarket = readWebsiteDownloadMarket\(\)/)
     assert.match(
         landing,
-        /const headerInstallHref = usesHomepageSurface[\s\S]{0,120}\? '#download-options'[\s\S]{0,120}: buildInstallEntryUrl\('marketing_header'\)/,
+        /const headerInstallHref = usesHomepageSurface[\s\S]{0,120}\? '#download-options'[\s\S]{0,120}: buildInstallEntryUrl\('marketing_header', headerDownloadMarket\)/,
     )
     assert.match(landing, /placement: 'marketing_header'/)
     assert.match(landing, /const headerStore = usesHomepageSurface \? headerSmartLinkStore : headerDirectStore/)
@@ -480,4 +482,16 @@ test('marketing UX layer keeps sticky navigation, relational layouts and reduced
     assert.match(css, /\[data-reveal-state="hidden"\]/)
     assert.match(pageShell, /new IntersectionObserver/)
     assert.match(pageShell, /observer\.unobserve\(entry\.target\)/)
+})
+
+test('website downloads start overseas and remember an explicit choice in the current tab', () => {
+    const data = new Map()
+    const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) }
+    assert.equal(readWebsiteDownloadMarket(storage), 'global')
+    assert.equal(readWebsiteDownloadMarket(null), 'global')
+    assert.equal(readWebsiteDownloadMarket({ getItem() { throw new Error('storage unavailable') } }), 'global')
+    for (const market of ['cn', 'global']) {
+        saveWebsiteDownloadMarket(market, storage)
+        assert.equal(readWebsiteDownloadMarket(storage), market)
+    }
 })

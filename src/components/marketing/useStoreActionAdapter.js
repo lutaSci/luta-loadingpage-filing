@@ -5,11 +5,9 @@ import { trackWebsiteEvent } from '../../lib/analytics.js'
 import {
     buildContinueUrl,
     buildVerifiedApkEntryUrl,
-    resolveRouteContext,
 } from '../../lib/attributionState.js'
 import {
     detectDevice,
-    detectIsMainlandChina,
     detectIsWeChat,
 } from '../../lib/deviceDetection.js'
 import { isInstallPlatformSelectable, resolveInstallPlatformPresentation } from '../../lib/installFlow.js'
@@ -17,6 +15,7 @@ import {
     getMarketingStoreActionStates,
     MARKETING_ACTION_KEYS,
     MARKETING_CTA_TARGETS,
+    readWebsiteDownloadMarket,
     resolvePrimaryMarketingAction,
     resolveMarketingDevice,
 } from '../../lib/marketingStoreActions.js'
@@ -32,7 +31,7 @@ export function useStoreActionAdapter({
     locale,
     placement,
     analyticsContext = EMPTY_ANALYTICS_CONTEXT,
-    websiteMarket,
+    websiteMarket: market = readWebsiteDownloadMarket(),
     desktopTab: controlledDesktopTab,
     onDesktopTabChange,
     testflightExpanded: controlledTestflightExpanded,
@@ -40,11 +39,10 @@ export function useStoreActionAdapter({
 }) {
     const device = useMemo(() => detectDevice(), [])
     const deviceKey = useMemo(() => resolveMarketingDevice(device), [device])
-    const market = useMemo(() => websiteMarket ?? resolveRouteContext(detectIsMainlandChina()).market, [websiteMarket])
     const isWeChat = useMemo(() => detectIsWeChat(), [])
     const apkEntryUrl = useMemo(
-        () => buildVerifiedApkEntryUrl(placement, websiteMarket),
-        [placement, websiteMarket],
+        () => buildVerifiedApkEntryUrl(placement),
+        [placement],
     )
 
     const [internalDesktopTab, setInternalDesktopTab] = useState(() => resolveInstallPlatformPresentation(deviceKey))
@@ -127,7 +125,7 @@ export function useStoreActionAdapter({
         case MARKETING_ACTION_KEYS.APPLE_STORE:
             trackCta(state)
             openExternal(
-                buildContinueUrl('apple', placement)
+                buildContinueUrl('apple', placement, state.market)
                 || (state.market === 'global'
                     ? config.downloads.appStoreGlobal
                     : config.downloads.appStore),
@@ -135,7 +133,7 @@ export function useStoreActionAdapter({
             break
         case MARKETING_ACTION_KEYS.GOOGLE_PLAY:
             trackCta(state)
-            openExternal(buildContinueUrl('google', placement) || config.downloads.googlePlay)
+            openExternal(buildContinueUrl('google', placement, state.market) || config.downloads.googlePlay)
             break
         case MARKETING_ACTION_KEYS.VERIFIED_APK:
             if (!apkEntryUrl) return
@@ -153,7 +151,7 @@ export function useStoreActionAdapter({
             break
         case MARKETING_ACTION_KEYS.TESTFLIGHT_BETA:
             trackCta(state)
-            window.location.href = buildContinueUrl('testflight_beta', placement)
+            window.location.href = buildContinueUrl('testflight_beta', placement, state.market)
                 || config.downloads.iosTestFlight
             break
         case MARKETING_ACTION_KEYS.WECHAT_GUIDE:

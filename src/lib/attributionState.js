@@ -1,4 +1,5 @@
 import { config } from '../config/index.js'
+import { preferredInstallMarket } from './installFlow.js'
 
 const DIRECT_CLICK_ID_STORAGE_KEY = 'luta_direct_attribution_click'
 
@@ -207,6 +208,13 @@ export function buildWaitlistFallbackUrl(waitlistUrl) {
     }
 }
 
+// The bridge preserves the root but owns its redirect query. Browsers carry this
+// display-only choice across that redirect when the root has a different default.
+function marketFragment(slug, market) {
+    if (market !== 'cn' && market !== 'global') return ''
+    return market === preferredInstallMarket(null, slug) ? '' : '#choice=' + market
+}
+
 /**
  * Continue a server-issued legacy Smart Link root through the backend's
  * compatibility bridge. Direct website UTM and market parameters are not a
@@ -217,7 +225,7 @@ export function buildWaitlistFallbackUrl(waitlistUrl) {
  * @param {string} placement - button location identifier
  * @returns {string|null} full URL or null without canonical legacy context
  */
-export function buildContinueUrl(store, placement) {
+export function buildContinueUrl(store, placement, selectedMarket) {
     const state = getAttributionState()
     const legacyRoot = getCanonicalLegacyRoot(state)
     if (!legacyRoot) return null
@@ -234,11 +242,14 @@ export function buildContinueUrl(store, placement) {
     qs.set('slug', legacyRoot.slug)
     if (!qs.has('traffic_purpose')) qs.set('traffic_purpose', getTrafficPurpose())
 
-    return `${config.attribution.continueBase}/r/${encodeURIComponent(legacyRoot.slug)}/continue?${qs.toString()}`
+    return `${config.attribution.continueBase}/r/${encodeURIComponent(legacyRoot.slug)}/continue?${qs.toString()}${marketFragment(legacyRoot.slug, selectedMarket)}`
 }
 
 function publicInstallSlug(state, selectedMarket) {
-    if (state?.slug && ATTRIBUTION_SLUG_RE.test(state.slug)) return state.slug
+    if (state?.slug && ATTRIBUTION_SLUG_RE.test(state.slug)) {
+        const regionalRoot = Object.hasOwn(config.attribution.legacySlugMarkets, state.slug)
+        if (getCanonicalLegacyRoot(state) || (!regionalRoot && state.slug !== config.attribution.defaultSlug)) return state.slug
+    }
     if (selectedMarket === 'cn' || selectedMarket === 'global') {
         return Object.keys(config.attribution.legacySlugMarkets).find(slug => config.attribution.legacySlugMarkets[slug] === selectedMarket)
             || config.attribution.defaultSlug
@@ -251,12 +262,12 @@ function publicInstallSlug(state, selectedMarket) {
  * The install page then reads the verified runtime catalog and exposes the
  * current APK metadata; the homepage never owns a mutable package URL.
  */
-export function buildVerifiedApkEntryUrl(placement, selectedMarket) {
+export function buildVerifiedApkEntryUrl(placement) {
     const state = getAttributionState()
 
     // A canonical legacy root can continue without creating a second click.
     if (getCanonicalLegacyRoot(state)) {
-        return buildContinueUrl('apk', placement)
+        return buildContinueUrl('apk', placement, 'cn')
     }
 
     const qs = new URLSearchParams()
@@ -267,20 +278,20 @@ export function buildVerifiedApkEntryUrl(placement, selectedMarket) {
     if (placement && !qs.has('utm_content')) qs.set('utm_content', placement)
     if (!qs.has('platform')) qs.set('platform', 'website')
 
-    return `${config.attribution.continueBase}/r/${encodeURIComponent(publicInstallSlug(state, selectedMarket))}?${qs.toString()}`
+    const slug = publicInstallSlug(state, 'cn')
+    return `${config.attribution.continueBase}/r/${encodeURIComponent(slug)}?${qs.toString()}${marketFragment(slug, 'cn')}`
 }
 
 /**
  * Build the generic website install entry used by navigation-level CTAs.
  *
- * Unlike a platform CTA, this route does not assume iOS, Android, a market,
- * or an individual store. The server creates or reuses the canonical legacy
+ * The overseas catalog is the default for every platform. An explicit market
+ * also works across devices via QR. The server creates or reuses the legacy
  * click root and then hands the visitor to the authoritative /install flow.
  * A bare /install URL is intentionally not used because it has no signed or
  * legacy attribution context and must fall back to missing-state recovery.
  */
-export function buildInstallEntryUrl(placement, selectedMarket) {
-    const state = getAttributionState()
+export function buildInstallEntryUrl(placement, selectedMarket = 'global', state = getAttributionState()) {
     const slug = publicInstallSlug(state, selectedMarket)
 
     const qs = new URLSearchParams()
@@ -299,5 +310,5 @@ export function buildInstallEntryUrl(placement, selectedMarket) {
     if (placement && !qs.has('utm_content')) qs.set('utm_content', placement)
     if (!qs.has('platform')) qs.set('platform', 'website')
 
-    return `${config.attribution.continueBase}/r/${encodeURIComponent(slug)}?${qs.toString()}`
+    return `${config.attribution.continueBase}/r/${encodeURIComponent(slug)}?${qs.toString()}${marketFragment(slug, selectedMarket)}`
 }

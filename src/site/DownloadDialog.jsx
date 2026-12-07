@@ -25,13 +25,12 @@ export default function DownloadDialog({ handoff, region, close }) {
   const [notice, setNotice] = useState('')
   const dialog = useRef(null)
   const options = useRef(null)
-  const entry = buildInstallEntryUrl(placement, usesHomepageSurface ? null : region.market)
+  const entry = buildInstallEntryUrl(placement, region.market)
   const nativeLink =
     config.smartLink.appLinkBase && (viaTabao ? tabaoEntry : buildHandoffAppUrl(undefined, 'continue'))
   const showWechatGuide = !usesHomepageSurface && adapter.primaryAction?.actionKey === MARKETING_ACTION_KEYS.WECHAT_GUIDE
   const needsMarket = !showWechatGuide && direct.device !== 'harmonyos_next'
-  const waitingForMarket = needsMarket && region.pending && (!usesHomepageSurface || controller.loadStatus === 'ready')
-  const qrUrl = viaTabao && nativeLink ? nativeLink : waitingForMarket ? null : entry
+  const qrUrl = viaTabao && nativeLink ? nativeLink : entry
   const qrReady = qr && qr.url === qrUrl
   const titles = {
     ask: tx('在 App 問塔寶', '在 App 问塔宝'),
@@ -87,8 +86,7 @@ export default function DownloadDialog({ handoff, region, close }) {
     }
   }
   const states = showWechatGuide ? [] : adapter.states
-  const primary = (usesHomepageSurface && states.find(state => state.market === region.market && state.status === 'ready'))
-    || adapter.primaryAction || states[0]
+  const primary = adapter.primaryAction || states[0]
   const alternatives = states.filter(state => state !== primary)
   const canSwitchMarket = region.canSelect && needsMarket
   const switchMarket = () => {
@@ -194,15 +192,13 @@ export default function DownloadDialog({ handoff, region, close }) {
             <ExternalLink size={15} />
           </a>
         )}
-        {waitingForMarket ? (
-          <span className="download-pending" role="status">{tx('正在準備下載方式…', '正在准备下载方式…')}</span>
-        ) : !showWechatGuide && primary && storeButton(primary)}
+        {!showWechatGuide && primary && storeButton(primary)}
       </div>
       {(canSwitchMarket || alternatives.length > 0) && (
         <details className="download-alternatives" ref={options}>
           <summary>{tx('其他下載方式', '其他下载方式')} <ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="modal-actions">
-            {!waitingForMarket && alternatives.map(storeButton)}
+            {alternatives.map(storeButton)}
             {adapter.testflightConfirmVisible && adapter.testflightExpanded && (
               <>
                 <p>{tx('這個步驟將開啟 TestFlight 的商品頁。', '这一步将打开 TestFlight 的商店页面。')}</p>

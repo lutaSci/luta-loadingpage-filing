@@ -47,7 +47,7 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   const downloadRegion = useWebsiteDownloadRegion(journey)
   const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteMarket: downloadRegion.market })
   const quickDownload = () => {
-    if (journey.entry || journey.usesHomepageSurface || !downloadRegion.confirmed || !['ios', 'android'].includes(stores.device)) return false
+    if (journey.entry || journey.usesHomepageSurface || !['ios', 'android'].includes(stores.device)) return false
     const action = stores.primaryAction
     if (
       !action ||

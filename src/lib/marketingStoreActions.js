@@ -29,6 +29,20 @@ function defaultSessionStorage() {
     }
 }
 
+const downloadMarketKey = 'luta-download-market'
+
+export function readWebsiteDownloadMarket(storage = defaultSessionStorage()) {
+    try {
+        return storage?.getItem(downloadMarketKey) === 'cn' ? 'cn' : 'global'
+    } catch {
+        return 'global'
+    }
+}
+
+export function saveWebsiteDownloadMarket(value, storage = defaultSessionStorage()) {
+    try { storage?.setItem(downloadMarketKey, value) } catch { /* The open page retains the choice. */ }
+}
+
 export function readTestflightExpansion(pathname, storage = defaultSessionStorage()) {
     if (!storage || typeof pathname !== 'string') return false
     try {

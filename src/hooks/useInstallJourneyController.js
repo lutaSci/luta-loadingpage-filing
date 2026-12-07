@@ -19,6 +19,7 @@ import {
     buildLegacyInstallContextUrl,
     isInstallPlatformSelectable,
     normalizeInstallContext,
+    preferredInstallMarket,
     resolveDeviceOs,
     resolveInstallPlatformPresentation,
     resolveMarketChoiceRelation,
@@ -254,13 +255,14 @@ export function useInstallJourneyController({
         }
     }, [hasEntry, showRecovery])
 
+    const preferredMarket = preferredInstallMarket(selectedRegion, installContext?.legacySlug)
     const directChoices = useMemo(() => selectDirectInstallChoices(
         installContext?.options || [],
         {
             deviceOs: displayOs,
-            campaignTargetMarket: installContext?.campaignTargetMarket,
+            preferredMarket,
         },
-    ), [displayOs, installContext])
+    ), [displayOs, installContext, preferredMarket])
 
     useEffect(() => {
         if (
@@ -504,6 +506,7 @@ export function useInstallJourneyController({
         openAppUrl,
         openInstalledApp,
         platformSelectable,
+        preferredMarket,
         recoveryOpen,
         reloadOptions,
         selectChoice,

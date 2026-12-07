@@ -71,7 +71,7 @@ test('direct UTM landing generates website-direct click id and reuses it for sam
     assert.match(firstState.click_id, /^clk_web_uuid-/)
     assert.equal(first.buildContinueUrl('google', 'footer_google'), null)
     assert.equal(apkEntryUrl.origin, 'https://go.lutaai.com')
-    assert.equal(apkEntryUrl.pathname, '/r/website-direct')
+    assert.equal(apkEntryUrl.pathname, '/r/cn-store')
     assert.equal(apkEntryUrl.searchParams.get('utm_source'), 'direct_qc')
     assert.equal(apkEntryUrl.searchParams.get('utm_campaign'), 'direct_campaign')
     assert.equal(apkEntryUrl.searchParams.get('utm_content'), 'mobile_android_china')
@@ -136,7 +136,7 @@ test('unattributed landing returns null so buttons use original store URL', asyn
 
     const apkEntryUrl = new URL(mod.buildVerifiedApkEntryUrl('mobile_android_china'))
     assert.equal(apkEntryUrl.origin, 'https://go.lutaai.com')
-    assert.equal(apkEntryUrl.pathname, '/r/website-direct')
+    assert.equal(apkEntryUrl.pathname, '/r/cn-store')
     assert.equal(apkEntryUrl.searchParams.get('utm_source'), 'official_website')
     assert.equal(apkEntryUrl.searchParams.get('utm_medium'), 'owned')
     assert.equal(apkEntryUrl.searchParams.get('utm_campaign'), 'android_download')
@@ -145,7 +145,7 @@ test('unattributed landing returns null so buttons use original store URL', asyn
 
     const installEntryUrl = new URL(mod.buildInstallEntryUrl('marketing_header'))
     assert.equal(installEntryUrl.origin, 'https://go.lutaai.com')
-    assert.equal(installEntryUrl.pathname, '/r/website-direct')
+    assert.equal(installEntryUrl.pathname, '/r/global-store')
     assert.equal(installEntryUrl.searchParams.get('utm_source'), 'official_website')
     assert.equal(installEntryUrl.searchParams.get('utm_medium'), 'owned')
     assert.equal(installEntryUrl.searchParams.get('utm_campaign'), 'app_download')
@@ -198,7 +198,7 @@ test('generic install entry rejects an invalid inbound slug', async () => {
     )
 
     const installEntryUrl = new URL(mod.buildInstallEntryUrl('marketing_header'))
-    assert.equal(installEntryUrl.pathname, '/r/website-direct')
+    assert.equal(installEntryUrl.pathname, '/r/global-store')
 })
 
 test('website install entries drop oversized campaign fields before the backend contract', async () => {
@@ -314,7 +314,32 @@ test('canonical legacy TestFlight handoff can use the backend compatibility brid
 test('manual store region uses the matching public root and preserves an existing campaign root', async () => {
     const direct = await loadAttributionModule('https://lutaai.com/', 'manual-region')
     assert.equal(new URL(direct.buildInstallEntryUrl('website_download', 'global')).pathname, '/r/global-store')
-    assert.equal(new URL(direct.buildVerifiedApkEntryUrl('website_download', 'cn')).pathname, '/r/cn-store')
+    assert.equal(new URL(direct.buildVerifiedApkEntryUrl('website_download')).pathname, '/r/cn-store')
     const previous = await loadAttributionModule('https://lutaai.com/?slug=other-campaign', 'campaign-region')
     assert.equal(new URL(previous.buildInstallEntryUrl('website_download', 'global')).pathname, '/r/other-campaign')
+})
+
+test('fresh website links prefer overseas even with an unverified mainland route hint', async () => {
+    for (const [index, search] of ['?route_market=cn', '?slug=cn-store', '?slug=website-direct&route_market=cn'].entries()) {
+        const mod = await loadAttributionModule('https://lutaai.com/global/zh-cn' + search, 'global-default-' + index)
+        assert.equal(new URL(mod.buildInstallEntryUrl('website_download')).pathname, '/r/global-store')
+        assert.equal(new URL(mod.buildInstallEntryUrl('website_download', 'cn')).pathname, '/r/cn-store')
+    }
+})
+
+test('a store change on a campaign QR and CTA preserves the original attribution root', async () => {
+    const clickId = `lclk_${'a'.repeat(32)}`
+    const campaign = await loadAttributionModule('https://lutaai.com/?slug=sutra-campaign&utm_source=post', 'campaign-choice')
+    const qr = new URL(campaign.buildInstallEntryUrl('website_download', 'cn'))
+    assert.equal(qr.pathname, '/r/sutra-campaign')
+    assert.equal(qr.hash, '#choice=cn')
+    assert.equal(qr.searchParams.get('utm_source'), 'post')
+    assert.equal(new URL(campaign.buildVerifiedApkEntryUrl('website_download')).hash, '#choice=cn')
+    const issued = await loadAttributionModule(`https://lutaai.com/?slug=cn-store&click_id=${clickId}`, 'issued-choice')
+    for (const target of [issued.buildInstallEntryUrl('website_download'), issued.buildContinueUrl('apple', 'website_download', 'global')]) {
+        const url = new URL(target)
+        assert.ok(url.pathname.startsWith('/r/cn-store'))
+        assert.equal(url.searchParams.get('click_id'), clickId)
+        assert.equal(url.hash, '#choice=global')
+    }
 })

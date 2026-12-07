@@ -885,10 +885,3 @@ body:has(.luta-site) [data-measurement-prompt] button.bg-emerald-700 {
 .download-alternatives summary:hover { color: var(--ink); }
 .download-alternatives[open] summary svg { transform: rotate(180deg); }
 .download-alternatives .modal-actions { margin: 0 0 8px; }
-.download-pending {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  font-size: 14px;
-  color: var(--muted);
-}

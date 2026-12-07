@@ -67,11 +67,17 @@ function normalizeEntry(value) {
     }
 }
 
+function legacyMarketFragment(hash) {
+    if (hash === '#choice=cn') return 'cn'
+    if (hash === '#choice=global') return 'global'
+    return null
+}
+
 /**
  * Smart Link state is a bearer capability. Accept one unambiguous signed state
  * or one strict legacy tuple, never both and never arbitrary query fields.
  */
-export function parseSmartLinkEntry(search = '') {
+export function parseSmartLinkEntry(search = '', hash = '') {
     try {
         const params = new URLSearchParams(search)
         const states = params.getAll('state')
@@ -96,7 +102,7 @@ export function parseSmartLinkEntry(search = '') {
                 mode: 'legacy',
                 stateToken: null,
                 legacyEntry,
-                choice: normalizeMarket(params.get('choice')),
+                choice: normalizeMarket(params.get('choice')) || legacyMarketFragment(hash),
             }
         }
     } catch {
@@ -150,10 +156,11 @@ export function persistSmartLinkEntry(
 
 export function captureSmartLinkEntry({
     search = globalThis.location?.search || '',
+    hash = globalThis.location?.hash || '',
     storage,
     now = Date.now(),
 } = {}) {
-    const inbound = parseSmartLinkEntry(search)
+    const inbound = parseSmartLinkEntry(search, hash)
     if (inbound) return persistSmartLinkEntry(inbound, storage, now)
     return readSmartLinkEntrySession(storage, now)
 }
@@ -234,7 +241,7 @@ export function resolveSmartLinkCleanupLocation({
 }) {
     if (!hasSmartLinkBearer(search) || typeof pathname !== 'string') return null
 
-    const inbound = parseSmartLinkEntry(search)
+    const inbound = parseSmartLinkEntry(search, hash)
     if (pathname === '/install') {
         const usesHomepageSurface = homepageSurfaceEnabled && Boolean(inbound)
         const locale = canonicalPageLocale(new URLSearchParams(search).get('locale'))
@@ -244,7 +251,8 @@ export function resolveSmartLinkCleanupLocation({
                 search,
             })
             : locale ? `?${new URLSearchParams({ locale })}` : ''
-        return `${usesHomepageSurface ? '/' : '/install'}${safeQuery}${hash}`
+        const anchor = inbound?.mode === 'legacy' && legacyMarketFragment(hash) ? '' : hash
+        return `${usesHomepageSurface ? '/' : '/install'}${safeQuery}${anchor}`
     }
 
     // Bearer-shaped query parameters are never retained on non-install routes,
