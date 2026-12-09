@@ -1,9 +1,9 @@
 import { useSite } from './SiteContext.js'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { fetchBookCards } from './reflectionArchive.js'
+import { fetchEditionCards } from './reflectionArchive.js'
 
-function CardDialog({ card, bookId, title, locale, onClose }) {
+function CardDialog({ card, edition, locale, onClose }) {
   const { tx } = useSite()
   const dialog = useRef(null)
   const [detail, setDetail] = useState(null)
@@ -16,11 +16,11 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
   }, [])
   useEffect(() => {
     const controller = new AbortController()
-    fetchBookCards(bookId, { cardId: card.id, locale, signal: controller.signal }).then((result) => {
+    fetchEditionCards(edition, { cardId: card.id, locale, signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) setDetail(result)
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
-  }, [bookId, card.id, locale, attempt])
+  }, [edition, card.id, locale, attempt])
   return (
     <dialog className="site-modal wisdom-dialog" ref={dialog} aria-labelledby="wisdom-dialog-title"
       onClose={(event) => { if (!event.currentTarget.open) onClose() }}
@@ -31,7 +31,7 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
       <button type="button" className="site-close" aria-label={tx('關閉', '关闭')} onClick={() => dialog.current.close()}><X size={18} /></button>
       <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
       <h2 id="wisdom-dialog-title">{tx('今日慧語', '今日慧语')}</h2>
-      <p>《{title}》</p>
+      <p>{edition.motherTitle ? '〈' + edition.title + '〉' : '《' + edition.title + '》'}</p>
       {detail ? <>
         <div className="wisdom-field"><h3>{tx('經文', '经文')}</h3><blockquote>{detail.quote}</blockquote>
           {detail.presentation?.fields?.quote?.source && <a className="text-link" href={detail.presentation.fields.quote.source}>{tx('核對 CBETA 引文', '核对 CBETA 引文')}</a>}
@@ -46,7 +46,7 @@ function CardDialog({ card, bookId, title, locale, onClose }) {
   )
 }
 
-export default function DailyWisdom({ feed, bookId, title, locale }) {
+export default function DailyWisdom({ feed, edition, locale }) {
   const { tx } = useSite()
   const rail = useRef(null)
   const [position, setPosition] = useState({ start: true, end: false })
@@ -109,7 +109,7 @@ export default function DailyWisdom({ feed, bookId, title, locale }) {
       </ul>
       {feed.loading && <p role="status">{tx('正在載入更多慧語…', '正在加载更多慧语…')}</p>}
       {feed.error && <p role="status">{tx('其他慧語暫時無法載入。 ', '其他慧语暂时无法加载。 ')}<button type="button" onClick={feed.more}>{tx('再試一次', '再试一次')}</button></p>}
-      {selected && <CardDialog card={selected} bookId={bookId} title={title} locale={locale} onClose={() => select(null)} />}
+      {selected && <CardDialog card={selected} edition={edition} locale={locale} onClose={() => select(null)} />}
     </section>
   )
 }

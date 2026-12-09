@@ -8,8 +8,8 @@ import Terms from '../src/pages/Terms.jsx'
 import TaiwanLegal from '../src/pages/TaiwanLegal.jsx'
 import taiwanRelease from '../src/content/taiwan/release.json'
 import { WebsiteView } from '../src/site/Website.jsx'
-export { bookSchema, editions, readingPages, readingAlternates } from '../src/site/edition.js'
-export { fetchBookCards } from '../src/site/reflectionArchive.js'
+export { bookSchema, editions, loadEdition, readingPages, readingAlternates } from '../src/site/edition.js'
+export { fetchEditionCards } from '../src/site/reflectionArchive.js'
 
 export function renderMarketing(content, pathname, page = 'home', initialCards = null) {
     return renderToString(

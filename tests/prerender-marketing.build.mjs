@@ -5,9 +5,39 @@ import test from 'node:test'
 
 import { MARKETING_CONTENT } from '../src/content/marketingLanding.js'
 import { MARKETING_ORIGIN, STANDALONE_DOCUMENT_SEO } from '../src/lib/marketingSeo.js'
+import { loadEdition, quoteId } from '../src/site/edition.js'
 
 const dist = new URL('../dist/', import.meta.url)
 const load = name => readFile(new URL(name, dist), 'utf8')
+
+test('both scripts retain the reviewed passages, audio, notes and deep links for the first reading batch', async () => {
+    const sitemap = await load('sitemap.xml')
+    for (const [slug, count] of [['diamond-sutra', 138], ['lotus-universal-gate', 46]]) {
+        for (const locale of ['zh-tw', 'zh-cn']) {
+            const path = '/global/' + locale + '/sutras/' + slug
+            const edition = await loadEdition(path)
+            const html = await load('documents' + path + '.html')
+            const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(match => match[1]))
+            assert.ok(sitemap.includes(MARKETING_ORIGIN + path))
+            assert.ok(html.includes(edition.seo.title))
+            assert.ok(html.includes(edition.notes.supplementary.title))
+            assert.equal(edition.paragraphs.length, count)
+            for (const [id] of edition.outline) assert.ok(ids.has(id), id)
+            for (const question of edition.questions) assert.ok(ids.has(question.target), question.target)
+            for (const paragraph of edition.paragraphs) {
+                const material = edition.resources.paragraphs[paragraph.id]
+                assert.ok(ids.has(paragraph.id) && material.plain.hant && material.plain.hans)
+                assert.equal(material.simplified.length, paragraph.phrases.length)
+                assert.ok(material.audio.start >= 0 && material.audio.end > material.audio.start)
+                paragraph.phrases.forEach((_, i) => assert.ok(ids.has(quoteId(paragraph, i))))
+            }
+            for (const [url, sha] of [[edition.sourceDownload, edition.sourceSha256], [edition.resources.audio.src, edition.resources.audio.sha256]]) {
+                const bytes = await readFile(new URL('.' + url, dist))
+                assert.equal(createHash('sha256').update(bytes).digest('hex'), sha)
+            }
+        }
+    }
+})
 
 test('the first HTTP document contains localized marketing content and resolvable assets', async () => {
     for (const [pathname, locale, file] of [

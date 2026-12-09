@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument, bookSchema, editions, readingPages, readingAlternates, fetchBookCards } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, bookSchema, editions, loadEdition, readingPages, readingAlternates, fetchEditionCards } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -84,7 +84,7 @@ await mkdir(outputDirectory, { recursive: true })
 // Publish only the same public book descriptions readers see on each edition page.
 const catalog = {
     entries: editions.filter(edition => edition.locale === 'zh-tw').map(edition => ({
-        identifier: `urn:air:lutaai.com:sutras:${edition.teiId}`,
+        identifier: `urn:air:lutaai.com:sutras:${edition.sourceLocator || edition.teiId}`,
         displayName: edition.title,
         description: edition.seo.description,
         type: 'application/ld+json',
@@ -136,11 +136,11 @@ for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
 for (const [pathname, seo] of Object.entries(readingPages)) {
     const content = MARKETING_CONTENT[pathname.split('/')[2]]
     const page = pathname.endsWith('/sutras') ? 'library' : 'reader'
-    const bookId = editions.find(edition => edition.path === pathname)?.catalogUUID
+    const edition = await loadEdition(pathname)
     let cards = null
-    if (bookId) {
+    if (edition?.catalogUUID) {
         try {
-            const data = await fetchBookCards(bookId, { locale: content.locale, signal: AbortSignal.timeout(9000) })
+            const data = await fetchEditionCards(edition, { locale: content.locale, signal: AbortSignal.timeout(9000) })
             cards = { ...data, locale: content.locale }
         } catch {
             console.warn('Daily wisdom unavailable at build time for', pathname, '— the reader will retry on visit.')

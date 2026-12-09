@@ -9,7 +9,6 @@ export default function CatalogCover({ edition, simplified = false }) {
       <span>{category}</span>
       <b>
         {Array.from(shortName)
-          .slice(0, 4)
           .map((char, i) => (
             <span key={i}>{char}</span>
           ))}

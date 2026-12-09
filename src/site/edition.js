@@ -1,5 +1,6 @@
 import scriptureText from './heart-sutra.json' with { type: 'json' }
 import media from './heart-sutra-media.json' with { type: 'json' }
+import catalog from './books/catalog.json' with { type: 'json' }
 import { MARKETING_ORIGIN } from '../lib/marketingSeo.js'
 
 export const libraryPath = '/global/zh-tw/sutras'
@@ -56,11 +57,45 @@ const cnSutra = {
     description: '免费阅读唐玄奘译《般若波罗蜜多心经》全文，逐段看白话、听朗读、切换繁简。点选经句可核对 CBETA T0251 行号，进度保存在当前浏览器。',
   },
 }
-export const editions = [sutra, cnSutra]
+const bookFiles = {
+  'diamond-sutra': () => import('./books/diamond-sutra.json', { with: { type: 'json' } }),
+  'lotus-universal-gate': () => import('./books/lotus-universal-gate.json', { with: { type: 'json' } }),
+}
+export const editions = [sutra, cnSutra, ...catalog.flatMap(book => [
+  book, { ...book, ...book.localized['zh-cn'], locale: 'zh-cn', path: readingPathFor(book.path, 'zh-cn') },
+])]
+const loadedEditions = new Map([[sutra.path, sutra], [cnSutra.path, cnSutra]])
+const pendingBooks = new Map()
+
+export function loadedEdition(pathname) {
+  return loadedEditions.get(pathname)
+}
+
+export function loadEdition(pathname) {
+  if (loadedEditions.has(pathname)) return Promise.resolve(loadedEditions.get(pathname))
+  const book = editions.find(item => item.path === pathname)
+  if (!book) return Promise.resolve(null)
+  if (!pendingBooks.has(pathname)) {
+    const pending = bookFiles[book.pageId]().then(({ default: data }) => {
+      // Both scripts share the same passages and media. A script change needs no further network request.
+      for (const summary of editions.filter(item => item.pageId === book.pageId)) {
+        if (loadedEditions.has(summary.path)) continue
+        loadedEditions.set(summary.path, {
+          ...summary, sourceNote: data.sourceNote, outline: data.outline, questions: data.questions, notes: data.notes,
+          ...data.localized[summary.locale], paragraphs: data.paragraphs,
+          resources: { ...summary.resources, audio: data.audio, audioPreface: data.audioPreface, paragraphs: data.materials },
+        })
+      }
+      return loadedEditions.get(pathname)
+    }).finally(() => pendingBooks.delete(pathname))
+    pendingBooks.set(pathname, pending)
+  }
+  return pendingBooks.get(pathname)
+}
 export const readingAlternates = (path) => ['zh-TW', 'zh-CN'].map(hreflang => ({
   hreflang, href: MARKETING_ORIGIN + readingPathFor(path, hreflang.toLowerCase()),
 }))
-export const quoteId = (paragraph, index) => paragraph.id + '-s' + (index + 1)
+export const quoteId = (paragraph, index) => paragraph.phrases[index]?.id || paragraph.id + '-s' + (index + 1)
 export const textSource = (line, edition = sutra) =>
   'https://cbetaonline.dila.edu.tw/zh/' + edition.teiId + '_p' + line
 
@@ -75,7 +110,8 @@ export function bookSchema(edition) {
     identifier: 'CBETA ' + edition.teiId,
     url: MARKETING_ORIGIN + edition.path,
     isAccessibleForFree: true,
-    isBasedOn: textSource(edition.paragraphs[0].line, edition),
+    isBasedOn: textSource(edition.sourceRange?.start || edition.paragraphs[0].line, edition),
+    ...(edition.motherTitle && { isPartOf: { '@type': 'Book', name: edition.motherTitle, identifier: 'CBETA ' + edition.teiId } }),
   }
 }
 
@@ -92,21 +128,38 @@ export const readingPages = {
 }
 
 const sizeKey = 'luta.read.font-size'
-const progressKey = (edition) => 'luta.read.' + edition.id + '.' + edition.version
-const paragraphIds = new Map(
-  editions.map((edition) => [edition, new Set(edition.paragraphs.map((p) => p.id))])
-)
-export function readProgress(edition) {
+const progressKey = (edition) => 'luta.read.' + (edition.pageId || edition.id + '.' + edition.version)
+const paragraphIds = new WeakMap()
+function hasParagraph(edition, id) {
+  const { paragraphs } = edition
+  if (!paragraphs) return false
+  if (!paragraphIds.has(paragraphs)) paragraphIds.set(paragraphs, new Set(paragraphs.map(p => p.id)))
+  return paragraphIds.get(paragraphs).has(id)
+}
+function progressCandidates(edition) {
   try {
-    const id = localStorage.getItem(progressKey(edition))
-    return paragraphIds.get(edition)?.has(id) ? id : null
+    const key = progressKey(edition)
+    const prefix = key + '.'
+    const legacy = edition.pageId ? Object.keys(localStorage)
+      .filter(item => item.startsWith(prefix) && /^zh-(?:tw|cn)\./.test(item.slice(prefix.length)))
+      .sort((a, b) => b.slice(prefix.length + 6).localeCompare(a.slice(prefix.length + 6), 'en', { numeric: true })
+        || Number(b.startsWith(prefix + edition.locale)) - Number(a.startsWith(prefix + edition.locale))) : []
+    return [key, ...legacy].map(item => localStorage.getItem(item)).filter(Boolean)
   } catch {
-    return null
+    return []
   }
+}
+export function hasStoredProgress(edition) {
+  return progressCandidates(edition).length > 0
+}
+export function readProgress(edition) {
+  const id = progressCandidates(edition).find(value => hasParagraph(edition, value))
+  if (id) writeProgress(edition, id)
+  return id || null
 }
 export function writeProgress(edition, id) {
   try {
-    if (paragraphIds.get(edition)?.has(id)) localStorage.setItem(progressKey(edition), id)
+    if (hasParagraph(edition, id)) localStorage.setItem(progressKey(edition), id)
   } catch {
     /* Readers can continue with browser storage disabled. */
   }

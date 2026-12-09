@@ -323,14 +323,17 @@
   gap: 8px;
   font-size: 14px;
 }
-.size-popover button {
+.reader-tools .size-popover button {
   width: 36px;
   height: 36px;
   display: grid;
   place-items: center;
+  padding: 0;
   border-radius: 50%;
   background: #f3f4f4;
 }
+.reader-heading .reader-scope { margin: 0 0 8px; }
+.sutra-text .verse-text { padding-inline-start: .5em; }
 .size-popover button:disabled {
   opacity: 0.3;
   cursor: default;

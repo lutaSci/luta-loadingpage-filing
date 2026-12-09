@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
 import { buildInstallEntryUrl } from '../lib/attributionState.js'
 import { config } from '../config/index.js'
@@ -12,7 +12,7 @@ import {
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { trackReaderUse } from '../lib/analytics.js'
-import { libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
+import { editions, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import './theme.css'
 
@@ -91,8 +91,20 @@ function useMenu() {
   return { open, setOpen, container, trigger }
 }
 
+function ReadingBookLinks({ mobile = false, onNavigate }) {
+  const { tx, locale, editionId } = useSite()
+  return editions.filter(book => book.locale === locale).map(book => (
+    <a key={book.path} href={book.path} className={mobile ? 'site-mobile-book' : undefined}
+      aria-current={editionId === book.id ? 'page' : undefined} onClick={onNavigate}>
+      <BookOpen size={mobile ? 16 : 17} />
+      {tx('讀', '读')}{book.motherTitle ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}
+      {!mobile && <ArrowRight size={14} />}
+    </a>
+  ))
+}
+
 function ReadingMenu({ page }) {
-  const { tx, libraryPath, bookPath } = useSite()
+  const { tx, libraryPath } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   return (
     <div
@@ -126,18 +138,14 @@ function ReadingMenu({ page }) {
         <ChevronDown size={15} />
       </button>
       <div className="site-book-links" id="site-book-links" hidden={!open}>
-        <a href={bookPath} aria-current={page === 'reader' ? 'page' : undefined}>
-          <BookOpen size={17} />
-          {tx('讀《心經》', '读《心经》')}
-          <ArrowRight size={14} />
-        </a>
+        <ReadingBookLinks />
       </div>
     </div>
   )
 }
 
 function Header({ page }) {
-  const { home, tx, libraryPath, bookPath } = useSite()
+  const { home, tx, libraryPath } = useSite()
   const [compact, setCompact] = useState(false)
   const { open, setOpen, container, trigger } = useMenu()
   const items = [
@@ -195,15 +203,7 @@ function Header({ page }) {
         >
           {tx('閱讀專區', '阅读专区')}
         </a>
-        <a
-          className="site-mobile-book"
-          href={bookPath}
-          aria-current={page === 'reader' ? 'page' : undefined}
-          onClick={() => setOpen(false)}
-        >
-          <BookOpen size={16} />
-          {tx('讀《心經》', '读《心经》')}
-        </a>
+        <ReadingBookLinks mobile onNavigate={() => setOpen(false)} />
         <ActionLink>{tx('選擇 App 下載方式', '选择 App 下载方式')}</ActionLink>
       </nav>
     </header>
@@ -274,7 +274,7 @@ function LanguageMenu() {
   const query = new URLSearchParams(location.search)
   for (const key of ['locale', 'state', 'click_id', 'legacy_slug']) query.delete(key)
   const suffix = query.size ? '?' + query : ''
-  const { tx, locale } = useSite()
+  const { tx, locale, page } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   const openedByHover = useRef(false)
   return (
@@ -313,15 +313,21 @@ function LanguageMenu() {
       </summary>
       <nav aria-label={tx('選擇語言', '选择语言')}>
         {['zh-tw', 'zh-cn'].map((lang) => (
-          <a
-            href={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + location.hash}
-            onClick={() => saveLanguagePreference(lang === 'zh-tw' ? 'zhTW' : 'zh')}
+          <Link
+            to={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + location.hash}
+            reloadDocument={page !== 'reader'}
+            replace={page === 'reader'}
+            preventScrollReset
+            onClick={() => {
+              saveLanguagePreference(lang === 'zh-tw' ? 'zhTW' : 'zh')
+              setOpen(false)
+            }}
             key={lang}
             lang={lang}
             aria-current={lang === locale ? 'true' : undefined}
           >
             {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
-          </a>
+          </Link>
         ))}
       </nav>
     </details>
@@ -329,14 +335,16 @@ function LanguageMenu() {
 }
 
 function SiteFooter() {
-  const { tx, languageKey, locale, libraryPath, bookPath } = useSite()
+  const { tx, languageKey, locale, libraryPath } = useSite()
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div>
           <h2>{tx('經典閱讀', '经典阅读')}</h2>
           <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
-          <a href={bookPath}>{tx('《心經》全文', '《心经》全文')}</a>
+          {editions.filter(book => book.locale === locale).map(book =>
+            <a key={book.path} href={book.path}>{book.motherTitle ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}全文</a>
+          )}
           <ActionLink chooseStore id="download-options" className="text-link">
             {tx('選擇 App 下載方式', '选择 App 下载方式')}
           </ActionLink>

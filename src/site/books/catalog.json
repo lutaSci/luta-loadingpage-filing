@@ -1,0 +1,166 @@
+[
+  {
+    "id": "T0235",
+    "teiId": "T08n0235",
+    "pageId": "diamond-sutra",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/diamond-sutra",
+    "version": "2026-12-09-r6",
+    "contentVersion": "2026-12-09-r6",
+    "volume": "T08",
+    "titleLine": "0748c17",
+    "catalogUUID": "90884ecc-b297-4a6a-b1f6-36adb82c900f",
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-10-29",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T08/T08n0235.xml",
+    "sourceRange": {
+      "start": "0748c20",
+      "end": "0752c02"
+    },
+    "sourceDownload": "/reading-sources/T08n0235.xml",
+    "sourceSha256": "edd08c282628c228493300f2678256cc983b185c4a76d3766588ecd8408d5421",
+    "title": "金剛般若波羅蜜經",
+    "alternateName": "金剛經",
+    "translator": "姚秦天竺三藏鳩摩羅什譯",
+    "translatorName": "鳩摩羅什",
+    "volumeLabel": "大正藏第八冊",
+    "scopeLabel": "全經｜鳩摩羅什譯本",
+    "introduction": "《金剛經》從「如是我聞」起，讀至「信受奉行」。可免費讀原文、逐段對照白話，或聽約 28 分鐘的朗讀；點選經句可查看出處及前後文。",
+    "topics": [
+      [
+        "verse-non-abiding",
+        "「應無所住而生其心」出自哪裡？"
+      ],
+      [
+        "verse-dream",
+        "「如夢幻泡影」的完整原段是什麼？"
+      ]
+    ],
+    "seo": {
+      "title": "金剛經全文、白話與朗讀｜鳩摩羅什譯《金剛般若波羅蜜經》｜汝塔",
+      "description": "閱讀鳩摩羅什譯《金剛般若波羅蜜經》全文，逐段對照白話、聽約 28 分鐘朗讀，或從「應無所住而生其心」「如夢幻泡影」回到經句及前後文。附 CBETA T0235 出處。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "金剛經",
+        "category": "經",
+        "color": "#D68B4E",
+        "cover": "/reading-media/diamond-sutra-cover.png"
+      },
+      "simplified": {
+        "title": "金刚般若波罗蜜经",
+        "translator": "姚秦天竺三藏鸠摩罗什译",
+        "shortName": "金刚经",
+        "category": "经"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "金刚般若波罗蜜经",
+        "alternateName": "金刚经",
+        "translator": "姚秦天竺三藏鸠摩罗什译",
+        "translatorName": "鸠摩罗什",
+        "volumeLabel": "大正藏第八册",
+        "scopeLabel": "全经｜鸠摩罗什译本",
+        "introduction": "《金刚经》从「如是我闻」起，读至「信受奉行」。可免费读原文、逐段对照白话，或听约 28 分钟的朗读；点选经句可查看出处及前后文。",
+        "topics": [
+          [
+            "verse-non-abiding",
+            "「应无所住而生其心」出自哪里？"
+          ],
+          [
+            "verse-dream",
+            "「如梦幻泡影」的完整原段是什么？"
+          ]
+        ],
+        "seo": {
+          "title": "金刚经全文、白话与朗读｜鸠摩罗什译《金刚般若波罗蜜经》｜汝塔",
+          "description": "阅读鸠摩罗什译《金刚般若波罗蜜经》全文，逐段对照白话、听约 28 分钟朗读，或从「应无所住而生其心」「如梦幻泡影」回到经句及前后文。附 CBETA T0235 出处。"
+        }
+      }
+    }
+  },
+  {
+    "id": "T0262",
+    "teiId": "T09n0262",
+    "pageId": "lotus-universal-gate",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/lotus-universal-gate",
+    "version": "2026-12-09-r6",
+    "contentVersion": "2026-12-09-r6",
+    "volume": "T09",
+    "titleLine": "0056c02",
+    "catalogUUID": "67251873-8557-4a24-af0e-531b171b82d7",
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-08-05",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T09/T09n0262.xml",
+    "sourceRange": {
+      "start": "0056c03",
+      "end": "0058b06"
+    },
+    "sourceDownload": "/reading-sources/T09n0262.xml",
+    "sourceSha256": "d449eabb0dc672228dea7355a50fbb6f044eab7bd3cb11b7bd5c1ecb6fc4c625",
+    "motherTitle": "妙法蓮華經",
+    "sourceLocator": "T09n0262_007",
+    "title": "觀世音菩薩普門品",
+    "alternateName": "普門品",
+    "translator": "姚秦三藏法師鳩摩羅什譯",
+    "translatorName": "鳩摩羅什",
+    "volumeLabel": "大正藏第九冊 · 卷七",
+    "scopeLabel": "《妙法蓮華經》卷七｜第二十五品",
+    "introduction": "本頁收錄〈觀世音菩薩普門品〉的問答、偈頌與結語。可免費讀原文、逐段對照白話，或聽約 11 分鐘的朗讀；點選經句可查看出處及前後文。",
+    "topics": [
+      [
+        "verse-start",
+        "普門品偈從哪裡開始？"
+      ],
+      [
+        "chapter-source",
+        "〈普門品〉出自哪部經？"
+      ]
+    ],
+    "seo": {
+      "title": "普門品全文、白話與朗讀｜《法華經》觀世音菩薩普門品｜汝塔",
+      "description": "閱讀《妙法蓮華經》卷七〈觀世音菩薩普門品第二十五〉全文，逐段對照白話、聽約 11 分鐘朗讀，直達問答與偈頌並閱讀前後文。附 CBETA T0262 出處。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "妙法蓮華經",
+        "category": "經",
+        "color": "#D68B4E",
+        "cover": "/reading-media/lotus-universal-gate-cover.png"
+      },
+      "simplified": {
+        "title": "观世音菩萨普门品",
+        "translator": "姚秦三藏法师鸠摩罗什译",
+        "shortName": "妙法莲华经",
+        "category": "经"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "观世音菩萨普门品",
+        "alternateName": "普门品",
+        "translator": "姚秦三藏法师鸠摩罗什译",
+        "translatorName": "鸠摩罗什",
+        "volumeLabel": "大正藏第九册 · 卷七",
+        "scopeLabel": "《妙法莲华经》卷七｜第二十五品",
+        "introduction": "本页收录〈观世音菩萨普门品〉的问答、偈颂与结语。可免费读原文、逐段对照白话，或听约 11 分钟的朗读；点选经句可查看出处及前后文。",
+        "topics": [
+          [
+            "verse-start",
+            "普门品偈从哪里开始？"
+          ],
+          [
+            "chapter-source",
+            "〈普门品〉出自哪部经？"
+          ]
+        ],
+        "seo": {
+          "title": "普门品全文、白话与朗读｜《法华经》观世音菩萨普门品｜汝塔",
+          "description": "阅读《妙法莲华经》卷七〈观世音菩萨普门品第二十五〉全文，逐段对照白话、听约 11 分钟朗读，直达问答与偈颂并阅读前后文。附 CBETA T0262 出处。"
+        }
+      }
+    }
+  }
+]
