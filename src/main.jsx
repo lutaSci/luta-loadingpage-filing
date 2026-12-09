@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
-import { editions, libraryPath, readingPathFor } from './site/edition.js'
+import { editions, libraryPath, loadEdition, readingPathFor } from './site/edition.js'
 import { BrowserOnly } from './site/SiteContext.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
@@ -28,7 +28,10 @@ async function attachClient() {
   const prerendered = Boolean(mount.querySelector('.luta-site'))
   if (prerendered) {
     if (window.location.pathname === '/') RootHomepage = (await loadRootHomepage()).default
-    else MarketingLanding = (await loadPublicSite()).default
+    else {
+      const [site] = await Promise.all([loadPublicSite(), loadEdition(window.location.pathname.replace(/\/+$/, ''))])
+      MarketingLanding = site.default
+    }
   }
 
   const app = (

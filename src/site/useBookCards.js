@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchBookCards } from './reflectionArchive.js'
+import { fetchEditionCards } from './reflectionArchive.js'
 
 const empty = { items: [], nextCursor: null }
 
-export function useBookCards(bookId, locale, initial) {
-  const key = bookId + '/' + locale
+export function useBookCards(edition, locale, initial) {
+  const key = (edition.pageId || edition.catalogUUID) + '/' + locale
   const [feed, setFeed] = useState(() => ({ ...(initial || empty), key }))
   const active = useRef(null)
   useEffect(() => {
-    if (!bookId) return
+    if (!edition.catalogUUID) return
     const session = { controller: new AbortController(), busy: true }
     active.current = session
     const { signal } = session.controller
-    fetchBookCards(bookId, { locale, signal }).then((page) => {
+    fetchEditionCards(edition, { locale, signal }).then((page) => {
       if (!signal.aborted) setFeed({ ...page, key })
     }).catch(() => {
       // A transient refresh failure can still leave the first published page readable.
       if (!signal.aborted) setFeed((prev) => prev.key === key ? { ...prev } : { ...empty, key })
     }).finally(() => { session.busy = false })
     return () => session.controller.abort()
-  }, [bookId, locale, key])
+  }, [edition, locale, key])
 
   const more = useCallback(async () => {
     const session = active.current
@@ -29,7 +29,7 @@ export function useBookCards(bookId, locale, initial) {
     const { signal } = session.controller
     setFeed((prev) => ({ ...prev, loading: true, error: false }))
     try {
-      const page = await fetchBookCards(bookId, { locale, cursor, signal })
+      const page = await fetchEditionCards(edition, { locale, cursor, signal })
       if (signal.aborted) return false
       const seen = new Set(feed.items.map((card) => card.id))
       const additional = page.items.filter((card) => !seen.has(card.id) && seen.add(card.id))
@@ -42,6 +42,6 @@ export function useBookCards(bookId, locale, initial) {
     } finally {
       session.busy = false
     }
-  }, [bookId, locale, key, feed])
+  }, [edition, locale, key, feed])
   return { ...(feed.key === key ? feed : empty), more }
 }

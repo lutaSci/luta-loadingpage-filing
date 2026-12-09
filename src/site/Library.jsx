@@ -3,7 +3,7 @@ import { ArrowRight, Bookmark, ChevronRight } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
-import { editions as bookEditions, readProgress } from './edition.js'
+import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress } from './edition.js'
 import CatalogCover from './CatalogCover.jsx'
 import './reading.css'
 
@@ -12,24 +12,35 @@ function LibraryBook({ edition: sutra }) {
   const simplified = sutra.locale === 'zh-cn'
   const cover = simplified ? sutra.resources?.simplified : sutra.resources?.catalog
   const bookPath = sutra.path
-  const [resume, setResume] = useState(null)
+  const [paragraph, setParagraph] = useState(null)
   useEffect(() => {
-    const refresh = () => setResume(readProgress(sutra))
+    let active = true
+    const refresh = async () => {
+      if (!hasStoredProgress(sutra)) {
+        setParagraph(null)
+        return
+      }
+      const book = await loadEdition(sutra.path).catch(() => null)
+      if (!active || !book) return
+      const id = readProgress(book)
+      const found = book.paragraphs.find(p => p.id === id)
+      setParagraph(found ? { id, text: (simplified && book.resources.paragraphs[id]?.simplified?.join('')) || found.text } : null)
+    }
     refresh()
     window.addEventListener('pageshow', refresh)
     window.addEventListener('storage', refresh)
     return () => {
+      active = false
       window.removeEventListener('pageshow', refresh)
       window.removeEventListener('storage', refresh)
     }
-  }, [sutra])
-  const paragraph = sutra.paragraphs.find((p) => p.id === resume)
+  }, [sutra, simplified])
   return (
     <article className="library-window">
       <a
         className="library-photo"
         href={bookPath}
-        aria-label={cover
+        aria-label={sutra.motherTitle ? tx('閱讀', '阅读') + '〈' + sutra.title + '〉' : cover
           ? `${cover.category} · ${cover.shortName}｜${tx('閱讀全文', '阅读全文')}`
           : `${tx('閱讀', '阅读')}《${sutra.title}》`}
       >
@@ -44,7 +55,7 @@ function LibraryBook({ edition: sutra }) {
         <p className="library-intro">{sutra.introduction}</p>
         {paragraph && (
           <p className="last-read">
-            <Bookmark size={16} />{tx(' 上次讀到「', ' 上次读到「')}{((simplified && sutra.resources.paragraphs[paragraph.id]?.simplified.join('')) || paragraph.text).replace(/^[「」]/u, '').slice(0, 12)}…」
+            <Bookmark size={16} />{tx(' 上次讀到「', ' 上次读到「')}{paragraph.text.replace(/^[「」]/u, '').slice(0, 12)}…」
           </p>
         )}
         <div className="library-actions">

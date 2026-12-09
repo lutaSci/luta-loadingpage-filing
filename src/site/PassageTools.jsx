@@ -93,7 +93,7 @@ export default function PassageTools({ edition, picked, close, script, play, pla
 
   useEffect(() => {
     function dismiss(e) {
-      if (e.target.closest('.passage-actions, .sutra-text [role="button"], .site-modal')) return
+      if (e.target.closest('.passage-actions, .sutra-text [role="button"], .script-switch, .site-modal')) return
       close(null)
     }
     function escape(e) {

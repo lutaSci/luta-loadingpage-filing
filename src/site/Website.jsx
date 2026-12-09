@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { use, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { getMarketingContent } from '../content/marketingLanding.js'
 import { useStoreActionAdapter } from '../components/marketing/useStoreActionAdapter.js'
@@ -7,7 +7,7 @@ import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { applyMarketingMetadata, MARKETING_ORIGIN, updateMarketingAlternates } from '../lib/marketingSeo.js'
 import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
-import { editions, readingPages, readingAlternates } from './edition.js'
+import { loadEdition, loadedEdition, readingPages, readingAlternates } from './edition.js'
 import SiteFrame from './SiteFrame.jsx'
 import { useHydrating } from './SiteContext.js'
 import { useWebsiteDownloadRegion } from './useWebsiteDownloadRegion.js'
@@ -15,19 +15,21 @@ import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
 import HeartSutraNotes from './HeartSutraNotes.jsx'
+import EditionNotes from './EditionNotes.jsx'
 import { embeddedBookCards } from './reflectionArchive.js'
 
 const bookNotes = { T0251: HeartSutraNotes }
 
 export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards }) {
   const { pathname } = useLocation()
-  const edition = editions.find((book) => book.path === pathname.replace(/\/+$/, ''))
-  const Notes = edition && bookNotes[edition.id]
+  const path = pathname.replace(/\/+$/, '')
+  const edition = page === 'reader' ? loadedEdition(path) || use(loadEdition(path)) : null
+  const Notes = edition?.notes ? EditionNotes : edition && bookNotes[edition.id]
   return (
     <SiteFrame locale={locale} page={page} quickDownload={quickDownload} downloadRegion={downloadRegion} editionId={edition?.id}>
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
       {page === 'reader' && edition ? (
-        <Reader key={edition.path} edition={edition} Notes={Notes}
+        <Reader key={edition.pageId || edition.id} edition={edition} Notes={Notes}
           initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID, getMarketingContent(locale).locale)} />
       ) : page === 'library' ? (
         <Library />

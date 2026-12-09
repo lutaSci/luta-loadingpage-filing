@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   BookOpen,
   ChevronDown,
@@ -134,7 +135,7 @@ function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
     document.getElementById(quoteId(paragraph, bounded))?.focus()
   }
   return (
-    <p>
+    <p className={paragraph.kind === 'verse' ? 'verse-text' : undefined}>
       {paragraph.phrases.map((phrase, index) => (
         <span
           key={phrase.line + '-' + index}
@@ -148,6 +149,7 @@ function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
           onKeyDown={(event) => handleKey(event, index)}
         >
           {simplified?.[index] || phrase.text}
+          {phrase.lineBreakAfter && <br />}
         </span>
       ))}
     </p>
@@ -281,16 +283,36 @@ function ReaderTools({ outline, size, changeSize, active, children }) {
   )
 }
 
+// Pin the visible line while different character widths reflow the paragraphs above it.
+function visibleReadingAnchor() {
+  const body = document.querySelector('.reader-body').getBoundingClientRect()
+  const toolbarBottom = document.querySelector('.reader-toolbar').getBoundingClientRect().bottom
+  const y = Math.min(innerHeight - 1, Math.max(innerHeight * 0.4, toolbarBottom + 20))
+  const x = Math.min(innerWidth - 1, body.left + body.width * 0.35)
+  const target = document.elementFromPoint(x, y)?.closest('.sutra-text [id], .book-notes [id]')
+  return target ? { target, top: target.getBoundingClientRect().top } : null
+}
+
 export default function Reader({ edition: sutra, Notes, initialCards }) {
   const [size, setSize] = useState(1)
   const { tx, locale, libraryPath } = useSite()
   const script = locale === 'zh-cn' ? 'hans' : 'hant'
   const alternate = locale === 'zh-cn' ? 'zh-tw' : 'zh-cn'
+  const visibleBeforeSwitch = useRef(null)
+  useLayoutEffect(() => {
+    const anchor = visibleBeforeSwitch.current
+    visibleBeforeSwitch.current = null
+    if (anchor?.target.isConnected) {
+      const shift = anchor.target.getBoundingClientRect().top - anchor.top
+      if (Math.abs(shift) > 0.5) window.scrollBy({ top: shift, behavior: 'instant' })
+    }
+  }, [locale])
   const [showPlain, setShowPlain] = useState(false)
   const audio = useRef(null)
   const [listening, setListening] = useState(null)
   const [picked, setPicked] = useState(null)
   const [current, setCurrent] = useState(sutra.paragraphs[0].id)
+  const readingPositionEdition = useRef(sutra)
   const [section, setSection] = useState('text')
   const { resources } = sutra
   const materials = resources?.paragraphs
@@ -300,15 +322,16 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const simplified = script === 'hans' && resources?.simplified
   const lang = simplified ? 'zh-Hans' : 'zh-Hant'
   const cardLocale = simplified ? 'zh-CN' : 'zh-TW'
-  const cards = useBookCards(sutra.catalogUUID, cardLocale, initialCards)
+  const cards = useBookCards(sutra, cardLocale, initialCards)
   const hasCards = cards.items.length > 0
   const outline = useMemo(() => hasCards
-    ? [sutra.outline[0], ['daily-wisdom', locale === 'zh-tw' ? '今日慧語' : '今日慧语'], ...sutra.outline.slice(1)]
-    : sutra.outline, [sutra, hasCards, locale])
+    ? sutra.outline.flatMap(entry => entry[0] === 'verse-source'
+      ? [['daily-wisdom', tx('今日慧語', '今日慧语')], entry] : [entry])
+    : sutra.outline, [sutra, hasCards, tx])
   useEffect(() => {
     setSize(readSize())
   }, [])
-  useReadingPosition(sutra, setPicked, setCurrent)
+  useReadingPosition(readingPositionEdition.current, setPicked, setCurrent)
   useEffect(() => {
     const sections = outline.map(([id]) => document.getElementById(id))
     let timer = 0
@@ -335,6 +358,8 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
     setCurrent(p.id)
     writeProgress(sutra, p.id)
   }
+  const inText = section === 'text' || sutra.paragraphs.some(p => p.id === section)
+  const readingAnchor = picked ? quoteId(picked.p, picked.i) : inText ? current : section
   return (
     <article className="reader-page">
       <div className="reader-lead">
@@ -342,6 +367,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
         <div className="reader-heading">
           <a href={libraryPath} className="site-chip">{tx('閱讀專區', '阅读专区')}</a>
           <h1 lang={lang}>{simplified?.title || sutra.title}</h1>
+          {sutra.scopeLabel && <p className="reader-scope">{sutra.scopeLabel}</p>}
           <p>
             {simplified?.translator || sutra.translator} <span>·</span>{' '}
             <a href={textSource(sutra.titleLine, sutra)}>
@@ -391,20 +417,21 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                   >{tx('白話', '白话')}</button>
                 )}
                 {resources?.simplified && (
-                  <a
+                  <Link
                     className="script-switch"
-                    href={readingPathFor(sutra.path, alternate)}
+                    to={{ pathname: readingPathFor(sutra.path, alternate), hash: '#' + readingAnchor }}
+                    replace
+                    preventScrollReset
                     aria-label={tx('切換為簡體', '切换为繁体')}
                     onClick={(event) => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+                      visibleBeforeSwitch.current = visibleReadingAnchor()
                       saveLanguagePreference(alternate === 'zh-tw' ? 'zhTW' : 'zh')
-                      const target = new URL(event.currentTarget.href)
-                      target.hash = picked ? quoteId(picked.p, picked.i) : section === 'text' ? current : section
-                      event.currentTarget.href = target.href
                     }}
                   >
                     <Languages size={15} />
                     {tx('簡體', '繁体')}
-                  </a>
+                  </Link>
                 )}
               </ReaderTools>
             </ReaderToolbar>
@@ -460,7 +487,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
         />
       )}
       <div className="book-notes">
-        <DailyWisdom key={cardLocale} feed={cards} bookId={sutra.catalogUUID} title={sutra.title} locale={cardLocale} />
+        <DailyWisdom key={cardLocale} feed={cards} edition={sutra} locale={cardLocale} />
         {Notes && <Notes simplified={simplified} edition={sutra} />}
       </div>
       <script type="application/ld+json">

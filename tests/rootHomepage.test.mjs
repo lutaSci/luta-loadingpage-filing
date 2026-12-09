@@ -137,7 +137,7 @@ test('only intentional language selections persist the homepage choice', async (
         '../src/site/Website.jsx', '../src/site/SiteFrame.jsx', '../src/lib/languagePreference.js',
     ].map(path => readFile(new URL(path, import.meta.url), 'utf8')))
     assert.match(site, /changeLanguage\(content.languageKey, \{ persist: false \}\)/)
-    assert.match(frame, /onClick=\{\(\) => saveLanguagePreference/)
+    assert.match(frame, /onClick=\{\(\) => \{\s*saveLanguagePreference\(lang === 'zh-tw' \? 'zhTW' : 'zh'\)/)
     assert.match(preference, /localStorage.setItem\('preferred-language'/)
     assert.match(preference, /document.cookie = 'luta_language='/)
 })
