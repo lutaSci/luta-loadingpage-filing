@@ -157,6 +157,10 @@ for (const book of books) {
 
     await page.goto(book.path + '#first-reading')
     await ready(page)
+    // Toolbar layout can complete before deep-link restoration on slower WebKit.
+    // Establish the tested reading location before attempting a script switch.
+    await expect(page.locator('#first-reading h2')).toBeInViewport()
+    await settle(page)
     await page.locator('.script-switch').click()
     await expect(page).toHaveURL(/#first-reading$/)
     await page.locator('.script-switch').click()
