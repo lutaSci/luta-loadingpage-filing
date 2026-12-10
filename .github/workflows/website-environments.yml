@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'scripts/**'
+      - 'playwright.reading.config.mjs'
       - 'ops/qa/**'
       - 'dockerfile'
       - 'docker-compose.qa.yml'
@@ -28,6 +30,17 @@ jobs:
       - run: npm run lint
       - run: npm run test:attribution
       - run: npm run build
+      - name: Install reading regression browsers
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_GC: '1'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Verify reading continuity and historical fault detection (local only)
+        run: npm run test:reading:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reading-regression
+          path: output/playwright/
       - name: Build the separate inactive iOS pilot artifact (no publish)
         run: |
           npm run build:singular-ios-pilot

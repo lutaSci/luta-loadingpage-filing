@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --manifest && vite build --ssr scripts/render-marketing.jsx --outDir dist-ssr && node scripts/prerender-marketing.mjs && node --test tests/prerender-marketing.build.mjs",
+    "build": "npm run check:reading && vite build --manifest && vite build --ssr scripts/render-marketing.jsx --outDir dist-ssr && node scripts/prerender-marketing.mjs && node --test tests/*.build.mjs",
     "build:singular-ios-pilot": "vite build --config vite.pilot.config.js",
     "test:attribution": "node --test tests/*.test.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:reading": "node scripts/reading-contract.mjs",
+    "test:reading:browser": "playwright test --config playwright.reading.config.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.1.2",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",
+    "@playwright/test": "1.65.2",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^4.5.2",
