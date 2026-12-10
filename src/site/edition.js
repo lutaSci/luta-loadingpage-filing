@@ -58,6 +58,8 @@ const cnSutra = {
   },
 }
 const bookFiles = {
+  'rebirth-dharani': () => import('./books/rebirth-dharani.json', { with: { type: 'json' } }),
+  'ksitigarbha-sutra': () => import('./books/ksitigarbha-sutra.json', { with: { type: 'json' } }),
   'diamond-sutra': () => import('./books/diamond-sutra.json', { with: { type: 'json' } }),
   'lotus-universal-gate': () => import('./books/lotus-universal-gate.json', { with: { type: 'json' } }),
 }

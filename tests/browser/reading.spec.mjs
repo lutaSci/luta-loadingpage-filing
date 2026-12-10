@@ -55,6 +55,51 @@ function checkSwitch(before, after) {
 
 for (const book of books) {
   const slug = book.path.split('/').at(-1)
+  // Text-only behavior has its own positive/negative cases in rebirth.spec.mjs.
+  if (slug === 'rebirth-dharani') continue
+  if (book.paragraphs.some(paragraph => paragraph.chapterHeading)) {
+    test(`${slug}: every chapter opens from the shared contents and keeps audio highlighting`, async ({ page }, info) => {
+      const chapters = book.paragraphs.filter(paragraph => paragraph.chapterHeading)
+      const audioRequests = []
+      page.on('request', request => {
+        if (new URL(request.url()).pathname === book.resources.audio.src) audioRequests.push(request.url())
+      })
+      await page.goto(book.path)
+      await ready(page)
+      await page.getByRole('button', { name: '僅必要', exact: true }).click()
+      await expect(page.locator('audio')).toHaveAttribute('preload', 'none')
+      expect(await page.locator('audio').getAttribute('src')).toBeNull()
+      await page.screenshot({ path: info.outputPath('reading-default.png'), animations: 'disabled' })
+      for (const [index, chapter] of chapters.entries()) {
+        const mobile = info.project.use.viewport.width === 390
+        if (mobile) await page.getByRole('button', { name: '目錄', exact: true }).click()
+        if (index === 6) await page.screenshot({ path: info.outputPath('chapter-contents.png'), animations: 'disabled' })
+        await page.locator(`${mobile ? '.reader-popover' : '.reader-aside'} a[href="#${chapter.id}"]`).click()
+        await expect(page).toHaveURL(new RegExp(`#${chapter.id}$`))
+        await expect(page.locator(`[id="${chapter.id}"] h2`)).toBeInViewport()
+      }
+      expect(audioRequests).toHaveLength(0)
+      if (info.project.use.viewport.width === 1440) {
+        const contents = page.locator('.reader-aside > div')
+        expect(await contents.evaluate(node => node.clientHeight <= innerHeight - 110)).toBe(true)
+        const lastLink = contents.locator('a').last()
+        await lastLink.scrollIntoViewIfNeeded()
+        await expect(lastLink).toBeInViewport()
+      }
+      const chapter = chapters[6]
+      await page.goto(book.path + '#' + chapter.id)
+      await ready(page)
+      const paragraph = page.locator(`[id="${chapter.id}"] > p`).first()
+      const idleColor = await paragraph.evaluate(node => getComputedStyle(node).color)
+      await page.locator(`[id="${quoteId(chapter, 0)}"]`).click()
+      await page.getByRole('button', { name: '聽這段', exact: true }).click()
+      await expect(page.locator(`[id="${chapter.id}"]`)).toHaveAttribute('data-playing', 'true')
+      await expect.poll(() => paragraph.evaluate(node => getComputedStyle(node).color)).not.toBe(idleColor)
+      await page.screenshot({ path: info.outputPath('chapter-seven.png'), animations: 'disabled' })
+      await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
+  }
   test(`${slug}: entrances, reading state, audio, script, sharing and notes`, async ({ page, context }, info) => {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -148,8 +193,14 @@ for (const book of books) {
     await page.goto(book.path + '#' + middle.id)
     await ready(page)
     await settle(page)
+    // Finish the mocked locale refresh before replacing the document. Linux
+    // WebKit otherwise reports the cancelled cross-origin fixture as a page error.
+    const refresh = page.waitForResponse(response => response.url().includes('/reflection/books/')
+      && response.request().headers()['accept-language'] === 'zh-CN')
     await page.locator('.script-switch').click()
     await expect(page).toHaveURL(new RegExp(`#${middle.id}$`))
+    await (await refresh).finished()
+    await settle(page)
     await page.goto('/global/zh-cn/sutras')
     const card = page.locator('.library-window').filter({ has: page.locator(`a[href="${book.path.replace('zh-tw', 'zh-cn')}"]`) })
     await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
@@ -160,6 +211,8 @@ for (const book of books) {
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
     await page.goBack()
     await expect(page).toHaveURL(/\/global\/zh-cn\/sutras$/)
+    // Verify the restored library has hydrated its saved progress before leaving it.
+    await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
     await page.goForward()
     await ready(page)
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))

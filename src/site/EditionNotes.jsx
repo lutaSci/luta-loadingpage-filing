@@ -7,6 +7,9 @@ import { textSource } from './edition.js'
 export default function EditionNotes({ edition }) {
   const { tx } = useSite()
   const { notes, questions, sourceRange } = edition
+  const materials = Object.values(edition.resources?.paragraphs || {})
+  const hasPlain = materials.some(item => item.plain?.hant || item.plain?.hans)
+  const hasAudio = Boolean(edition.resources?.audio?.src)
   return (
     <>
       <section id="verse-source">
@@ -40,7 +43,10 @@ export default function EditionNotes({ edition }) {
         <span className="site-chip">{tx('初次閱讀', '初次阅读')}</span>
         <h2>{notes.firstReading.title}</h2>
         <p>{notes.firstReading.description}</p>
-        <p>{tx('點選一句經文，可以看本段白話、聽本段朗讀、查看出處，或複製直達該句的連結。用同一個瀏覽器回來時，可以從上次的段落繼續讀。', '点击一句经文，可以看本段白话、听本段朗读、查看出处，或复制直达该句的链接。用同一个浏览器回来时，可以从上次的段落继续读。')}</p>
+        <p>{tx('點選一句經文，可以', '点击一句经文，可以')}
+          {hasPlain && tx('看本段白話、', '看本段白话、')}
+          {hasAudio && tx('聽本段朗讀、', '听本段朗读、')}
+          {tx('查看出處，或複製直達該句的連結。用同一個瀏覽器回來時，可以從上次的段落繼續讀。', '查看出处，或复制直达该句的链接。用同一个浏览器回来时，可以从上次的段落继续读。')}</p>
         <ArrowLink href="#text">回到正文第一句</ArrowLink>
       </section>
       <section id="supplementary">
@@ -64,10 +70,12 @@ export default function EditionNotes({ edition }) {
           {tx('數位檔日期', '数字文件日期')} {edition.sourceDate}{tx('，段落依 CBETA 行號定位。', '，段落依 CBETA 行号定位。')}
           <a href={edition.sourceDownload} download>{tx('下載底本 XML', '下载底本 XML')}</a> · <a href={edition.source}>{tx('CBETA 檔案紀錄', 'CBETA 文件记录')}</a> · <a href="https://cbeta.org/copyright">{tx('使用說明', '使用说明')}</a>
         </p>
-        <p className="book-credit">{notes.materialCredit} {tx('白話按正文段落對照，繁體白話與簡體經文經字形轉換。核對引文時可查閱上方 CBETA 底本。', '白话按正文段落对照，繁体白话与简体经文经字形转换。核对引文时可查阅上方 CBETA 底本。')}
+        <p className="book-credit">{notes.materialCredit} {hasPlain
+          ? tx('白話按正文段落對照，繁體白話與簡體經文經字形轉換。核對引文時可查閱上方 CBETA 底本。', '白话按正文段落对照，繁体白话与简体经文经字形转换。核对引文时可查阅上方 CBETA 底本。')
+          : tx('簡體經文經字形轉換。核對引文時可查閱上方 CBETA 底本。', '简体经文经字形转换。核对引文时可查阅上方 CBETA 底本。')}
           {edition.resources.audioPreface && tx('朗讀首段包含本品品名。', '朗读首段包含本品品名。')}
         </p>
-        <p className="book-credit">{tx('內容版本：', '内容版本：')}{edition.contentVersion}</p>
+        {edition.showContentVersion !== false && <p className="book-credit">{tx('內容版本：', '内容版本：')}{edition.contentVersion}</p>}
       </section>
       <div className="book-end">
         <h2>{tx('還想問哪一句？', '还想问哪一句？')}</h2>

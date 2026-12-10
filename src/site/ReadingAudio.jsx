@@ -32,6 +32,8 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
     }
     const timing = id === 'all' ? { start: 0, end: audio.duration } : paragraphs[id]?.audio
     if (!timing) return
+    // preload is a browser hint; attach the source only on a playback gesture.
+    if (!el.getAttribute('src')) el.src = audio.src
     if (error) el.load()
     if (range?.id !== id || el.currentTime >= timing.end - 0.02 || error) {
       setRange({ id, start: timing.start, end: timing.end })
@@ -68,7 +70,6 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
     <>
       <audio
         ref={node}
-        src={audio.src}
         preload="none"
         onLoadedMetadata={() => {
           if (pendingSeek.current !== null) {

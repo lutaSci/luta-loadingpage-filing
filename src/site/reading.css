@@ -180,6 +180,8 @@
 .reader-aside > div {
   position: sticky;
   top: 93px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
 }
 .reader-aside > div > span,
 .reader-caption {
@@ -334,6 +336,12 @@
 }
 .reader-heading .reader-scope { margin: 0 0 8px; }
 .sutra-text .verse-text { padding-inline-start: .5em; }
+.sutra-text .chapter-heading {
+  margin-block: 1em .6em;
+  font-size: 1em;
+  line-height: 1.5;
+  font-weight: 600;
+}
 .size-popover button:disabled {
   opacity: 0.3;
   cursor: default;
@@ -367,7 +375,7 @@
   font-size: 13px;
   margin-bottom: 4px;
 }
-.sutra-text [data-playing] > p:first-child {
+.sutra-text [data-playing] > p:first-of-type {
   color: var(--brand-ink);
 }
 .reading-player {
@@ -607,7 +615,7 @@
 }
 .site-modal.wisdom-dialog :is(blockquote,p) { line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 .wisdom-dialog time { display: block; margin-bottom: 5px; }
-.book-notes #five-aggregates {
+.book-notes .note-links + h2 {
   margin-top: 36px;
 }
 .book-notes h2 {
