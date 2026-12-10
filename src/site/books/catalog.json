@@ -162,5 +162,173 @@
         }
       }
     }
+  },
+  {
+    "id": "T0412",
+    "teiId": "T13n0412",
+    "pageId": "ksitigarbha-sutra",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/ksitigarbha-sutra",
+    "version": "2026-12-10-r2",
+    "contentVersion": "2026-12-10-r2",
+    "reviewStatus": "approved",
+    "volume": "T13",
+    "titleLine": "0777c05",
+    "catalogUUID": "56a8d9fe-b9d6-4fb1-ba1a-c9af1f814a76",
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-10-29",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T13/T13n0412.xml",
+    "sourceRange": {
+      "start": "0777c12",
+      "end": "0789c29"
+    },
+    "sourceDownload": "/reading-sources/T13n0412.xml",
+    "sourceSha256": "d05a306fd318ad14ccef00206f601be50f6c2a82ae7b5d98ca65ad09b903900e",
+    "title": "地藏菩薩本願經",
+    "alternateName": "地藏經",
+    "translator": "唐于闐國三藏沙門實叉難陀譯",
+    "translatorName": "實叉難陀",
+    "volumeLabel": "大正藏第十三冊",
+    "scopeLabel": "全經｜上、下兩卷・十三品",
+    "introduction": "從卷上〈忉利天宮神通品〉讀至卷下〈囑累人天品〉。可讀完整原文、逐段對照白話，或聽 App 原有朗讀；目錄可直達各品。",
+    "topics": [
+      [
+        "reading-start",
+        "《地藏經》從哪一句開始？"
+      ],
+      [
+        "chapter-seven",
+        "〈利益存亡品〉從哪裡開始？"
+      ]
+    ],
+    "seo": {
+      "title": "地藏經全文、白話與朗讀｜《地藏菩薩本願經》十三品｜汝塔",
+      "description": "閱讀《地藏菩薩本願經》兩卷十三品全文，對照白話、聽朗讀，從品名或分享連結回到經句與前後文。附 CBETA T0412 來源。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "地藏經",
+        "category": "經",
+        "color": "#D68B4E",
+        "cover": "/reading-media/ksitigarbha-sutra-cover.png"
+      },
+      "simplified": {
+        "title": "地藏菩萨本愿经",
+        "translator": "唐于阗国三藏沙门实叉难陀译",
+        "shortName": "地藏经",
+        "category": "经"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "地藏菩萨本愿经",
+        "alternateName": "地藏经",
+        "translator": "唐于阗国三藏沙门实叉难陀译",
+        "translatorName": "实叉难陀",
+        "volumeLabel": "大正藏第十三册",
+        "scopeLabel": "全经｜上、下两卷・十三品",
+        "introduction": "从卷上〈忉利天宫神通品〉读至卷下〈嘱累人天品〉。可读完整原文、逐段对照白话，或听 App 原有朗读；目录可直达各品。",
+        "topics": [
+          [
+            "reading-start",
+            "《地藏经》从哪一句开始？"
+          ],
+          [
+            "chapter-seven",
+            "〈利益存亡品〉从哪里开始？"
+          ]
+        ],
+        "seo": {
+          "title": "地藏经全文、白话与朗读｜《地藏菩萨本愿经》十三品｜汝塔",
+          "description": "阅读《地藏菩萨本愿经》两卷十三品全文，对照白话、听朗读，从品名或分享连结回到经句与前后文。附 CBETA T0412 来源。"
+        }
+      }
+    },
+    "showContentVersion": false
+  },
+  {
+    "id": "T0368",
+    "teiId": "T12n0368",
+    "pageId": "rebirth-dharani",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/rebirth-dharani",
+    "version": "2026-12-10-r2",
+    "contentVersion": "2026-12-10-r2",
+    "reviewStatus": "approved",
+    "volume": "T12",
+    "titleLine": "0351c03",
+    "catalogUUID": null,
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-08-05",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T12/T12n0368.xml",
+    "sourceRange": {
+      "start": "0351c08",
+      "end": "0351c12"
+    },
+    "sourceDownload": "/reading-sources/T12n0368.xml",
+    "sourceSha256": "3657dc9f1269c49922c01f2a5f5908a40b559c4058f4d55c4ac85be0cd585adf",
+    "title": "拔一切業障根本得生淨土神呪",
+    "alternateName": "往生咒",
+    "translator": "劉宋天竺三藏求那跋陀羅奉詔重譯",
+    "translatorName": "求那跋陀羅",
+    "volumeLabel": "大正藏第十二冊",
+    "scopeLabel": "往生咒｜T0368 咒文",
+    "introduction": "免費閱讀《往生咒》原文，切換繁簡、核對出處，或分享直達咒文的連結。音注、咒後說明與附文另列供查閱。",
+    "topics": [
+      [
+        "dharani-name",
+        "《往生咒》的全名與出處是什麼？"
+      ],
+      [
+        "dharani-range",
+        "咒文到哪裡結束？"
+      ]
+    ],
+    "seo": {
+      "title": "往生咒全文與出處｜拔一切業障根本得生淨土神呪 T0368｜汝塔",
+      "description": "免費閱讀 T0368《拔一切業障根本得生淨土神呪》咒文，切換繁簡、核對 CBETA 出處，並查閱底本音注、咒後說明與附文。"
+    },
+    "resources": {
+      "simplified": {
+        "title": "拔一切业障根本得生净土神呪",
+        "translator": "刘宋天竺三藏求那跋陀罗奉诏重译",
+        "shortName": "往生咒",
+        "category": "咒"
+      },
+      "catalog": {
+        "shortName": "往生咒",
+        "category": "咒",
+        "color": "#98602F",
+        "cover": "/reading-media/rebirth-dharani-cover-r1.jpg",
+        "coverOrigin": "generated",
+        "coverDecision": "2026-12-10: user requested and approved the generated cover; see docs/reading-batch-02.md"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "拔一切业障根本得生净土神呪",
+        "alternateName": "往生咒",
+        "translator": "刘宋天竺三藏求那跋陀罗奉诏重译",
+        "translatorName": "求那跋陀罗",
+        "volumeLabel": "大正藏第十二册",
+        "scopeLabel": "往生咒｜T0368 咒文",
+        "introduction": "免费阅读《往生咒》原文，切换繁简、核对出处，或分享直达咒文的连结。音注、咒后说明与附文另列供查阅。",
+        "topics": [
+          [
+            "dharani-name",
+            "《往生咒》的全名与出处是什么？"
+          ],
+          [
+            "dharani-range",
+            "咒文到哪里结束？"
+          ]
+        ],
+        "seo": {
+          "title": "往生咒全文与出处｜拔一切业障根本得生净土神呪 T0368｜汝塔",
+          "description": "免费阅读 T0368《拔一切业障根本得生净土神呪》咒文，切换繁简、核对 CBETA 出处，并查阅底本音注、咒后说明与附文。"
+        }
+      }
+    },
+    "showContentVersion": false
   }
 ]

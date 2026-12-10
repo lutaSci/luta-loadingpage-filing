@@ -54,6 +54,58 @@
         "/reading-media/lotus-universal-gate-cover.png": "268a9ee268211614b9bced942592b93389bd5b193c65d7fe8e45bf4fb4de670c",
         "/reading-sources/T09n0262.xml": "d449eabb0dc672228dea7355a50fbb6f044eab7bd3cb11b7bd5c1ecb6fc4c625"
       }
+    },
+    "/global/zh-tw/sutras/ksitigarbha-sutra": {
+      "paragraphCount": 291,
+      "editionSha256": "2899c8e707e159bdae5041d3480f181a4454d5c9751a117b6e5d5d31099b0356",
+      "assets": {
+        "/reading-media/ksitigarbha-sutra.mp3": "d9cb20fdcbf01c7022c757859f281de082b911b1e30439af0a4aae1847e42697",
+        "/reading-media/ksitigarbha-sutra-cover.png": "7f61ba5a762220610c43c2d25c5bccf9d77a7034654f2574d91cea7b723f144c",
+        "/reading-sources/T13n0412.xml": "d05a306fd318ad14ccef00206f601be50f6c2a82ae7b5d98ca65ad09b903900e"
+      },
+      "review": "docs/reading-batch-02.md: 2026-12-10 user approval of both pages; preview 329fa1ad1f6d433bdf55269cb4755fc58f2dc4c5aa82201ee43dcb9f3eaab832"
+    },
+    "/global/zh-cn/sutras/ksitigarbha-sutra": {
+      "paragraphCount": 291,
+      "editionSha256": "e7908b021890bab03912b422dfea448bd2a48a4541636fa40cf1e42cb8b503a0",
+      "assets": {
+        "/reading-media/ksitigarbha-sutra.mp3": "d9cb20fdcbf01c7022c757859f281de082b911b1e30439af0a4aae1847e42697",
+        "/reading-media/ksitigarbha-sutra-cover.png": "7f61ba5a762220610c43c2d25c5bccf9d77a7034654f2574d91cea7b723f144c",
+        "/reading-sources/T13n0412.xml": "d05a306fd318ad14ccef00206f601be50f6c2a82ae7b5d98ca65ad09b903900e"
+      },
+      "review": "docs/reading-batch-02.md: 2026-12-10 user approval of both pages; preview 329fa1ad1f6d433bdf55269cb4755fc58f2dc4c5aa82201ee43dcb9f3eaab832"
+    },
+    "/global/zh-tw/sutras/rebirth-dharani": {
+      "paragraphCount": 1,
+      "editionSha256": "ea04a2efb190b0bf05072f979f3403c64686974896d458b8353606a0c2e57d71",
+      "assets": {
+        "/reading-media/rebirth-dharani-cover-r1.jpg": "37dd29bef925bdc52832396849eafc92bcd75b18d0114b9b957eca26e0cb0951",
+        "/reading-sources/T12n0368.xml": "3657dc9f1269c49922c01f2a5f5908a40b559c4058f4d55c4ac85be0cd585adf"
+      },
+      "review": "docs/reading-batch-02.md: 2026-12-10 user approval of both pages; preview 329fa1ad1f6d433bdf55269cb4755fc58f2dc4c5aa82201ee43dcb9f3eaab832",
+      "deferredMaterials": [
+        "audio",
+        "plain"
+      ],
+      "materialDecision": "Shen decision relayed and confirmed by user: retain T0368 text-first; no T0366 material. Keep existing hidden controls. See docs/reading-batch-02.md",
+      "coverOrigin": "generated",
+      "coverDecision": "User requested and approved generated cover, 2026-12-10; see docs/reading-batch-02.md"
+    },
+    "/global/zh-cn/sutras/rebirth-dharani": {
+      "paragraphCount": 1,
+      "editionSha256": "8013c2d70b040a639018f94742a8e8c1935cba201fc6c7b02784bb1afa50e45c",
+      "assets": {
+        "/reading-media/rebirth-dharani-cover-r1.jpg": "37dd29bef925bdc52832396849eafc92bcd75b18d0114b9b957eca26e0cb0951",
+        "/reading-sources/T12n0368.xml": "3657dc9f1269c49922c01f2a5f5908a40b559c4058f4d55c4ac85be0cd585adf"
+      },
+      "review": "docs/reading-batch-02.md: 2026-12-10 user approval of both pages; preview 329fa1ad1f6d433bdf55269cb4755fc58f2dc4c5aa82201ee43dcb9f3eaab832",
+      "deferredMaterials": [
+        "audio",
+        "plain"
+      ],
+      "materialDecision": "Shen decision relayed and confirmed by user: retain T0368 text-first; no T0366 material. Keep existing hidden controls. See docs/reading-batch-02.md",
+      "coverOrigin": "generated",
+      "coverDecision": "User requested and approved generated cover, 2026-12-10; see docs/reading-batch-02.md"
     }
   }
 }

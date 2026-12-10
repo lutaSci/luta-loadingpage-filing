@@ -445,6 +445,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                   data-playing={listening?.paragraph === p.id || undefined}
                   key={p.id}
                 >
+                  {p.chapterHeading && <h2 className="chapter-heading">{p.chapterHeading[simplified ? 'hans' : 'hant']}</h2>}
                   <ScriptureParagraph
                     paragraph={p}
                     simplified={simplified && materials?.[p.id]?.simplified}

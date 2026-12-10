@@ -6,14 +6,22 @@ import { editions, loadEdition, quoteId } from '../src/site/edition.js'
 
 export const digest = value => createHash('sha256').update(value).digest('hex')
 export const editionDigest = edition => digest(JSON.stringify(edition))
-export const publicAssets = edition => [edition.resources.audio.src, edition.resources.catalog.cover, edition.sourceDownload].filter(Boolean)
+export const publicAssets = edition => [edition.resources?.audio?.src, edition.resources?.catalog?.cover, edition.sourceDownload].filter(Boolean)
 export const baselines = JSON.parse(await readFile(new URL('../tests/fixtures/reading-baselines.json', import.meta.url)))
 
 export function validateEdition(edition, baseline) {
   const label = edition.path
   assert.ok(baseline, `${label}: no reviewed baseline; do not publish a new catalogue entry without page review`)
-  assert.ok(edition.resources?.audio?.src && edition.resources.audio.duration > 0, `${label}: audio missing`)
-  assert.ok(edition.catalogUUID && edition.resources?.catalog?.cover, `${label}: App catalogue/cover missing`)
+  const deferred = baseline.deferredMaterials || []
+  assert.ok(deferred.every(key => ['audio', 'plain', 'cover'].includes(key)), `${label}: unknown material deferral`)
+  if (deferred.length) assert.ok(baseline.materialDecision?.trim(), `${label}: deferred materials need a scoped review decision`)
+  if (deferred.includes('audio')) assert.equal(edition.resources?.audio ?? null, null, `${label}: deferred audio must not borrow another edition`)
+  else assert.ok(edition.resources?.audio?.src && edition.resources.audio.duration > 0, `${label}: audio missing`)
+  if (deferred.includes('cover')) assert.ok(!edition.catalogUUID && !edition.resources?.catalog, `${label}: deferred cover must not borrow another edition`)
+  else if (baseline.coverOrigin === 'generated') {
+    assert.ok(baseline.coverDecision?.trim(), `${label}: generated cover needs a scoped review decision`)
+    assert.ok(!edition.catalogUUID && edition.resources?.catalog?.cover && edition.resources.catalog.coverOrigin === 'generated' && edition.resources.catalog.coverDecision?.trim(), `${label}: generated cover provenance missing`)
+  } else assert.ok(edition.catalogUUID && edition.resources?.catalog?.cover, `${label}: App catalogue/cover missing`)
   assert.ok(edition.resources.simplified, `${label}: script conversion missing`)
   assert.ok(edition.source && edition.sourceSha256 && edition.teiId, `${label}: source missing`)
   assert.ok(edition.paragraphs.length > 0, `${label}: text missing`)
@@ -25,10 +33,15 @@ export function validateEdition(edition, baseline) {
     assert.ok(paragraph.text && paragraph.line && paragraph.phrases.length, `${label}: empty paragraph`)
     paragraph.phrases.forEach((_, i) => add(quoteId(paragraph, i)))
     const material = edition.resources.paragraphs?.[paragraph.id]
-    assert.ok(material?.plain?.hant?.trim() && material?.plain?.hans?.trim(), `${label}: plain text missing at ${paragraph.id}`)
+    if (deferred.includes('plain')) assert.equal(material?.plain ?? null, null, `${label}: deferred plain text must remain absent`)
+    else assert.ok(material?.plain?.hant?.trim() && material?.plain?.hans?.trim(), `${label}: plain text missing at ${paragraph.id}`)
     assert.equal(material.simplified?.length, paragraph.phrases.length, `${label}: simplified mapping at ${paragraph.id}`)
     assert.ok(material.simplified.every(text => typeof text === 'string' && text.trim()), `${label}: simplified text missing`)
     const audio = material.audio
+    if (deferred.includes('audio')) {
+      assert.equal(audio ?? null, null, `${label}: deferred paragraph audio must remain absent`)
+      continue
+    }
     assert.ok(audio && Number.isFinite(audio.start) && Number.isFinite(audio.end), `${label}: paragraph audio missing`)
     assert.ok(audio.start >= previousEnd - 0.01 && audio.end > audio.start && audio.end <= edition.resources.audio.duration + 0.01,
       `${label}: invalid/overlapping audio at ${paragraph.id}`)

@@ -23,7 +23,8 @@ export function validateRenderedReading(html, edition) {
     })
     const body = paragraphs.get(paragraph.id) || ''
     const plain = body.match(/<p class="plain-text"[^>]*>[\s\S]*?<\/small>([\s\S]*?)<\/p>/)?.[1]
-    assert.equal(plain, escape(material.plain[simplified ? 'hans' : 'hant']), `Rendered plain text changed: ${paragraph.id}`)
+    const expectedPlain = material.plain?.[simplified ? 'hans' : 'hant']
+    assert.equal(plain, expectedPlain ? escape(expectedPlain) : undefined, `Rendered plain text changed: ${paragraph.id}`)
   }
   const sections = new Map([...html.matchAll(/<section id="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map(m => [m[1], m[2]]))
   const notes = edition.notes
@@ -32,7 +33,7 @@ export function validateRenderedReading(html, edition) {
       ['verse-source', (edition.questions || []).flatMap(q => [q.title, q.quote, q.answer])],
       ['edition-source', [notes.editions.title, notes.editions.description, ...notes.editions.cards.flatMap(c => [c.label, c.title, c.description])]],
       ['first-reading', [notes.firstReading.title, notes.firstReading.description]],
-      ['supplementary', [notes.supplementary.title, notes.supplementary.description, notes.materialCredit]],
+      ['supplementary', [notes.supplementary.title, notes.supplementary.description, ...(notes.materialCredit ? [notes.materialCredit] : [])]],
     ]) for (const value of values) hasText(sections.get(id) || '', value, id)
   }
   const expected = notes ? notes.supplementary.items : edition.prefaces.map((item, i) => ({
