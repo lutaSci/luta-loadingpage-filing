@@ -68,6 +68,7 @@ for (const book of books) {
       await ready(page)
       await page.getByRole('button', { name: '僅必要', exact: true }).click()
       await expect(page.locator('audio')).toHaveAttribute('preload', 'none')
+      expect(await page.locator('audio').getAttribute('src')).toBeNull()
       await page.screenshot({ path: info.outputPath('reading-default.png'), animations: 'disabled' })
       for (const [index, chapter] of chapters.entries()) {
         const mobile = info.project.use.viewport.width === 390
@@ -192,8 +193,14 @@ for (const book of books) {
     await page.goto(book.path + '#' + middle.id)
     await ready(page)
     await settle(page)
+    // Finish the mocked locale refresh before replacing the document. Linux
+    // WebKit otherwise reports the cancelled cross-origin fixture as a page error.
+    const refresh = page.waitForResponse(response => response.url().includes('/reflection/books/')
+      && response.request().headers()['accept-language'] === 'zh-CN')
     await page.locator('.script-switch').click()
     await expect(page).toHaveURL(new RegExp(`#${middle.id}$`))
+    await (await refresh).finished()
+    await settle(page)
     await page.goto('/global/zh-cn/sutras')
     const card = page.locator('.library-window').filter({ has: page.locator(`a[href="${book.path.replace('zh-tw', 'zh-cn')}"]`) })
     await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
@@ -204,6 +211,8 @@ for (const book of books) {
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
     await page.goBack()
     await expect(page).toHaveURL(/\/global\/zh-cn\/sutras$/)
+    // Verify the restored library has hydrated its saved progress before leaving it.
+    await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
     await page.goForward()
     await ready(page)
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))

@@ -30,3 +30,9 @@
 正式候選產物摘要為 `3ce284dabab5f96c012d0f6a21c53af2f8c5d811297cecf49ec7140a868972d1`；snapshot／verify 通過。該摘要與原預覽不同，因使用正式構建環境與內部發布版號；來源讀本正規化比較確認內容、媒體不變，工程回歸另驗正式產物。原本機預覽保持可用。
 
 Docker 正式鏡像建置在下載 `node:20-alpine`／`nginx:1.27-alpine` metadata 時發生 `DeadlineExceeded`，未進入應用建置；QA 鏡像與 Nginx 冒煙尚未完成。草稿 PR 的遠端 workflow 仍須確認這些結果，不能用本機靜態構建代替。iPhone Safari、Android Chrome／小米真機證據與線上讀回不得由桌面瀏覽器結果代替。正式部署使用既有 Docker／Caddy 路徑，保留當時生效的投放／承接設定；PR 工作流只做檢查，不會自動上線。發布時記錄實際提交、產物、兩個正式頁面及 UTC+8 時間；失敗則恢復部署前版本。
+
+## 2026-12-11｜遠端複驗發現與修正候選
+
+[首輪遠端 CI](https://github.com/lutaSci/luta-loadingpage-filing/actions/runs/48586736705) 為 33/36：Linux WebKit 在尚未點選朗讀時仍請求長經音訊；另一次失敗位於立即離開頁面時的跨域測試替身取消。前者將共用 ReadingAudio 改為使用者播放手勢內才掛載 src，保留 preload=none 及既有播放控制；後者令用例在既定語系刷新回應完成後才離開頁面，503 與所有頁面錯誤斷言保留，不宣稱正式 API CORS 已驗證。
+
+修正未改經文、白話、錄音、封面或使用者可見文案。原產物摘要保留為歷史；修正候選靜態產物摘要為 `87d11525b57da587fac0b0b53f87f516f57363f97de6f3e5dc5d7f271b66cb76`，snapshot／verify 通過；本機 lint、265 單元與 9 構建已重跑通過，完整瀏覽器回歸 36/36 通過（零重試），遠端結果另待讀回。返回專區後還新增核對續讀連結已恢復，再測前進；避免在 SSR 尚未完成互動初始化時中斷模組載入。
