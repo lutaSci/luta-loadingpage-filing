@@ -8,7 +8,16 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
 
 test.beforeEach(async ({ context }) => {
   // No production analytics, API or other external traffic from these tests.
-  await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort())
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.hostname === '127.0.0.1') return route.continue()
+    // Exercise the unavailable-API fallback without WebKit reporting a deliberate
+    // transport abort as a page error. The request never leaves the test context.
+    if (url.origin === 'https://api.lutaai.com' && /^\/api\/v2\/reflection\/books\/[^/]+\/cards$/.test(url.pathname)) {
+      return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' })
+    }
+    return route.abort()
+  })
 })
 
 async function fontCenters(page) {
