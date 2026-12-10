@@ -154,6 +154,9 @@ for (const book of books) {
     await page.goForward()
     await ready(page)
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
+    // History navigation completes only after the saved reading location is visible.
+    await expect(page.locator(`[id="${middle.id}"]`)).toBeInViewport()
+    await settle(page)
 
     await page.goto(book.path + '#first-reading')
     await ready(page)

@@ -328,7 +328,8 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
     ? sutra.outline.flatMap(entry => entry[0] === 'verse-source'
       ? [['daily-wisdom', tx('今日慧語', '今日慧语')], entry] : [entry])
     : sutra.outline, [sutra, hasCards, tx])
-  useEffect(() => {
+  // Apply the saved font size before the first animation frame restores an anchor.
+  useLayoutEffect(() => {
     setSize(readSize())
   }, [])
   useReadingPosition(readingPositionEdition.current, setPicked, setCurrent)
