@@ -1,0 +1,219 @@
+import { test, expect } from '@playwright/test'
+import assert from 'node:assert/strict'
+import { editions, loadEdition, quoteId } from '../../src/site/edition.js'
+
+const books = await Promise.all(editions.filter(e => e.locale === 'zh-tw').map(e => loadEdition(e.path)))
+const ready = page => page.locator('.reader-toolbar-slot[style]').waitFor()
+const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+test.beforeEach(async ({ context }) => {
+  // No production analytics, API or other external traffic from these tests.
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.hostname === '127.0.0.1') return route.continue()
+    // Exercise the unavailable-API fallback without WebKit reporting a deliberate
+    // transport abort as a page error. The request never leaves the test context.
+    if (url.origin === 'https://api.lutaai.com' && /^\/api\/v2\/reflection\/books\/[^/]+\/cards$/.test(url.pathname)) {
+      return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' })
+    }
+    return route.abort()
+  })
+})
+
+async function fontCenters(page) {
+  return page.locator('.size-popover button').evaluateAll(buttons => buttons.map(button => {
+    const b = button.getBoundingClientRect(), s = button.querySelector('svg').getBoundingClientRect()
+    return { x: Math.abs(b.x + b.width / 2 - s.x - s.width / 2), y: Math.abs(b.y + b.height / 2 - s.y - s.height / 2) }
+  }))
+}
+function checkCenters(centers) {
+  assert.equal(centers.length, 2)
+  for (const center of centers) assert.ok(center.x <= 1 && center.y <= 1, 'Font icon not centered')
+}
+async function switchState(page, id) {
+  return page.evaluate(id => {
+    const audio = document.querySelector('audio')
+    return {
+      document: performance.timeOrigin,
+      id: document.querySelector('.sutra-text [aria-pressed="true"]')?.id,
+      top: document.getElementById(id).getBoundingClientRect().top,
+      plain: document.querySelectorAll('.plain-text:not([hidden])').length,
+      size: document.querySelector('.sutra-text').style.getPropertyValue('--reader-scale'),
+      time: audio.currentTime, paused: audio.paused,
+    }
+  }, id)
+}
+function checkSwitch(before, after) {
+  assert.equal(after.document, before.document, 'Script switch reloaded document')
+  assert.equal(after.id, before.id, 'Selected sentence lost')
+  assert.equal(after.plain, before.plain, 'Plain text closed')
+  assert.equal(after.size, before.size, 'Font size reset')
+  assert.ok(Math.abs(after.top - before.top) <= 2, 'Visible reading position moved')
+  assert.equal(after.paused, false, 'Audio interrupted')
+  assert.ok(after.time >= before.time && after.time < before.time + 8, 'Audio restarted/jumped')
+}
+
+for (const book of books) {
+  const slug = book.path.split('/').at(-1)
+  test(`${slug}: entrances, reading state, audio, script, sharing and notes`, async ({ page, context }, info) => {
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto('/global/zh-tw')
+    await page.getByRole('button', { name: '僅必要', exact: true }).click()
+    if (info.project.use.viewport.width === 390) {
+      await page.getByRole('button', { name: '開啟選單', exact: true }).click()
+      await expect(page.locator('.site-mobile-book')).toHaveCount(books.length)
+      await page.locator(`.site-mobile-book[href="${book.path}"]`).click()
+    } else {
+      // Keyboard activation avoids hover opening the menu immediately before a click toggles it closed.
+      await page.getByRole('button', { name: '經書選單', exact: true }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#site-book-links')).toHaveCount(1)
+      await expect(page.locator('#site-book-links a')).toHaveCount(books.length)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#site-book-links')).toBeHidden()
+      await page.keyboard.press('Enter')
+      await page.mouse.move(0, 0)
+      await page.locator('.site-nav > a').first().focus()
+      await expect(page.locator('#site-book-links')).toBeHidden()
+      await page.getByRole('button', { name: '經書選單', exact: true }).focus()
+      await page.keyboard.press('Enter')
+      // Mixed keyboard/pointer navigation must not close before WebKit dispatches click.
+      await page.locator(`#site-book-links a[href="${book.path}"]`).click()
+    }
+    await ready(page)
+    await expect(page.locator('#listen')).toBeVisible()
+    await page.getByRole('button', { name: '白話', exact: true }).click()
+    await expect(page.locator('.plain-text:visible')).toHaveCount(book.paragraphs.length)
+    await page.getByRole('button', { name: '字級', exact: true }).click()
+    checkCenters(await fontCenters(page))
+    const minus = page.getByRole('button', { name: '縮小字級', exact: true })
+    const plus = page.getByRole('button', { name: '放大字級', exact: true })
+    while (!await minus.isDisabled()) await minus.click()
+    await expect(minus).toBeDisabled()
+    await plus.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.size-popover output')).toHaveText('標準')
+    while (!await plus.isDisabled()) await plus.click()
+    await expect(plus).toBeDisabled()
+    await minus.click() // test a non-default size through script changes
+    await page.keyboard.press('Escape')
+
+    const middle = book.paragraphs[Math.floor(book.paragraphs.length / 2)]
+    const sentence = quoteId(middle, 0)
+    await page.locator(`[id="${sentence}"]`).scrollIntoViewIfNeeded()
+    await page.locator(`[id="${sentence}"]`).click()
+    // Pin a visible text line, not a line hidden behind the sticky toolbar.
+    await page.evaluate(id => { const node = document.getElementById(id); window.scrollBy(0, node.getBoundingClientRect().top - innerHeight * .4) }, sentence)
+    await page.getByRole('button', { name: '聽這段', exact: true }).click()
+    await expect.poll(() => page.locator('audio').evaluate(a => !a.paused && a.currentTime > 0)).toBe(true)
+    await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime)).toBeGreaterThanOrEqual(book.resources.paragraphs[middle.id].audio.start)
+    // Starting paragraph playback intentionally closes selection in the shared reader.
+    await page.locator(`[id="${sentence}"]`).click()
+    await settle(page)
+    const before = await switchState(page, sentence)
+    for (const locale of ['zh-cn', 'zh-tw']) {
+      await page.locator('.script-switch').click()
+      await expect(page).toHaveURL(new RegExp(`/global/${locale}/sutras/${slug}#${sentence}$`))
+      await settle(page)
+      checkSwitch(before, await switchState(page, sentence))
+    }
+    await page.screenshot({ path: info.outputPath('reading-middle.png'), animations: 'disabled' })
+    await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
+
+    // A copied link must open the same sentence in a fresh recipient page.
+    await page.locator(`[id="${sentence}"]`).click()
+    if (!await page.locator('#passage-actions').count()) await page.locator(`[id="${sentence}"]`).click()
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.copiedQuote = text } } })
+    })
+    await page.getByRole('button', { name: '更多選句操作', exact: true }).click()
+    await page.getByRole('button', { name: '複製經句連結', exact: true }).click()
+    const link = await page.evaluate(() => window.copiedQuote)
+    expect(link).toContain(`${book.path}#${sentence}`)
+    const recipient = await context.newPage()
+    for (const paragraph of [book.paragraphs[0], middle, book.paragraphs.at(-1)]) {
+      const id = quoteId(paragraph, 0)
+      await recipient.goto(link.replace('#' + sentence, '#' + id))
+      await ready(recipient)
+      await expect(recipient.locator('.sutra-text [aria-pressed="true"]')).toHaveAttribute('id', id)
+      await recipient.reload()
+      await ready(recipient)
+      await expect(recipient.locator('.sutra-text [aria-pressed="true"]')).toHaveAttribute('id', id)
+      await expect(recipient.locator('[data-sutra-paragraph]')).toHaveCount(book.paragraphs.length)
+    }
+    await recipient.close()
+
+    // No sentence selected: keep the actual paragraph, not the outline chapter's beginning.
+    await page.goto(book.path + '#' + middle.id)
+    await ready(page)
+    await settle(page)
+    await page.locator('.script-switch').click()
+    await expect(page).toHaveURL(new RegExp(`#${middle.id}$`))
+    await page.goto('/global/zh-cn/sutras')
+    const card = page.locator('.library-window').filter({ has: page.locator(`a[href="${book.path.replace('zh-tw', 'zh-cn')}"]`) })
+    await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
+    expect(await card.locator('img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true)
+    await card.locator('.library-actions > a').first().click()
+    await ready(page)
+    await page.locator('.script-switch').click()
+    await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
+    await page.goBack()
+    await expect(page).toHaveURL(/\/global\/zh-cn\/sutras$/)
+    await page.goForward()
+    await ready(page)
+    await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
+    // History navigation completes only after the saved reading location is visible.
+    await expect(page.locator(`[id="${middle.id}"]`)).toBeInViewport()
+    await settle(page)
+
+    await page.goto(book.path + '#first-reading')
+    await ready(page)
+    // Toolbar layout can complete before deep-link restoration on slower WebKit.
+    // Establish the tested reading location before attempting a script switch.
+    await expect(page.locator('#first-reading h2')).toBeInViewport()
+    await settle(page)
+    await page.locator('.script-switch').click()
+    await expect(page).toHaveURL(/#first-reading$/)
+    await page.locator('.script-switch').click()
+    await page.locator('#first-reading a[href="#text"]').click()
+    await expect(page).toHaveURL(/#text$/)
+    await page.locator('#listen').click()
+    await expect.poll(() => page.locator('audio').evaluate(a => !a.paused && a.currentTime > 0)).toBe(true)
+    await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
+    const notes = page.locator('.book-notes')
+    await notes.scrollIntoViewIfNeeded()
+    await expect(notes.locator('details')).toHaveCount((book.notes?.supplementary.items ?? book.prefaces).length)
+    for (const detail of await notes.locator('details').all()) {
+      await detail.locator('summary').click()
+      await expect(detail).toHaveAttribute('open', '')
+    }
+    await page.screenshot({ path: info.outputPath('reading-notes.png'), animations: 'disabled' })
+    await page.locator(`footer a[href="${book.path}"]`).click()
+    await ready(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(errors).toEqual([])
+  })
+}
+
+test('fault injection catches the historical reload and misaligned icons', async ({ page }) => {
+  const book = books.find(book => book.pageId === 'diamond-sutra')
+  const sentence = quoteId(book.paragraphs[10], 0)
+  await page.goto(book.path + '#' + sentence)
+  await ready(page)
+  await page.getByRole('button', { name: '白話', exact: true }).click()
+  await page.getByRole('button', { name: '字級', exact: true }).click()
+  checkCenters(await fontCenters(page))
+  await page.addStyleTag({ content: '.size-popover svg { transform: translateX(-10px) !important; }' })
+  const broken = await fontCenters(page)
+  assert.throws(() => checkCenters(broken), /not centered/)
+  await page.keyboard.press('Escape')
+  const before = await switchState(page, sentence)
+  await page.evaluate(() => document.querySelector('.script-switch').addEventListener('click', event => {
+    event.preventDefault(); event.stopImmediatePropagation(); location.assign(event.currentTarget.href)
+  }, true))
+  await page.locator('.script-switch').click()
+  await ready(page)
+  const after = await switchState(page, sentence)
+  assert.throws(() => checkSwitch(before, after), /reloaded/)
+})

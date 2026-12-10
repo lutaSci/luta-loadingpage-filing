@@ -117,7 +117,9 @@ function ReadingMenu({ page }) {
         if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) setOpen(false)
       }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+        // WebKit may blur the trigger without focusing the clicked link.
+        // Keep a hovered menu open until that link receives its click.
+        if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) setOpen(false)
       }}
     >
       <a

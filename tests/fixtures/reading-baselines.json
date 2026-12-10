@@ -1,0 +1,59 @@
+{
+  "sourceCommit": "1a7e2c83efd42830ee2b6d3f50a226dc36550ee3",
+  "evidence": "https://github.com/lutaSci/luta-team-workspace/pull/264#issuecomment-7547235620",
+  "note": "首批採已批准發布資料；心經作既有參照且不改內容。此檔鎖定來源，不代表新的發布批准。新增頁不得從未審輸出自動更新預期。",
+  "pages": {
+    "/global/zh-tw/sutras/heart-sutra": {
+      "paragraphCount": 7,
+      "editionSha256": "b07e4d63bbc999c7bef4678d02547277fef47c7bf1d6116ac60d189e6b941402",
+      "assets": {
+        "/site-media/T0251.mp3": "a2c81ab82e8b57d9bce755d213b46c9b265e52427d1d297ac434694dbe98316c",
+        "/site-media/T0251-cover.png": "29493a1cdfc1d8d969aa0e8ff294ecbe187804e9aee45cc612e983c0b3dd36ae"
+      }
+    },
+    "/global/zh-cn/sutras/heart-sutra": {
+      "paragraphCount": 7,
+      "editionSha256": "72bbce2702a004f0279c8e1dc1dc3c0eaa787ac1cd03e556c287a0c70751294d",
+      "assets": {
+        "/site-media/T0251.mp3": "a2c81ab82e8b57d9bce755d213b46c9b265e52427d1d297ac434694dbe98316c",
+        "/site-media/T0251-cover.png": "29493a1cdfc1d8d969aa0e8ff294ecbe187804e9aee45cc612e983c0b3dd36ae"
+      }
+    },
+    "/global/zh-tw/sutras/diamond-sutra": {
+      "paragraphCount": 138,
+      "editionSha256": "dd999e1b32a29c3efedf9012978c336b68f27a4a8a5be903bdef186fa9972580",
+      "assets": {
+        "/reading-media/diamond-sutra.mp3": "fc9b31bbc3215126631ffadd0b40bc60e436923ea70dde16e318d1884a623772",
+        "/reading-media/diamond-sutra-cover.png": "9c509aa2c6b68a8d703cbb8f321d1831765a8dd646cbe380a81522a54393a13a",
+        "/reading-sources/T08n0235.xml": "edd08c282628c228493300f2678256cc983b185c4a76d3766588ecd8408d5421"
+      }
+    },
+    "/global/zh-cn/sutras/diamond-sutra": {
+      "paragraphCount": 138,
+      "editionSha256": "a33edcaa6f31aea7a20f870155ebe10a6c6f8c4ddc3ae73639df3ae9e469da3c",
+      "assets": {
+        "/reading-media/diamond-sutra.mp3": "fc9b31bbc3215126631ffadd0b40bc60e436923ea70dde16e318d1884a623772",
+        "/reading-media/diamond-sutra-cover.png": "9c509aa2c6b68a8d703cbb8f321d1831765a8dd646cbe380a81522a54393a13a",
+        "/reading-sources/T08n0235.xml": "edd08c282628c228493300f2678256cc983b185c4a76d3766588ecd8408d5421"
+      }
+    },
+    "/global/zh-tw/sutras/lotus-universal-gate": {
+      "paragraphCount": 46,
+      "editionSha256": "746627119f2ea3bce16a8cddc461fed1cefeaa4b72768eee47f7b89dcb55556b",
+      "assets": {
+        "/reading-media/lotus-universal-gate.mp3": "d2c69896768c8236eefd45e889b5f6448dbcb9ca6138a2dcb1df20549c8414a9",
+        "/reading-media/lotus-universal-gate-cover.png": "268a9ee268211614b9bced942592b93389bd5b193c65d7fe8e45bf4fb4de670c",
+        "/reading-sources/T09n0262.xml": "d449eabb0dc672228dea7355a50fbb6f044eab7bd3cb11b7bd5c1ecb6fc4c625"
+      }
+    },
+    "/global/zh-cn/sutras/lotus-universal-gate": {
+      "paragraphCount": 46,
+      "editionSha256": "72d1425023d3d4d137fdd0b73e9921bc845a879ad0847af75408dfaa18b0e32f",
+      "assets": {
+        "/reading-media/lotus-universal-gate.mp3": "d2c69896768c8236eefd45e889b5f6448dbcb9ca6138a2dcb1df20549c8414a9",
+        "/reading-media/lotus-universal-gate-cover.png": "268a9ee268211614b9bced942592b93389bd5b193c65d7fe8e45bf4fb4de670c",
+        "/reading-sources/T09n0262.xml": "d449eabb0dc672228dea7355a50fbb6f044eab7bd3cb11b7bd5c1ecb6fc4c625"
+      }
+    }
+  }
+}
