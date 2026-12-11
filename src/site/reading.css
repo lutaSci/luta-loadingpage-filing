@@ -39,20 +39,18 @@
   border-radius: var(--window-radius);
   box-shadow: var(--drop);
 }
-.library-filters, .library-count {
+.library-filters {
   position: relative;
   max-width: 930px;
   margin-inline: auto;
-}
-.library-filters {
   z-index: 2;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px 10px;
   margin-top: 32px;
 }
-.library-filters input, .library-filters button {
+.library-filters input, .library-filters .library-type-trigger {
   font: inherit;
   color: inherit;
   min-height: 46px;
@@ -61,7 +59,31 @@
   background: var(--glass);
   border: 1px solid rgb(28 32 33 / 0.2);
 }
-.library-filters input { flex: 1 1 15rem; min-width: 0; }
+.library-search-field { position: relative; }
+.library-search-field input {
+  display: block;
+  width: 100%;
+  padding-inline-end: 46px;
+}
+.library-search-field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.library-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 2px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--pill);
+}
+.library-search-clear svg {
+  padding: 3px;
+  border-radius: 50%;
+  background: rgb(28 32 33 / 0.11);
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .library-search-clear:hover svg { background: rgb(28 32 33 / 0.18); color: var(--ink); }
+}
 .library-type { position: relative; display: inline-flex; }
 .library-type .library-type-trigger {
   position: relative;
@@ -142,13 +164,23 @@
     outline-offset: -3px;
   }
 }
-.library-count { margin-top: 12px; color: var(--muted); }
-.library-filters + .library-window, .library-count + .library-window { margin-top: 20px; }
+.library-count {
+  grid-column: 1 / -1;
+  padding-inline: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.library-count:empty { position: absolute; }
+.library-filters + .library-window { margin-top: 20px; }
 @media (max-width: 760px) {
-  .library-filters, .library-count { max-width: 500px; }
+  .library-filters { max-width: 500px; }
 }
 @media (max-width: 520px) {
-  .library-filters input { flex-basis: 100%; }
+  .library-search-field { grid-column: 1 / -1; }
+  .library-type { justify-self: start; }
+  .library-count { grid-column: 2; padding-inline: 0 6px; }
   .library-type-list { inset-inline: 0 auto; }
 }
 .library-window {
