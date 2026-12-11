@@ -39,6 +39,34 @@
   border-radius: var(--window-radius);
   box-shadow: var(--drop);
 }
+.library-filters, .library-count {
+  position: relative;
+  max-width: 930px;
+  margin-inline: auto;
+}
+.library-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+.library-filters input, .library-filters select, .library-filters button {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--veil);
+  border: 1px solid #8886;
+}
+.library-filters input { flex: 1 1 15rem; min-width: 0; }
+.library-filters button { cursor: pointer; }
+.library-count { margin-top: 12px; color: var(--muted); }
+.library-filters + .library-window, .library-count + .library-window { margin-top: 20px; }
+@media (max-width: 760px) {
+  .library-filters, .library-count { max-width: 500px; }
+}
 .library-window {
   backdrop-filter: blur(4px);
   max-width: 930px;

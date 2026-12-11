@@ -5,7 +5,10 @@ import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
 import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress } from './edition.js'
 import CatalogCover from './CatalogCover.jsx'
+import { catalogSearchIndex, matchesLibraryBook } from './librarySearch.js'
 import './reading.css'
+
+const searchIndex = catalogSearchIndex(bookEditions)
 
 function LibraryBook({ edition: sutra }) {
   const { tx } = useSite()
@@ -98,7 +101,10 @@ function LibraryBook({ edition: sutra }) {
 
 export default function Library() {
   const { tx, locale, libraryPath } = useSite()
+  const [query, setQuery] = useState('')
+  const [type, setType] = useState('')
   const editions = bookEditions.filter(edition => edition.locale === locale)
+  const results = editions.filter(edition => matchesLibraryBook(edition, searchIndex, query, type))
   return (
     <section className="library-page">
       <Daylight />
@@ -106,7 +112,23 @@ export default function Library() {
         <h1>{tx('閱讀專區', '阅读专区')}</h1>
         <p>{tx('找一本經，或接著上次讀。', '找一本经，或接着上次读。')}</p>
       </div>
-      {editions.map((edition) => (
+      <div className="library-filters" role="search" aria-label={tx('搜尋書目', '搜索书目')}>
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+          aria-label={tx('經名、別名或母經', '经名、别名或母经')}
+          placeholder={tx('輸入經名、別名或母經', '输入经名、别名或母经')} />
+        <select value={type} onChange={event => setType(event.target.value)} aria-label={tx('收錄類型', '收录类型')}>
+          <option value="">{tx('全部類型', '全部类型')}</option>
+          <option value="full">全文</option>
+          <option value="chapter">章品</option>
+          <option value="selection">{tx('選讀', '选读')}</option>
+          <option value="dharani">咒文</option>
+        </select>
+        {(query || type) && <button type="button" onClick={() => { setQuery(''); setType('') }}>{tx('清除篩選', '清除筛选')}</button>}
+      </div>
+      {(query || type) && <p className="library-count" role="status">
+        {results.length ? '找到 ' + results.length + ' 篇' : tx('沒有符合的讀本。', '没有符合的读本。')}
+      </p>}
+      {results.map((edition) => (
         <LibraryBook key={edition.path} edition={edition} />
       ))}
       <section className="library-guide">
