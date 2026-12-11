@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test'
+
+test('library type picker selects with pointer or keyboard and dismisses without losing focus', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+  await page.goto('/global/zh-cn/sutras')
+  const trigger = page.getByRole('combobox', { name: /收录类型/ })
+  const list = page.getByRole('listbox')
+  const books = page.locator('.library-window')
+  const total = await books.count()
+
+  await trigger.click()
+  await expect(list.getByRole('option')).toHaveCount(5)
+  await expect(list.getByRole('option', { selected: true })).toHaveText('全部类型')
+  await expect(trigger).toHaveCSS('outline-style', 'none')
+  await list.getByRole('option', { name: '咒文' }).click()
+  await expect(list).toBeHidden()
+  await expect(trigger).toHaveText('咒文')
+  await expect(books.filter({ has: page.locator('[href$="/rebirth-dharani"]') })).toBeVisible()
+
+  await trigger.press('ArrowUp')
+  await trigger.press('Home')
+  await trigger.press('Escape')
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveText('咒文')
+  await trigger.press('ArrowDown')
+  await trigger.press('Home')
+  await trigger.press('Enter')
+  await expect(books).toHaveCount(total)
+  await expect(trigger).toHaveText('全部类型')
+  await trigger.click()
+  await page.getByRole('searchbox').click()
+  await expect(list).toBeHidden()
+  await expect(page.getByRole('searchbox')).toBeFocused()
+})
