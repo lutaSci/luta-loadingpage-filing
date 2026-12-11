@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Bookmark, ChevronRight } from 'lucide-react'
+import { ArrowRight, Bookmark, ChevronDown, ChevronRight } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
@@ -116,13 +116,16 @@ export default function Library() {
         <input type="search" value={query} onChange={event => setQuery(event.target.value)}
           aria-label={tx('經名、別名或母經', '经名、别名或母经')}
           placeholder={tx('輸入經名、別名或母經', '输入经名、别名或母经')} />
-        <select value={type} onChange={event => setType(event.target.value)} aria-label={tx('收錄類型', '收录类型')}>
-          <option value="">{tx('全部類型', '全部类型')}</option>
-          <option value="full">全文</option>
-          <option value="chapter">章品</option>
-          <option value="selection">{tx('選讀', '选读')}</option>
-          <option value="dharani">咒文</option>
-        </select>
+        <span className="library-type">
+          <select value={type} onChange={event => setType(event.target.value)} aria-label={tx('收錄類型', '收录类型')}>
+            <option value="">{tx('全部類型', '全部类型')}</option>
+            <option value="full">全文</option>
+            <option value="chapter">章品</option>
+            <option value="selection">{tx('選讀', '选读')}</option>
+            <option value="dharani">咒文</option>
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
         {(query || type) && <button type="button" onClick={() => { setQuery(''); setType('') }}>{tx('清除篩選', '清除筛选')}</button>}
       </div>
       {(query || type) && <p className="library-count" role="status">
