@@ -14,6 +14,7 @@ import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { editions, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useHydrating, useSite } from './SiteContext.js'
+import useMenu from './useMenu.js'
 import './theme.css'
 
 const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
@@ -65,30 +66,6 @@ function Wordmark() {
       <span className="wordmark-cjk">汝塔</span>
     </a>
   )
-}
-
-function useMenu() {
-  const [open, setOpen] = useState(false)
-  const container = useRef(null)
-  const trigger = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const escape = (e) => {
-      if (e.key !== 'Escape') return
-      if (container.current?.contains(document.activeElement)) trigger.current?.focus()
-      setOpen(false)
-    }
-    const outside = (e) => {
-      if (!container.current?.contains(e.target)) setOpen(false)
-    }
-    document.addEventListener('keydown', escape)
-    document.addEventListener('pointerdown', outside)
-    return () => {
-      document.removeEventListener('keydown', escape)
-      document.removeEventListener('pointerdown', outside)
-    }
-  }, [open])
-  return { open, setOpen, container, trigger }
 }
 
 function ReadingBookLinks({ mobile = false, onNavigate }) {

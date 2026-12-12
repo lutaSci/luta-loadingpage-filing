@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, Bookmark, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Bookmark, ChevronRight, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
 import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress } from './edition.js'
 import CatalogCover from './CatalogCover.jsx'
+import LibraryTypeFilter from './LibraryTypeFilter.jsx'
+import { catalogSearchIndex, matchesLibraryBook } from './librarySearch.js'
 import './reading.css'
+
+const searchIndex = catalogSearchIndex(bookEditions)
 
 function LibraryBook({ edition: sutra }) {
   const { tx } = useSite()
@@ -98,7 +102,11 @@ function LibraryBook({ edition: sutra }) {
 
 export default function Library() {
   const { tx, locale, libraryPath } = useSite()
+  const [query, setQuery] = useState('')
+  const [type, setType] = useState('')
+  const searchInput = useRef(null)
   const editions = bookEditions.filter(edition => edition.locale === locale)
+  const results = editions.filter(edition => matchesLibraryBook(edition, searchIndex, query, type))
   return (
     <section className="library-page">
       <Daylight />
@@ -106,7 +114,27 @@ export default function Library() {
         <h1>{tx('閱讀專區', '阅读专区')}</h1>
         <p>{tx('找一本經，或接著上次讀。', '找一本经，或接着上次读。')}</p>
       </div>
-      {editions.map((edition) => (
+      <div className="library-filters" role="search" aria-label={tx('搜尋書目', '搜索书目')}>
+        <div className="library-search-field">
+          <input type="search" ref={searchInput} value={query} onChange={event => setQuery(event.target.value)}
+            aria-label={tx('經名、別名或母經', '经名、别名或母经')}
+            placeholder={tx('輸入經名、別名或母經', '输入经名、别名或母经')} />
+          {query && (
+            <button className="library-search-clear" type="button" aria-label={tx('清除搜尋詞', '清除搜索词')}
+              onClick={() => {
+                setQuery('')
+                searchInput.current.focus()
+              }}>
+              <X size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <LibraryTypeFilter value={type} onChange={setType} />
+        <p className="library-count" role="status">
+          {(query.trim() || type) && (results.length ? '找到 ' + results.length + ' 篇' : tx('沒有符合的讀本。', '没有符合的读本。'))}
+        </p>
+      </div>
+      {results.map((edition) => (
         <LibraryBook key={edition.path} edition={edition} />
       ))}
       <section className="library-guide">
