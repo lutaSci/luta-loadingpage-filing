@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BookOpen,
@@ -29,6 +29,7 @@ import {
   writeProgress,
   writeSize,
 } from './edition.js'
+import { citationRanges, citesEditionTitle } from './citationRanges.js'
 import './reading.css'
 
 const sizes = [0.88, 1, 1.12, 1.27, 1.44]
@@ -42,7 +43,7 @@ function positionInBook(sutra, id) {
   return null
 }
 
-function useReadingPosition(sutra, setPicked, setCurrent) {
+function useReadingPosition({ sutra, citations }, setPicked, setCurrent, scriptScrollY) {
   useEffect(() => {
     let frame = 0
     let saveEnabled = false
@@ -51,13 +52,14 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
       saveEnabled = false
       const hash = window.location.hash.slice(1)
       const id = hash || readProgress(sutra)
-      const target = id && document.getElementById(id)
-      const found = id && positionInBook(sutra, id)
+      const citation = citations.find(item => item.anchor === id)
+      const target = id && document.getElementById(citation ? quoteId(citation.p, citation.i) : id)
+      const found = citation || (id && positionInBook(sutra, id))
       if (found) {
         if (!hash) trackReaderUse('local_restored', sutra.id)
         setCurrent(found.p.id)
         writeProgress(sutra, found.p.id)
-        setPicked(found.i === undefined ? null : { p: found.p, i: found.i })
+        setPicked(found.i === undefined ? null : found)
       } else {
         setPicked(null)
         if (hash === 'text') {
@@ -79,6 +81,10 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
     const update = () => {
       frame = 0
       if (!saveEnabled || !sections.length) return
+      // Reflow compensation keeps the same line on screen. It is not reading progress.
+      const compensated = scriptScrollY.current
+      scriptScrollY.current = null
+      if (compensated !== null && Math.abs(window.scrollY - compensated) < 1) return
       const y = Math.min(innerHeight * 0.41, 320)
       const last = sections[sections.length - 1].getBoundingClientRect()
       if (sections[0].getBoundingClientRect().top > y || last.bottom < 0) return
@@ -107,10 +113,10 @@ function useReadingPosition(sutra, setPicked, setCurrent) {
       window.removeEventListener('hashchange', restore)
       window.removeEventListener('pagehide', flush)
     }
-  }, [sutra, setPicked, setCurrent])
+  }, [sutra, citations, setPicked, setCurrent, scriptScrollY])
 }
 
-function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
+function ScriptureParagraph({ paragraph, selected, pieces, citations, choose, simplified }) {
   const [cursor, setCursor] = useState(0)
   const handleKey = (event, index) => {
     if (event.key === 'Tab' && !event.shiftKey && selected === index) {
@@ -136,22 +142,34 @@ function ScriptureParagraph({ paragraph, selected, choose, simplified }) {
   }
   return (
     <p className={paragraph.kind === 'verse' ? 'verse-text' : undefined}>
-      {paragraph.phrases.map((phrase, index) => (
-        <span
-          key={phrase.line + '-' + index}
-          id={quoteId(paragraph, index)}
-          role="button"
-          tabIndex={index === cursor ? 0 : -1}
-          aria-pressed={selected === index}
-          aria-controls={selected === index ? 'passage-actions' : undefined}
-          onFocus={() => setCursor(index)}
-          onClick={() => choose(paragraph, index)}
-          onKeyDown={(event) => handleKey(event, index)}
-        >
-          {simplified?.[index] || phrase.text}
-          {phrase.lineBreakAfter && <br />}
-        </span>
-      ))}
+      {paragraph.phrases.map((phrase, index) => {
+        const id = quoteId(paragraph, index)
+        const text = simplified?.[index] || phrase.text
+        const piece = pieces?.get(id)
+        const partial = piece && (piece.from > 0 || piece.to < text.length)
+        return (
+          <Fragment key={phrase.line + '-' + index}>
+            {citations.filter(citation => citation.i === index).map(citation => (
+              <span className="citation-anchor" id={citation.anchor} key={citation.anchor} aria-hidden="true" />
+            ))}
+            <span
+              id={id}
+              role="button"
+              tabIndex={index === cursor ? 0 : -1}
+              aria-pressed={selected === index}
+              data-cited={(piece && !partial) || undefined}
+              data-partial={partial || undefined}
+              aria-controls={selected === index ? 'passage-actions' : undefined}
+              onFocus={() => setCursor(index)}
+              onClick={() => choose(paragraph, index)}
+              onKeyDown={(event) => handleKey(event, index)}
+            >
+              {partial ? <>{text.slice(0, piece.from)}<span data-cited="true">{text.slice(piece.from, piece.to)}</span>{text.slice(piece.to)}</> : text}
+              {phrase.lineBreakAfter && <br />}
+            </span>
+          </Fragment>
+        )
+      })}
     </p>
   )
 }
@@ -299,12 +317,16 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const script = locale === 'zh-cn' ? 'hans' : 'hant'
   const alternate = locale === 'zh-cn' ? 'zh-tw' : 'zh-cn'
   const visibleBeforeSwitch = useRef(null)
+  const scriptScrollY = useRef(null)
   useLayoutEffect(() => {
     const anchor = visibleBeforeSwitch.current
     visibleBeforeSwitch.current = null
     if (anchor?.target.isConnected) {
       const shift = anchor.target.getBoundingClientRect().top - anchor.top
-      if (Math.abs(shift) > 0.5) window.scrollBy({ top: shift, behavior: 'instant' })
+      if (Math.abs(shift) > 0.5) {
+        window.scrollBy({ top: shift, behavior: 'instant' })
+        scriptScrollY.current = window.scrollY
+      }
     }
   }, [locale])
   const [showPlain, setShowPlain] = useState(false)
@@ -312,7 +334,9 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const [listening, setListening] = useState(null)
   const [picked, setPicked] = useState(null)
   const [current, setCurrent] = useState(sutra.paragraphs[0].id)
-  const readingPositionEdition = useRef(sutra)
+  const citations = useMemo(() => citationRanges(sutra), [sutra])
+  const selection = citations.find(item => item.anchor === picked?.anchor) || picked
+  const readingPositionEdition = useRef({ sutra, citations })
   const [section, setSection] = useState('text')
   const { resources } = sutra
   const materials = resources?.paragraphs
@@ -320,6 +344,8 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const fullAudio = canListen && sutra.paragraphs.every((p) => materials?.[p.id]?.audio)
   const hasPlain = sutra.paragraphs.some((p) => materials?.[p.id]?.plain?.[script])
   const simplified = script === 'hans' && resources?.simplified
+  const title = simplified?.title || sutra.title
+  const citedTitle = sutra.questions?.some(question => citesEditionTitle(sutra, question))
   const lang = simplified ? 'zh-Hans' : 'zh-Hant'
   const cardLocale = simplified ? 'zh-CN' : 'zh-TW'
   const cards = useBookCards(sutra, cardLocale, initialCards)
@@ -332,7 +358,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   useLayoutEffect(() => {
     setSize(readSize())
   }, [])
-  useReadingPosition(readingPositionEdition.current, setPicked, setCurrent)
+  useReadingPosition(readingPositionEdition.current, setPicked, setCurrent, scriptScrollY)
   useEffect(() => {
     const sections = outline.map(([id]) => document.getElementById(id))
     let timer = 0
@@ -354,20 +380,20 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   }, [outline])
   const choose = (p, i) => {
     if (window.getSelection()?.toString()) return
-    const selected = picked?.p.id === p.id && picked.i === i
+    const selected = picked?.p.id === p.id && picked.i === i && !picked.anchor
     setPicked(selected ? null : { p, i })
     setCurrent(p.id)
     writeProgress(sutra, p.id)
   }
   const inText = section === 'text' || sutra.paragraphs.some(p => p.id === section)
-  const readingAnchor = picked ? quoteId(picked.p, picked.i) : inText ? current : section
+  const readingAnchor = picked ? picked.anchor || quoteId(picked.p, picked.i) : inText ? current : section
   return (
     <article className="reader-page">
       <div className="reader-lead">
         <Daylight />
         <div className="reader-heading">
           <a href={libraryPath} className="site-chip">{tx('閱讀專區', '阅读专区')}</a>
-          <h1 lang={lang}>{simplified?.title || sutra.title}</h1>
+          <h1 id={citedTitle ? 'edition-title' : undefined} lang={lang}>{citedTitle ? <span>{title}</span> : title}</h1>
           {sutra.scopeLabel && <p className="reader-scope">{sutra.scopeLabel}</p>}
           <p>
             {simplified?.translator || sutra.translator} <span>·</span>{' '}
@@ -449,7 +475,9 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                   <ScriptureParagraph
                     paragraph={p}
                     simplified={simplified && materials?.[p.id]?.simplified}
-                    selected={picked?.p.id === p.id ? picked.i : null}
+                    selected={selection?.p.id === p.id ? selection.i : null}
+                    pieces={selection?.pieces}
+                    citations={citations.filter(citation => citation.p.id === p.id)}
                     choose={choose}
                   />
                   {materials?.[p.id]?.plain?.[script] && (
@@ -466,9 +494,9 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
       </div>
       {picked && (
         <PassageTools
-          key={quoteId(picked.p, picked.i)}
+          key={picked.anchor || quoteId(picked.p, picked.i)}
           edition={sutra}
-          picked={picked}
+          picked={selection}
           script={script}
           playing={listening?.scope === picked.p.id}
           play={
@@ -490,7 +518,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
       )}
       <div className="book-notes">
         <DailyWisdom key={cardLocale} feed={cards} edition={sutra} locale={cardLocale} />
-        {Notes && <Notes simplified={simplified} edition={sutra} />}
+        {Notes && <Notes simplified={simplified} edition={sutra} citations={citations} onReturn={(range, target) => setPicked(range || positionInBook(sutra, target))} />}
       </div>
       <script type="application/ld+json">
         {JSON.stringify({

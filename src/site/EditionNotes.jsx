@@ -2,9 +2,11 @@ import { Fragment } from 'react'
 import { ArrowRight, ArrowUpRight, ExternalLink, Plus } from 'lucide-react'
 import { ActionLink, ArrowLink } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
+import { citesEditionTitle } from './citationRanges.js'
+import CitationLink from './CitationLink.jsx'
 import { textSource } from './edition.js'
 
-export default function EditionNotes({ edition }) {
+export default function EditionNotes({ edition, citations, onReturn }) {
   const { tx } = useSite()
   const { notes, questions, sourceRange } = edition
   const materials = Object.values(edition.resources?.paragraphs || {})
@@ -14,17 +16,22 @@ export default function EditionNotes({ edition }) {
     <>
       <section id="verse-source">
         <span className="site-chip">{tx('經句與出處', '经句与出处')}</span>
-        {questions.map(question => (
-          <Fragment key={question.id}>
-            <h2 id={question.id}>{question.title}</h2>
-            <blockquote>{question.quote}</blockquote>
-            <p>{question.answer}</p>
-            <div className="note-links">
-              <ArrowLink href={'#' + question.target}>{tx('回到經句', '回到经句')}</ArrowLink>
-              <a href={textSource(question.line, edition)}>{tx('核對 CBETA 原文', '核对 CBETA 原文')} <ExternalLink size={14} /></a>
-            </div>
-          </Fragment>
-        ))}
+        {questions.map(question => {
+          const title = citesEditionTitle(edition, question)
+          return (
+            <Fragment key={question.id}>
+              <h2 id={question.id}>{question.title}</h2>
+              <blockquote>{question.quote}</blockquote>
+              <p>{question.answer}</p>
+              <div className="note-links">
+                <CitationLink question={question} citations={citations} onReturn={onReturn} title={title}>
+                  {title ? tx('回到經題', '回到经题') : tx('回到經句', '回到经句')}
+                </CitationLink>
+                <a href={textSource(question.line, edition)}>{tx('核對 CBETA 原文', '核对 CBETA 原文')} <ExternalLink size={14} /></a>
+              </div>
+            </Fragment>
+          )
+        })}
       </section>
       <section id="edition-source">
         <span className="site-chip">版本</span>

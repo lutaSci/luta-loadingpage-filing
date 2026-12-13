@@ -1,26 +1,29 @@
 import { useSite } from './SiteContext.js'
 import { ArrowRight, ArrowUpRight, ExternalLink, Plus } from 'lucide-react'
 import { ActionLink, ArrowLink } from './SiteFrame.jsx'
-import { quoteId, textSource } from './edition.js'
+import { citationQuestions } from './citationRanges.js'
+import CitationLink from './CitationLink.jsx'
+import { textSource } from './edition.js'
 
-export default function HeartSutraNotes({ simplified, edition: sutra }) {
+export default function HeartSutraNotes({ simplified, edition: sutra, citations, onReturn }) {
   const { tx } = useSite()
+  const [form, aggregates] = citationQuestions(sutra)
   return (
     <>
       <section id="verse-source">
         <span className="site-chip">{tx('經句與出處', '经句与出处')}</span>
         <h2>{tx('「色即是空，空即是色」出自哪裡？', '「色即是空，空即是色」出自哪里？')}</h2>
-        <blockquote>{tx('色不異空，空不異色，色即是空，空即是色', '色不异空，空不异色，色即是空，空即是色')}</blockquote>
+        <blockquote>{form.quote}</blockquote>
         <p>{tx('「色即是空，空即是色」出自唐玄奘譯《般若波羅蜜多心經》第二段，見《大正藏》第八冊第 848 頁下欄第 8 行。這段先說「色不異空，空不異色」，接著談到受、想、行、識。', '「色即是空，空即是色」出自唐玄奘译《般若波罗蜜多心经》第二段，见《大正藏》第八册第 848 页下栏第 8 行。这段先说「色不异空，空不异色」，接着谈到受、想、行、识。')}</p>
         <div className="note-links">
-          <ArrowLink href={'#' + quoteId(sutra.paragraphs[1], 3)}>{tx('回到經句', '回到经句')}</ArrowLink>
+          <CitationLink question={form} citations={citations} onReturn={onReturn}>{tx('回到經句', '回到经句')}</CitationLink>
           <a href={textSource('0848c08')}>{tx('核對 CBETA 原文 ', '核对 CBETA 原文 ')}<ExternalLink size={14} />
           </a>
         </div>
         <h2 id="five-aggregates">{tx('「照見五蘊皆空」的五蘊指什麼？', '「照见五蕴皆空」的五蕴指什么？')}</h2>
         <p>{tx('五蘊指色、受、想、行、識。「照見五蘊皆空」見於玄奘譯《心經》第一段。第二段先說色與空的關係，再說「受、想、行、識，亦復如是」。', '五蕴指色、受、想、行、识。「照见五蕴皆空」见于玄奘译《心经》第一段。第二段先说色与空的关系，再说「受、想、行、识，亦复如是」。')}</p>
         <div className="note-links">
-          <ArrowLink href={'#' + quoteId(sutra.paragraphs[0], 1)}>{tx('讀「照見五蘊皆空」', '读「照见五蕴皆空」')}</ArrowLink>
+          <CitationLink question={aggregates} citations={citations} onReturn={onReturn}>{tx('讀', '读')}「{aggregates.quote}」</CitationLink>
           <a href={textSource('0848c06')}>{tx('核對 CBETA 原文 ', '核对 CBETA 原文 ')}<ExternalLink size={14} />
           </a>
         </div>

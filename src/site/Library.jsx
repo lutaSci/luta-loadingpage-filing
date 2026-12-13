@@ -44,7 +44,7 @@ function LibraryBook({ edition: sutra }) {
       <a
         className="library-photo"
         href={bookPath}
-        aria-label={sutra.motherTitle ? tx('閱讀', '阅读') + '〈' + sutra.title + '〉' : cover
+        aria-label={sutra.motherTitle && sutra.contentKind !== 'dharani' ? tx('閱讀', '阅读') + '〈' + sutra.title + '〉' : cover
           ? `${cover.category} · ${cover.shortName}｜${tx('閱讀全文', '阅读全文')}`
           : `${tx('閱讀', '阅读')}《${sutra.title}》`}
       >
