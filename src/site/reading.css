@@ -584,16 +584,21 @@
   outline: 2px solid var(--brand-ink);
   outline-offset: 2px;
 }
-.reader-page :is(#text, [data-sutra-paragraph], .sutra-text [role='button'], .book-notes [id]) {
+.reader-page :is(#text, [data-sutra-paragraph], .sutra-text [role='button'], .citation-anchor, .book-notes [id]) {
   scroll-margin-top: var(--reader-clearance, 148px);
-}
-.sutra-text [role='button'][aria-pressed='true'] {
-  background: var(--select);
 }
 @media (hover: hover) {
   .sutra-text [role='button']:hover {
     background: #e6f3ed8c;
   }
+}
+.sutra-text [role='button'][aria-pressed='true']:not([data-partial]),
+.sutra-text [data-cited],
+#edition-title:target > span {
+  background: var(--select);
+}
+.sutra-text [role='button'][data-partial] {
+  background: transparent;
 }
 .passage-actions {
   position: fixed;

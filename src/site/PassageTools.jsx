@@ -17,10 +17,13 @@ import { quoteId, textSource } from './edition.js'
 
 // Inline phrases may wrap. Float above the first visible line, or below the last
 // when the navigation or reading controls occupy the space above it.
-function usePassageAnchor(id, menu) {
+function usePassageAnchor(id, endId, menu) {
   useLayoutEffect(() => {
     const el = menu.current
     const anchor = document.getElementById(id)
+    const selection = document.createRange()
+    selection.setStartBefore(anchor)
+    selection.setEndAfter(document.getElementById(endId))
     const toolbar = anchor.closest('.reader-body').querySelector('.reader-toolbar')
     const viewport = window.visualViewport
     const position = () => {
@@ -39,7 +42,7 @@ function usePassageAnchor(id, menu) {
           start + (viewport?.height || innerHeight),
           document.querySelector('.reading-player')?.getBoundingClientRect().top ?? Infinity
         ) - gap
-      const lines = Array.from(anchor.getClientRects()).filter((r) => r.bottom > top && r.top < bottom)
+      const lines = Array.from(selection.getClientRects()).filter((r) => r.bottom > top && r.top < bottom)
       el.hidden = !lines.length
       if (!lines.length) return
       el.style.maxWidth = Math.min(510, right - left) + 'px'
@@ -74,7 +77,7 @@ function usePassageAnchor(id, menu) {
       viewport?.removeEventListener('resize', schedule)
       viewport?.removeEventListener('scroll', schedule)
     }
-  }, [id, menu])
+  }, [id, endId, menu])
 }
 
 export default function PassageTools({ edition, picked, close, script, play, playing }) {
@@ -87,9 +90,9 @@ export default function PassageTools({ edition, picked, close, script, play, pla
   const phrase = p.phrases[i]
   const material = edition.resources?.paragraphs?.[p.id]
   const plain = material?.plain?.[script]
-  const quote = (script === 'hans' && material?.simplified?.[i]) || phrase.text
+  const quote = picked.quote || (script === 'hans' && material?.simplified?.[i]) || phrase.text
   const lang = script === 'hans' ? 'zh-Hans' : 'zh-Hant'
-  usePassageAnchor(id, menu)
+  usePassageAnchor(id, picked.lastId || id, menu)
 
   useEffect(() => {
     function dismiss(e) {
@@ -116,7 +119,7 @@ export default function PassageTools({ edition, picked, close, script, play, pla
   }
   const share = async () => {
     const url = new URL(edition.path, location.origin)
-    url.hash = id
+    url.hash = picked.anchor || id
     try {
       await navigator.clipboard.writeText(url.href)
       trackReaderUse('quote_link_copied', edition.id)

@@ -53,10 +53,82 @@ function checkSwitch(before, after) {
   assert.ok(after.time >= before.time && after.time < before.time + 8, 'Audio restarted/jumped')
 }
 
+for (const { path } of editions) {
+  test(`exact citation ranges: ${path}`, async ({ page }) => {
+    const edition = await loadEdition(path)
+    await page.goto(path)
+    await ready(page)
+    await page.getByRole('button', { name: edition.locale === 'zh-cn' ? '仅必要' : '僅必要', exact: true }).click()
+    const links = page.locator('#verse-source .note-links a:first-child')
+    await expect(links).toHaveCount(edition.questions?.length || 2)
+    for (const link of await links.all()) {
+      const quote = await link.evaluate(el => {
+        const block = el.parentElement.previousElementSibling.previousElementSibling
+        return block.matches('blockquote') ? block.textContent : el.textContent.match(/「(.*?)」/)[1]
+      })
+      await link.click()
+      if (await link.getAttribute('href') === '#edition-title') {
+        await expect(page.locator('#edition-title:target > span')).toHaveText(quote)
+        await expect(page.locator('#edition-title')).toBeInViewport()
+        continue
+      }
+      const marked = page.locator('#text [data-cited]')
+      const verifyRange = async () => {
+        await expect(marked.first()).toBeInViewport()
+        expect((await marked.allTextContents()).join('')).toBe(quote.replaceAll('　', ''))
+        const fills = await marked.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))
+        expect(fills).not.toContain('rgba(0, 0, 0, 0)')
+      }
+      await verifyRange()
+      await page.reload()
+      await ready(page)
+      await verifyRange()
+    }
+  })
+}
+
 for (const book of books) {
   const slug = book.path.split('/').at(-1)
-  // Text-only behavior has its own positive/negative cases in rebirth.spec.mjs.
+  // Text-only readings have their own interaction tests.
   if (slug === 'rebirth-dharani') continue
+  if (slug === 'great-compassion-dharani') {
+    for (const locale of ['zh-tw', 'zh-cn']) {
+      test(`${slug} ${locale}: search, source and shared text-only passages`, async ({ page }) => {
+        const cn = locale === 'zh-cn'
+        const library = '/global/' + locale + '/sutras'
+        const path = library + '/' + slug
+        await page.goto(library)
+        await page.getByRole('button', { name: cn ? '仅必要' : '僅必要', exact: true }).click()
+        await page.getByRole('searchbox').fill('大悲咒')
+        await page.getByRole('combobox').click()
+        await page.getByRole('option', { name: '咒文' }).click()
+        const card = page.locator('.library-window')
+        await expect(card).toHaveCount(1)
+        await expect(card.locator('.catalog-cover img')).toHaveAttribute('src', '/reading-media/great-compassion-dharani-cover-r1.jpg')
+        await card.locator('.library-actions .site-action').click()
+        await ready(page)
+        await expect(page).toHaveURL(path)
+        await expect(page.locator('[data-sutra-paragraph]')).toHaveCount(21)
+        await expect(page.locator('#text [aria-pressed]')).toHaveCount(82)
+        await expect(page.locator('#listen, audio, .plain-text')).toHaveCount(0)
+        await expect(page.locator('.reader-tools button').filter({ hasText: /白[話话]/ })).toHaveCount(0)
+        for (const index of [1, 41, 82]) {
+          const id = 'pT20p0107b2501-s' + index
+          await page.goto(path + '#' + id)
+          await page.reload()
+          await ready(page)
+          await expect(page.locator('#' + id)).toBeInViewport()
+          await expect(page.locator('#' + id)).toHaveAttribute('aria-pressed', 'true')
+        }
+        await expect(page.getByRole('button', { name: /本段白[話话]|[聽听][這这]段/ })).toHaveCount(0)
+        await page.getByRole('button', { name: cn ? '查看出处' : '查看出處', exact: true }).click()
+        await expect(page.locator('.passage-source a')).toHaveAttribute('href', /T20n1060_p0107c/)
+        await page.locator('.script-switch').click()
+        await expect(page.locator('#pT20p0107b2501-s82')).toHaveAttribute('aria-pressed', 'true')
+      })
+    }
+    continue
+  }
   if (book.paragraphs.some(paragraph => paragraph.chapterHeading)) {
     test(`${slug}: every chapter opens from the shared contents and keeps audio highlighting`, async ({ page }, info) => {
       const chapters = book.paragraphs.filter(paragraph => paragraph.chapterHeading)
@@ -115,6 +187,9 @@ for (const book of books) {
       await page.keyboard.press('Enter')
       await expect(page.locator('#site-book-links')).toHaveCount(1)
       await expect(page.locator('#site-book-links a')).toHaveCount(books.length)
+      await expect(page.locator('#site-book-links')).not.toHaveCSS('box-shadow', 'none')
+      expect(await page.locator('#site-book-links a').evaluateAll(links =>
+        links.every(link => getComputedStyle(link).boxShadow === 'none'))).toBe(true)
       await page.keyboard.press('Escape')
       await expect(page.locator('#site-book-links')).toBeHidden()
       await page.keyboard.press('Enter')

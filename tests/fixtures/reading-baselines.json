@@ -106,6 +106,62 @@
       "materialDecision": "Shen decision relayed and confirmed by user: retain T0368 text-first; no T0366 material. Keep existing hidden controls. See docs/reading-batch-02.md",
       "coverOrigin": "generated",
       "coverDecision": "User requested and approved generated cover, 2026-12-10; see docs/reading-batch-02.md"
+    },
+    "/global/zh-tw/sutras/great-compassion-dharani": {
+      "paragraphCount": 21,
+      "editionSha256": "2058a33bc80d9716ab0b9139f67e8daaf5601f0ddc50ef3f8031c3cfdf15da28",
+      "assets": {
+        "/reading-media/great-compassion-dharani-cover-r1.jpg": "0a0978526efd89265f07576b9f158fa825eea7ada89cdaa7faa97a31c26f90b2",
+        "/reading-sources/T20n1060.xml": "11fda6e13b686d9853e538ba1c0e8406bd5086a84d3a2c6a8bb01ea0369c0c0b"
+      },
+      "reviewEvidence": "2026-12-11 本人已確認 T1060 文字版與新製封面。從預覽轉為發布版只更新版本、審閱狀態與封面確認記錄。預覽產物 e881cb34ef9b18ad1071e677c65058d4dec7a86e39229b968ab316f6bdeb3a6d",
+      "deferredMaterials": [
+        "plain",
+        "audio"
+      ],
+      "materialDecision": "2026-12-11 本人通过 T1060 原文版，未定位同版白话和朗读，入口隐藏；不得借用异版。",
+      "coverOrigin": "generated",
+      "coverDecision": "2026-12-11 本人通过预览所含新制候选封面。",
+      "reviewedPreviewSha256": "6d7302bcb1f6f5e6d4e5c231c5bea2edd0d7b8acf0d7416b4349f6cb8e5bd5ad"
+    },
+    "/global/zh-cn/sutras/great-compassion-dharani": {
+      "paragraphCount": 21,
+      "editionSha256": "82492b1938baffbfc51a1a8a3082417b4eea2912a10a927ddf1a3238690007fa",
+      "assets": {
+        "/reading-media/great-compassion-dharani-cover-r1.jpg": "0a0978526efd89265f07576b9f158fa825eea7ada89cdaa7faa97a31c26f90b2",
+        "/reading-sources/T20n1060.xml": "11fda6e13b686d9853e538ba1c0e8406bd5086a84d3a2c6a8bb01ea0369c0c0b"
+      },
+      "reviewEvidence": "2026-12-11 本人已確認 T1060 文字版與新製封面。從預覽轉為發布版只更新版本、審閱狀態與封面確認記錄。預覽產物 e881cb34ef9b18ad1071e677c65058d4dec7a86e39229b968ab316f6bdeb3a6d",
+      "deferredMaterials": [
+        "plain",
+        "audio"
+      ],
+      "materialDecision": "2026-12-11 本人通过 T1060 原文版，未定位同版白话和朗读，入口隐藏；不得借用异版。",
+      "coverOrigin": "generated",
+      "coverDecision": "2026-12-11 本人通过预览所含新制候选封面。",
+      "reviewedPreviewSha256": "2029e4c041c5138314e658924f53bae86a1941d9d250e7086594e405643e40e4"
+    },
+    "/global/zh-tw/sutras/medicine-buddha-sutra": {
+      "paragraphCount": 62,
+      "editionSha256": "28b67e859b377ceb262ca4e20cd3fc54850195c84c0a6d917dfbd6d46f3fd159",
+      "assets": {
+        "/reading-media/medicine-buddha-sutra.mp3": "005ff3f5c3f21b51488bff15e4f7b08ddf5ac4ec8ce0bd4ff5bcb32bf9a148ff",
+        "/reading-media/medicine-buddha-sutra-cover.png": "82ed3226237b023980b00ae76279ad55907a4208bd9a1646c1a21ed453a48308",
+        "/reading-sources/T14n0450.xml": "feed8d874319f701ff9c760b7a1d074ccd216b4fe9a87c235a9d3ed31786e6c4"
+      },
+      "reviewedPreviewSha256": "9f298c576c7d1c9039115ffb6b62b0874c8b10670cf43004b24bcf1b2ea4cea3",
+      "reviewEvidence": "2026-12-12 本人確認 App 白話 r2，T0450 第 56186 筆。僅變更發布版本與審閱狀態。"
+    },
+    "/global/zh-cn/sutras/medicine-buddha-sutra": {
+      "paragraphCount": 62,
+      "editionSha256": "b13d6ec0cbb452af64027a1f868cd6b8ef2022b556268b59bf53630c1928f0fa",
+      "assets": {
+        "/reading-media/medicine-buddha-sutra.mp3": "005ff3f5c3f21b51488bff15e4f7b08ddf5ac4ec8ce0bd4ff5bcb32bf9a148ff",
+        "/reading-media/medicine-buddha-sutra-cover.png": "82ed3226237b023980b00ae76279ad55907a4208bd9a1646c1a21ed453a48308",
+        "/reading-sources/T14n0450.xml": "feed8d874319f701ff9c760b7a1d074ccd216b4fe9a87c235a9d3ed31786e6c4"
+      },
+      "reviewedPreviewSha256": "231dee7d6082a665d9257fdde21852c34cb6ee807767df67e54179e335e3f3ad",
+      "reviewEvidence": "2026-12-12 本人確認 App 白話 r2，T0450 第 56186 筆。僅變更發布版本與審閱狀態。"
     }
   }
 }

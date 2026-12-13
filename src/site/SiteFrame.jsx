@@ -74,7 +74,7 @@ function ReadingBookLinks({ mobile = false, onNavigate }) {
     <a key={book.path} href={book.path} className={mobile ? 'site-mobile-book' : undefined}
       aria-current={editionId === book.id ? 'page' : undefined} onClick={onNavigate}>
       <BookOpen size={mobile ? 16 : 17} />
-      {tx('讀', '读')}{book.motherTitle ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}
+      {tx('讀', '读')}{book.motherTitle && book.contentKind !== 'dharani' ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}
       {!mobile && <ArrowRight size={14} />}
     </a>
   ))
@@ -322,7 +322,7 @@ function SiteFooter() {
           <h2>{tx('經典閱讀', '经典阅读')}</h2>
           <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
           {editions.filter(book => book.locale === locale).map(book =>
-            <a key={book.path} href={book.path}>{book.motherTitle ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}全文</a>
+            <a key={book.path} href={book.path}>{book.motherTitle && book.contentKind !== 'dharani' ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}全文</a>
           )}
           <ActionLink chooseStore id="download-options" className="text-link">
             {tx('選擇 App 下載方式', '选择 App 下载方式')}

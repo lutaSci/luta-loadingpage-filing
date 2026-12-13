@@ -330,5 +330,175 @@
       }
     },
     "showContentVersion": false
+  },
+  {
+    "id": "T1060",
+    "teiId": "T20n1060",
+    "pageId": "great-compassion-dharani",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/great-compassion-dharani",
+    "version": "2026-12-11-r1",
+    "contentVersion": "2026-12-11-r1",
+    "reviewStatus": "approved",
+    "showContentVersion": false,
+    "volume": "T20",
+    "titleLine": "0106a04",
+    "catalogUUID": null,
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-08-05",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T20/T20n1060.xml",
+    "sourceRange": {
+      "start": "0107b25",
+      "end": "0107c25"
+    },
+    "sourceDownload": "/reading-sources/T20n1060.xml",
+    "sourceSha256": "11fda6e13b686d9853e538ba1c0e8406bd5086a84d3a2c6a8bb01ea0369c0c0b",
+    "title": "大悲咒",
+    "alternateName": "大悲咒",
+    "translator": "唐西天竺沙門伽梵達摩譯",
+    "translatorName": "伽梵達摩",
+    "volumeLabel": "大正藏第二十冊",
+    "scopeLabel": "咒文｜T1060 母經所載本・八十二句",
+    "introduction": "閱讀 T1060 母經所載的完整大悲咒咒段，核對咒本、首尾及出處；點選咒句可分享連結並接著閱讀前後文。",
+    "topics": [
+      [
+        "dharani-source",
+        "本頁《大悲咒》採用哪個咒本？"
+      ],
+      [
+        "dharani-ending",
+        "這個咒本在哪裡結束？"
+      ]
+    ],
+    "seo": {
+      "title": "大悲咒全文｜T1060母經所載咒本與出處｜汝塔",
+      "description": "閱讀 CBETA T1060 母經所載《大悲咒》完整咒文，依底本八十二句次分行，標明咒本、起訖與母經出處，可分享直達咒句的連結。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "大悲咒",
+        "category": "咒",
+        "color": "#98602F",
+        "cover": "/reading-media/great-compassion-dharani-cover-r1.jpg",
+        "coverOrigin": "generated",
+        "coverDecision": "2026-12-11 本人確認 T1060 文字版及本頁新製封面。"
+      },
+      "simplified": {
+        "title": "大悲咒",
+        "translator": "唐西天竺沙门伽梵达摩译",
+        "shortName": "大悲咒",
+        "category": "咒"
+      }
+    },
+    "motherTitle": "千手千眼觀世音菩薩廣大圓滿無礙大悲心陀羅尼經",
+    "localized": {
+      "zh-cn": {
+        "title": "大悲咒",
+        "alternateName": "大悲咒",
+        "translator": "唐西天竺沙门伽梵达摩译",
+        "translatorName": "伽梵达摩",
+        "volumeLabel": "大正藏第二十册",
+        "scopeLabel": "咒文｜T1060 母经所载本・八十二句",
+        "introduction": "阅读 T1060 母经所载的完整大悲咒咒段，核对咒本、首尾及出处；点选咒句可分享连结并接著阅读前后文。",
+        "topics": [
+          [
+            "dharani-source",
+            "本页《大悲咒》采用哪个咒本？"
+          ],
+          [
+            "dharani-ending",
+            "这个咒本在哪里结束？"
+          ]
+        ],
+        "seo": {
+          "title": "大悲咒全文｜T1060母经所载咒本与出处｜汝塔",
+          "description": "阅读 CBETA T1060 母经所载《大悲咒》完整咒文，依底本八十二句次分行，标明咒本、起讫与母经出处，可分享直达咒句的连结。"
+        }
+      }
+    },
+    "contentKind": "dharani"
+  },
+  {
+    "id": "T0450",
+    "teiId": "T14n0450",
+    "pageId": "medicine-buddha-sutra",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/medicine-buddha-sutra",
+    "version": "2026-12-12-r2",
+    "contentVersion": "2026-12-12-r2",
+    "reviewStatus": "approved",
+    "showContentVersion": false,
+    "volume": "T14",
+    "titleLine": "0404c12",
+    "catalogUUID": "b61751e7-f595-43dc-b373-d94b08d0e900",
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-08-05",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T14/T14n0450.xml",
+    "sourceRange": {
+      "start": "0404c15",
+      "end": "0408b24"
+    },
+    "sourceDownload": "/reading-sources/T14n0450.xml",
+    "sourceSha256": "feed8d874319f701ff9c760b7a1d074ccd216b4fe9a87c235a9d3ed31786e6c4",
+    "title": "藥師琉璃光如來本願功德經",
+    "alternateName": "藥師經",
+    "translator": "大唐三藏法師玄奘奉詔譯",
+    "translatorName": "玄奘",
+    "volumeLabel": "大正藏第十四冊",
+    "scopeLabel": "全經｜玄奘譯本・十二大願",
+    "introduction": "完整閱讀玄奘譯《藥師經》，逐段對照 App 原有白話與朗讀；從目錄直達十二大願，或分享經句並接著讀前後文。",
+    "topics": [
+      [
+        "twelve-vows",
+        "藥師佛的十二大願從哪裡讀起？"
+      ],
+      [
+        "twelfth-vow",
+        "第十二大願的原文在哪裡？"
+      ]
+    ],
+    "seo": {
+      "title": "藥師經全文、白話與朗讀｜玄奘譯本與十二大願｜汝塔",
+      "description": "閱讀玄奘譯《藥師琉璃光如來本願功德經》全文，對照白話、聽朗讀，從十二大願或分享連結回到原句與前後文。附 CBETA T0450 出處。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "藥師經",
+        "category": "經",
+        "color": "#D68B4E",
+        "cover": "/reading-media/medicine-buddha-sutra-cover.png"
+      },
+      "simplified": {
+        "title": "药师琉璃光如来本愿功德经",
+        "translator": "大唐三藏法师玄奘奉诏译",
+        "shortName": "药师经",
+        "category": "经"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "药师琉璃光如来本愿功德经",
+        "alternateName": "药师经",
+        "translator": "大唐三藏法师玄奘奉诏译",
+        "translatorName": "玄奘",
+        "volumeLabel": "大正藏第十四册",
+        "scopeLabel": "全经｜玄奘译本・十二大愿",
+        "introduction": "完整阅读玄奘译《药师经》，逐段对照 App 原有白话与朗读；从目录直达十二大愿，或分享经句并接著读前后文。",
+        "topics": [
+          [
+            "twelve-vows",
+            "药师佛的十二大愿从哪里读起？"
+          ],
+          [
+            "twelfth-vow",
+            "第十二大愿的原文在哪里？"
+          ]
+        ],
+        "seo": {
+          "title": "药师经全文、白话与朗读｜玄奘译本与十二大愿｜汝塔",
+          "description": "阅读玄奘译《药师琉璃光如来本愿功德经》全文，对照白话、听朗读，从十二大愿或分享连结回到原句与前后文。附 CBETA T0450 出处。"
+        }
+      }
+    }
   }
 ]

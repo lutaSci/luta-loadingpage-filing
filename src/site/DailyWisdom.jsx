@@ -31,7 +31,7 @@ function CardDialog({ card, edition, locale, onClose }) {
       <button type="button" className="site-close" aria-label={tx('關閉', '关闭')} onClick={() => dialog.current.close()}><X size={18} /></button>
       <time dateTime={card.date}>{card.date.replaceAll('-', '.')}</time>
       <h2 id="wisdom-dialog-title">{tx('今日慧語', '今日慧语')}</h2>
-      <p>{edition.motherTitle ? '〈' + edition.title + '〉' : '《' + edition.title + '》'}</p>
+      <p>{edition.motherTitle && edition.contentKind !== 'dharani' ? '〈' + edition.title + '〉' : '《' + edition.title + '》'}</p>
       {detail ? <>
         <div className="wisdom-field"><h3>{tx('經文', '经文')}</h3><blockquote>{detail.quote}</blockquote>
           {detail.presentation?.fields?.quote?.source && <a className="text-link" href={detail.presentation.fields.quote.source}>{tx('核對 CBETA 引文', '核对 CBETA 引文')}</a>}
