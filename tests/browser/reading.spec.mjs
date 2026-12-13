@@ -284,6 +284,8 @@ for (const book of books) {
     await ready(page)
     await page.locator('.script-switch').click()
     await expect(page).toHaveURL(new RegExp('zh-tw.*#' + middle.id))
+    // Let the locale reflow and its scroll event finish before checking saved progress.
+    await settle(page)
     await page.goBack()
     await expect(page).toHaveURL(/\/global\/zh-cn\/sutras$/)
     // Verify the restored library has hydrated its saved progress before leaving it.

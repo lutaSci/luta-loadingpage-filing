@@ -43,7 +43,7 @@ function positionInBook(sutra, id) {
   return null
 }
 
-function useReadingPosition({ sutra, citations }, setPicked, setCurrent) {
+function useReadingPosition({ sutra, citations }, setPicked, setCurrent, scriptScrollY) {
   useEffect(() => {
     let frame = 0
     let saveEnabled = false
@@ -81,6 +81,10 @@ function useReadingPosition({ sutra, citations }, setPicked, setCurrent) {
     const update = () => {
       frame = 0
       if (!saveEnabled || !sections.length) return
+      // Reflow compensation keeps the same line on screen. It is not reading progress.
+      const compensated = scriptScrollY.current
+      scriptScrollY.current = null
+      if (compensated !== null && Math.abs(window.scrollY - compensated) < 1) return
       const y = Math.min(innerHeight * 0.41, 320)
       const last = sections[sections.length - 1].getBoundingClientRect()
       if (sections[0].getBoundingClientRect().top > y || last.bottom < 0) return
@@ -109,7 +113,7 @@ function useReadingPosition({ sutra, citations }, setPicked, setCurrent) {
       window.removeEventListener('hashchange', restore)
       window.removeEventListener('pagehide', flush)
     }
-  }, [sutra, citations, setPicked, setCurrent])
+  }, [sutra, citations, setPicked, setCurrent, scriptScrollY])
 }
 
 function ScriptureParagraph({ paragraph, selected, pieces, citations, choose, simplified }) {
@@ -313,12 +317,16 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const script = locale === 'zh-cn' ? 'hans' : 'hant'
   const alternate = locale === 'zh-cn' ? 'zh-tw' : 'zh-cn'
   const visibleBeforeSwitch = useRef(null)
+  const scriptScrollY = useRef(null)
   useLayoutEffect(() => {
     const anchor = visibleBeforeSwitch.current
     visibleBeforeSwitch.current = null
     if (anchor?.target.isConnected) {
       const shift = anchor.target.getBoundingClientRect().top - anchor.top
-      if (Math.abs(shift) > 0.5) window.scrollBy({ top: shift, behavior: 'instant' })
+      if (Math.abs(shift) > 0.5) {
+        window.scrollBy({ top: shift, behavior: 'instant' })
+        scriptScrollY.current = window.scrollY
+      }
     }
   }, [locale])
   const [showPlain, setShowPlain] = useState(false)
@@ -350,7 +358,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   useLayoutEffect(() => {
     setSize(readSize())
   }, [])
-  useReadingPosition(readingPositionEdition.current, setPicked, setCurrent)
+  useReadingPosition(readingPositionEdition.current, setPicked, setCurrent, scriptScrollY)
   useEffect(() => {
     const sections = outline.map(([id]) => document.getElementById(id))
     let timer = 0
