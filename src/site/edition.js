@@ -3,6 +3,12 @@ import media from './heart-sutra-media.json' with { type: 'json' }
 import catalog from './books/catalog.json' with { type: 'json' }
 import { MARKETING_ORIGIN } from '../lib/marketingSeo.js'
 
+export function readingEntryTitle(book, name = book.alternateName) {
+  if (book.contentKind === 'chapter' || book.contentKind === 'sutra') return '《' + book.title + '》'
+  return book.motherTitle && book.contentKind !== 'dharani' && book.titleBrackets !== 'book'
+    ? '〈' + name + '〉' : '《' + name + '》'
+}
+
 export const libraryPath = '/global/zh-tw/sutras'
 export const tabaoEntry = 'https://link.lutaai.com/l/lnk_ea1a0923382db2d7c3f51b08'
 export const sutra = {

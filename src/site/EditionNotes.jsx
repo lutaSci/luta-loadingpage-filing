@@ -11,7 +11,7 @@ export default function EditionNotes({ edition, citations, onReturn }) {
   const { notes, questions, sourceRange } = edition
   const materials = Object.values(edition.resources?.paragraphs || {})
   const hasPlain = materials.some(item => item.plain?.hant || item.plain?.hans)
-  const hasAudio = Boolean(edition.resources?.audio?.src)
+  const hasPassageAudio = Boolean(edition.resources?.audio?.src) && materials.some(item => item.audio)
   return (
     <>
       <section id="verse-source">
@@ -52,7 +52,7 @@ export default function EditionNotes({ edition, citations, onReturn }) {
         <p>{notes.firstReading.description}</p>
         <p>{tx('點選一句經文，可以', '点击一句经文，可以')}
           {hasPlain && tx('看本段白話、', '看本段白话、')}
-          {hasAudio && tx('聽本段朗讀、', '听本段朗读、')}
+          {hasPassageAudio && tx('聽本段朗讀、', '听本段朗读、')}
           {tx('查看出處，或複製直達該句的連結。用同一個瀏覽器回來時，可以從上次的段落繼續讀。', '查看出处，或复制直达该句的链接。用同一个浏览器回来时，可以从上次的段落继续读。')}</p>
         <ArrowLink href="#text">回到正文第一句</ArrowLink>
       </section>

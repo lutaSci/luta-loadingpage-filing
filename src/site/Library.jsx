@@ -3,7 +3,7 @@ import { ArrowRight, Bookmark, ChevronRight, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
-import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress } from './edition.js'
+import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress, readingEntryTitle } from './edition.js'
 import CatalogCover from './CatalogCover.jsx'
 import LibraryTypeFilter from './LibraryTypeFilter.jsx'
 import { catalogSearchIndex, matchesLibraryBook } from './librarySearch.js'
@@ -15,6 +15,7 @@ function LibraryBook({ edition: sutra }) {
   const { tx } = useSite()
   const simplified = sutra.locale === 'zh-cn'
   const cover = simplified ? sutra.resources?.simplified : sutra.resources?.catalog
+  const readLabel = sutra.isExcerpt ? tx('閱讀選段', '阅读选段') : tx('閱讀全文', '阅读全文')
   const bookPath = sutra.path
   const [paragraph, setParagraph] = useState(null)
   useEffect(() => {
@@ -44,8 +45,9 @@ function LibraryBook({ edition: sutra }) {
       <a
         className="library-photo"
         href={bookPath}
-        aria-label={sutra.motherTitle && sutra.contentKind !== 'dharani' ? tx('閱讀', '阅读') + '〈' + sutra.title + '〉' : cover
-          ? `${cover.category} · ${cover.shortName}｜${tx('閱讀全文', '阅读全文')}`
+        aria-label={sutra.contentKind === 'chapter' || sutra.contentKind === 'sutra' || (sutra.motherTitle && sutra.contentKind !== 'dharani' && sutra.titleBrackets !== 'book')
+          ? tx('閱讀', '阅读') + readingEntryTitle(sutra, sutra.title) : cover
+          ? `${cover.category} · ${cover.shortName}｜${readLabel}`
           : `${tx('閱讀', '阅读')}《${sutra.title}》`}
       >
         <CatalogCover edition={sutra} simplified={simplified} />
@@ -70,7 +72,7 @@ function LibraryBook({ edition: sutra }) {
               if (paragraph) trackReaderUse('resume_selected', sutra.id)
             }}
           >
-            {paragraph ? tx('繼續閱讀', '继续阅读') : tx('閱讀全文', '阅读全文')}
+            {paragraph ? tx('繼續閱讀', '继续阅读') : readLabel}
             <ArrowRight size={16} />
           </a>
           {paragraph ? (

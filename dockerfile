@@ -2,7 +2,7 @@
 ## Stage 1: Build with Node
 ## ---------------------------------------
 ARG VITE_DEPLOYMENT_ENV=production
-FROM node:20-alpine AS builder
+FROM node:20-alpine AS dependencies
 
 WORKDIR /app
 
@@ -31,6 +31,7 @@ ENV VITE_META_PIXEL_ID=${VITE_META_PIXEL_ID}
 COPY package*.json ./
 RUN npm ci
 
+FROM dependencies AS builder
 # Copy source and build
 COPY . .
 RUN npm run build

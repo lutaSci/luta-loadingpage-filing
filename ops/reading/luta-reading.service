@@ -1,0 +1,12 @@
+[Unit]
+Description=Verify or promote the next approved reading
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/luta-reading/install.json
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=25min
+WorkingDirectory=/home/luta-loadingpage-filing
+ExecStart=/usr/bin/python3 -B /opt/luta-reading/release.py

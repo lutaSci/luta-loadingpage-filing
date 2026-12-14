@@ -23,7 +23,7 @@ test('all catalogue pages have complete indexable reading structures and discove
     for (const [id] of edition.outline) assert.ok(ids.has(id), `${edition.path}: missing outline ${id}`)
     for (const question of edition.questions || []) assert.ok(ids.has(question.target), `${edition.path}: question target`)
     assert.ok(html.includes('class="script-switch"'), `${edition.path}: missing script switch`)
-    const fullAudio = Boolean(edition.resources.audio?.src && edition.paragraphs.every(p => edition.resources.paragraphs[p.id]?.audio))
+    const fullAudio = Boolean(edition.resources.audio?.src && (edition.resources.audio.format === 'annotated-full' || edition.paragraphs.every(p => edition.resources.paragraphs[p.id]?.audio)))
     assert.equal(html.includes('id="listen"'), fullAudio, `${edition.path}: listening control disagrees with available materials`)
     assert.equal((html.match(/class="plain-text"/g) || []).length,
       edition.paragraphs.filter(p => edition.resources.paragraphs[p.id]?.plain?.[edition.locale === 'zh-cn' ? 'hans' : 'hant']).length)

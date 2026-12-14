@@ -13,7 +13,7 @@ import {
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { trackReaderUse } from '../lib/analytics.js'
-import { editions, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
+import { editions, readingEntryTitle, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import useMenu from './useMenu.js'
 import './theme.css'
@@ -70,12 +70,13 @@ function Wordmark() {
 }
 
 function ReadingBookLinks({ mobile = false, onNavigate }) {
-  const { tx, locale, editionId } = useSite()
+  const { tx, locale } = useSite()
+  const currentPath = useLocation().pathname.replace(/\/+$/, '')
   return editions.filter(book => book.locale === locale).map(book => (
     <a key={book.path} href={book.path} className={mobile ? 'site-mobile-book' : undefined}
-      aria-current={editionId === book.id ? 'page' : undefined} onClick={onNavigate}>
+      aria-current={currentPath === book.path ? 'page' : undefined} onClick={onNavigate}>
       <BookOpen size={mobile ? 16 : 17} />
-      {tx('讀', '读')}{book.motherTitle && book.contentKind !== 'dharani' ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}
+      {tx('讀', '读')}{readingEntryTitle(book)}
       {!mobile && <ArrowRight size={14} />}
     </a>
   ))
@@ -318,7 +319,7 @@ function SiteFooter() {
           <h2>{tx('經典閱讀', '经典阅读')}</h2>
           <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
           {editions.filter(book => book.locale === locale).map(book =>
-            <a key={book.path} href={book.path}>{book.motherTitle && book.contentKind !== 'dharani' ? '〈' + book.alternateName + '〉' : '《' + book.alternateName + '》'}全文</a>
+            <a key={book.path} href={book.path}>{readingEntryTitle(book)}{book.isExcerpt ? tx('選讀', '选读') : '全文'}</a>
           )}
           <ActionLink chooseStore id="download-options" className="text-link">
             {tx('選擇 App 下載方式', '选择 App 下载方式')}

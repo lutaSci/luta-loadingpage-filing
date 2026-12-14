@@ -234,6 +234,9 @@
   transform: rotate(180deg);
 }
 .site-book-links {
+  max-height: min(70dvh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   position: absolute;
   top: calc(100% + 8px);
   left: 50%;
@@ -357,6 +360,14 @@
 }
 .catalog-cover b span:first-child {
   font-size: 27.7cqw;
+}
+.catalog-cover b:has(> span:nth-child(6)) {
+  /* Reserve a double-size initial and a bottom margin within the cover. */
+  font-size: min(13.9cqw, calc(98cqw / (var(--cover-title-length) + 1)));
+  line-height: 1.08;
+}
+.catalog-cover b:has(> span:nth-child(6)) span:first-child {
+  font-size: 2em;
 }
 .site-chip {
   display: inline-flex;
@@ -723,6 +734,9 @@ html:has(.download-fallback:is(:target, [data-opening])) { overflow: hidden; }
     justify-self: center;
   }
   .site-mobile-menu:not([hidden]) {
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: grid;
     gap: 2px;
     padding: 13px 18px 18px;

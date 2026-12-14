@@ -341,7 +341,9 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
   const { resources } = sutra
   const materials = resources?.paragraphs
   const canListen = Boolean(resources?.audio?.src && resources.audio.duration)
-  const fullAudio = canListen && sutra.paragraphs.every((p) => materials?.[p.id]?.audio)
+  const annotatedRecording = resources?.audio?.format === 'annotated-full'
+  const fullAudio = canListen && (annotatedRecording || sutra.paragraphs.every((p) => materials?.[p.id]?.audio))
+  const listenLabel = annotatedRecording ? tx('聽含註朗讀', '听含注朗读') : tx('聽全文', '听全文')
   const hasPlain = sutra.paragraphs.some((p) => materials?.[p.id]?.plain?.[script])
   const simplified = script === 'hans' && resources?.simplified
   const title = simplified?.title || sutra.title
@@ -426,12 +428,12 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                 {fullAudio && (
                   <button
                     id="listen"
-                    aria-label={listening?.scope === 'all' ? tx('暫停全文', '暂停全文') : tx('聽全文', '听全文')}
+                    aria-label={listening?.scope === 'all' ? tx('暫停全文', '暂停全文') : listenLabel}
                     aria-pressed={listening?.scope === 'all'}
                     onClick={() => audio.current.toggle('all')}
                   >
                     {listening?.scope === 'all' ? <Pause size={15} /> : <Headphones size={15} />}
-                    {listening?.scope === 'all' ? tx('暫停', '暂停') : tx('聽', '听')}
+                    {listening?.scope === 'all' ? tx('暫停', '暂停') : annotatedRecording ? listenLabel : tx('聽', '听')}
                   </button>
                 )}
                 {hasPlain && (
