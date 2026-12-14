@@ -71,7 +71,7 @@ if [[ "${1:-}" == --reading-build ]]; then
   sed -n '/^FROM nginx:/,$p' "$2/dockerfile" | \
     sed 's|COPY --from=builder /app/dist|COPY output|' > "$2/reading.dockerfile"
   printf '*\n!output/\n!output/**\n!src/lib/chineseLocale.js\n!nginx.conf\n!ops/qa/nginx.conf\n' > "$2/reading.dockerfile.dockerignore"
-  exec docker build -f "$2/reading.dockerfile" -t "$3" "$2"
+  exec docker build --build-arg VITE_DEPLOYMENT_ENV=production -f "$2/reading.dockerfile" -t "$3" "$2"
 fi
 
 # An unexpanded public checkout would remove the privately scheduled books.
