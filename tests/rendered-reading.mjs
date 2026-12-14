@@ -35,6 +35,11 @@ export function validateRenderedReading(html, edition) {
       ['first-reading', [notes.firstReading.title, notes.firstReading.description]],
       ['supplementary', [notes.supplementary.title, notes.supplementary.description, ...(notes.materialCredit ? [notes.materialCredit] : [])]],
     ]) for (const value of values) hasText(sections.get(id) || '', value, id)
+    for (const link of notes.supplementary.links || []) {
+      const section = sections.get('supplementary')
+      assert.ok(section.includes(`href="${escape(link.href)}"`), `Missing supplementary link: ${link.href}`)
+      hasText(section, link.label, 'supplementary link label')
+    }
   }
   const expected = notes ? notes.supplementary.items : edition.prefaces.map((item, i) => ({
     id: 'preface-' + (i + 1),

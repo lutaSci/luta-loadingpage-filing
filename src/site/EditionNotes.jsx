@@ -69,6 +69,7 @@ export default function EditionNotes({ edition, citations, onReturn }) {
             </div>
           </details>
         ))}
+        {notes.supplementary.links?.map(link => <ArrowLink key={link.href} href={link.href}>{link.label}</ArrowLink>)}
         <p className="book-credit">{edition.sourceNote} {tx('本頁正文範圍：', '本页正文范围：')}
           <a href={textSource(sourceRange.start, edition)}>{sourceRange.start}</a> 至 <a href={textSource(sourceRange.end, edition)}>{sourceRange.end}</a>。
         </p>

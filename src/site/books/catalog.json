@@ -500,5 +500,88 @@
         }
       }
     }
+  },
+  {
+    "id": "T0366",
+    "teiId": "T12n0366",
+    "pageId": "amitabha-sutra",
+    "locale": "zh-tw",
+    "path": "/global/zh-tw/sutras/amitabha-sutra",
+    "version": "2026-12-12-r2",
+    "contentVersion": "2026-12-12-r2",
+    "reviewStatus": "approved",
+    "showContentVersion": false,
+    "volume": "T12",
+    "titleLine": "0346b25",
+    "catalogUUID": "d7136ca6-53ef-413d-a317-b434b062eed2",
+    "editionDetails": "edition-source",
+    "sourceDate": "2026-08-05",
+    "source": "https://github.com/cbeta-org/xml-p5/blob/7a838f655fbcc8232caccf9c155857e658452779/T/T12/T12n0366.xml",
+    "sourceRange": {
+      "start": "0346b28",
+      "end": "0348a28"
+    },
+    "sourceDownload": "/reading-sources/T12n0366.xml",
+    "sourceSha256": "be36c7ebd584fe0a231c7fe832d108bcb10f3d298ae0c9c68332ab2fa7ab03f2",
+    "title": "佛說阿彌陀經",
+    "alternateName": "阿彌陀經",
+    "translator": "姚秦龜茲三藏鳩摩羅什譯",
+    "translatorName": "鳩摩羅什",
+    "volumeLabel": "大正藏第十二冊",
+    "scopeLabel": "全經｜鳩摩羅什譯本",
+    "introduction": "閱讀鳩摩羅什譯《佛說阿彌陀經》全文，對照 App 白話與朗讀，從「一心不亂」回到經文前後文。附 CBETA T0366 出處。",
+    "topics": [
+      [
+        "single-minded",
+        "「一心不亂」出自哪一段？"
+      ],
+      [
+        "pure-land",
+        "《阿彌陀經》如何介紹極樂世界？"
+      ]
+    ],
+    "seo": {
+      "title": "阿彌陀經全文、白話與朗讀｜鳩摩羅什譯本｜汝塔",
+      "description": "閱讀鳩摩羅什譯《佛說阿彌陀經》全文，對照 App 白話與朗讀，從「一心不亂」回到經文前後文。附 CBETA T0366 出處。"
+    },
+    "resources": {
+      "catalog": {
+        "shortName": "阿彌陀經",
+        "category": "經",
+        "color": "#D68B4E",
+        "cover": "/reading-media/amitabha-sutra-cover.png"
+      },
+      "simplified": {
+        "title": "佛说阿弥陀经",
+        "translator": "姚秦龟兹三藏鸠摩罗什译",
+        "shortName": "阿弥陀经",
+        "category": "经"
+      }
+    },
+    "localized": {
+      "zh-cn": {
+        "title": "佛说阿弥陀经",
+        "alternateName": "阿弥陀经",
+        "translator": "姚秦龟兹三藏鸠摩罗什译",
+        "translatorName": "鸠摩罗什",
+        "volumeLabel": "大正藏第十二册",
+        "scopeLabel": "全经｜鸠摩罗什译本",
+        "introduction": "阅读鸠摩罗什译《佛说阿弥陀经》全文，对照 App 白话与朗读，从「一心不乱」回到经文前后文。附 CBETA T0366 出处。",
+        "topics": [
+          [
+            "single-minded",
+            "「一心不乱」出自哪一段？"
+          ],
+          [
+            "pure-land",
+            "《阿弥陀经》如何介绍极乐世界？"
+          ]
+        ],
+        "seo": {
+          "title": "阿弥陀经全文、白话与朗读｜鸠摩罗什译本｜汝塔",
+          "description": "阅读鸠摩罗什译《佛说阿弥陀经》全文，对照 App 白话与朗读，从「一心不乱」回到经文前后文。附 CBETA T0366 出处。"
+        }
+      }
+    }
   }
 ]
