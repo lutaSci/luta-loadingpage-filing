@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from materialize import BEIJING, require
 
 ORIGIN = 'https://lutaai.com'
+# The fixed queue starts at P08. P06 and P07 were published before the switch.
+PRIOR_TITLES = ['《药师琉璃光如来本愿功德经》', '《佛说阿弥陀经》']
 
 
 def beijing(value):
@@ -41,32 +43,36 @@ def card(items, receipts, index):
     started = beijing(receipt['started'])
     published = beijing(receipt['verified'])
     scope = item['book']['localized']['zh-cn']['scopeLabel']
-    links = ' · '.join(f'[{label}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
+    links = ' ｜ '.join(f'[{label}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
                        for locale, label in [('zh-cn', '简体原文'), ('zh-tw', '繁体原文')])
     elements = []
 
     def markdown(content):
         elements.append({'tag': 'markdown', 'content': content})
 
-    markdown(f'**{name(item)}**\n{scope}\n'
-             f'发布时间（北京时间） {started:%Y-%m-%d %H:%M:%S} 开始切换\n'
-             f'正式站验证通过 {published:%Y-%m-%d %H:%M:%S}\n{links}')
+    verified_time = published.strftime('%H:%M:%S' if published.date() == started.date() else '%Y-%m-%d %H:%M:%S')
+    markdown(f'**{name(item)}**\n{scope}\n\n'
+             f'**{started:%Y 年 %m 月 %d 日}**（北京时间）\n'
+             f'{started:%H:%M:%S} 开始发布 · {verified_time} 官网验证通过\n{links}')
     # A delayed delivery must not list already released books as upcoming.
     remaining = items[len(receipts):]
+    previous = (PRIOR_TITLES + [name(row) for row in items[:index]])[-2:]
+    total = int(items[-1]['plan'][1:])
+    elements.append({'tag': 'hr'})
+    markdown(f'📚 **本期进度**\n**已发布 {total - len(remaining)} / {total} 篇** · 待发布 {len(remaining)} 篇\n'
+             f'此前两篇分别为{"".join(previous)}。\n[查看阅读专区 →]({ORIGIN}/global/zh-cn/sutras)')
+    elements.append({'tag': 'hr'})
     if remaining:
         days = {}
         for row in remaining:
             when = beijing(row['slot'])
             days.setdefault(when.date(), {})[when.hour] = name(row)
-        markdown(f'**后续排期 · 还剩 {len(remaining)} 篇**（北京时间）')
-        # The Markdown renderer paginates after five data rows.
+        markdown('📅 **后续排期**（北京时间）')
         lines = [f'| {day:%m/%d} | {day_items.get(8, "—")} | {day_items.get(22, "—")} |'
                  for day, day_items in days.items()]
-        for first in range(0, len(lines), 5):
-            markdown('| 日期 | 08:00 | 22:00 |\n| --- | --- | --- |\n' +
-                     '\n'.join(lines[first:first + 5]))
+        markdown('| 日期 | 08:00 | 22:00 |\n| --- | --- | --- |\n' + '\n'.join(lines))
     else:
         markdown('本期经文已全部发布。')
     return {'schema': '2.0', 'config': {'enable_forward': False},
-            'header': {'template': 'green', 'title': {'tag': 'plain_text', 'content': '汝塔官网 · 经文已发布'}},
+            'header': {'template': 'green', 'title': {'tag': 'plain_text', 'content': '✅ 汝塔官网 · 经文已发布'}},
             'body': {'elements': elements}}
