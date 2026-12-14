@@ -95,6 +95,7 @@ export function subscribeMeasurementConsentSettings(listener, runtimeWindow = gl
 }
 
 const readerConsentKey = 'luta.usage.reading.v1'
+const readerConsentEvent = 'luta:reader-measurement-changed'
 const readerOptOut = new WeakSet()
 export function readerMeasurementAllowed(storage = defaultStorage()) {
     if (!storage || readerOptOut.has(storage)) return false
@@ -102,11 +103,36 @@ export function readerMeasurementAllowed(storage = defaultStorage()) {
 }
 
 export function setReaderMeasurementAllowed(allowed, storage = defaultStorage()) {
-    if (!storage) return false
-    if (!allowed) readerOptOut.add(storage)
-    try {
-        storage.setItem(readerConsentKey, allowed ? 'granted' : 'denied')
-        if (storage.getItem(readerConsentKey) === (allowed ? 'granted' : 'denied')) readerOptOut.delete(storage)
-    } catch { /* A failed write must not restore an earlier opt-in. */ }
-    return readerMeasurementAllowed(storage)
+    if (storage) {
+        if (!allowed) readerOptOut.add(storage)
+        try {
+            const value = allowed ? 'granted' : 'denied'
+            storage.setItem(readerConsentKey, value)
+            if (storage.getItem(readerConsentKey) === value) readerOptOut.delete(storage)
+        } catch { /* A failed write must not restore an earlier opt-in. */ }
+    }
+    const granted = readerMeasurementAllowed(storage)
+    if (storage === defaultStorage()) {
+        globalThis.window?.dispatchEvent(new CustomEvent(readerConsentEvent, { detail: granted }))
+    }
+    return granted
+}
+
+export function subscribeReaderMeasurement(listener) {
+    const runtime = globalThis.window
+    if (!runtime?.addEventListener) return () => {}
+    // The browser only sends storage events to other documents. Deliver an
+    // intervening withdrawal even if a later grant is already in storage.
+    const local = event => listener(event.detail === true && readerMeasurementAllowed())
+    const remote = event => {
+        if (event.storageArea !== defaultStorage()) return
+        if (event.key !== readerConsentKey && event.key !== null) return
+        listener(event.newValue === 'granted' && readerMeasurementAllowed())
+    }
+    runtime.addEventListener(readerConsentEvent, local)
+    runtime.addEventListener('storage', remote)
+    return () => {
+        runtime.removeEventListener(readerConsentEvent, local)
+        runtime.removeEventListener('storage', remote)
+    }
 }

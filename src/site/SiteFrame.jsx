@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
@@ -8,6 +8,7 @@ import { localizedPageHref } from '../lib/pageLocale.js'
 import {
   readerMeasurementAllowed,
   setReaderMeasurementAllowed,
+  subscribeReaderMeasurement,
   requestMeasurementConsentSettings,
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
@@ -220,21 +221,16 @@ export function SectionTitle({ label, title, children }) {
 
 function PrivacySettings() {
   const { tx } = useSite()
-  const [allowed, setAllowed] = useState(false)
+  const allowed = useSyncExternalStore(subscribeReaderMeasurement, readerMeasurementAllowed, () => false)
   return (
-    <details
-      className="footer-privacy"
-      onToggle={(e) => {
-        if (e.currentTarget.open) setAllowed(readerMeasurementAllowed())
-      }}
-    >
+    <details className="footer-privacy">
       <summary>{tx('隱私設定', '隐私设置')}</summary>
-      <button onClick={requestMeasurementConsentSettings}>{tx('廣告衡量設定', '广告衡量设置')}</button>
+      <button onClick={() => requestMeasurementConsentSettings()}>{tx('廣告衡量設定', '广告衡量设置')}</button>
       <label>
         <input
           type="checkbox"
           checked={allowed}
-          onChange={(e) => setAllowed(setReaderMeasurementAllowed(e.target.checked))}
+          onChange={(e) => setReaderMeasurementAllowed(e.target.checked)}
         />
         {tx('分享閱讀功能使用情況', '分享阅读功能使用情况')}
       </label>
