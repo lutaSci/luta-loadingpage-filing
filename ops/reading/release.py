@@ -1,0 +1,235 @@
+"""One private, pre-approved release train. No public endpoint or Git credentials."""
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from materialize import BEIJING, materialize, require, schedule, sha
+
+ROOT = Path('/var/lib/luta-reading')
+SITE = Path('/home/luta-loadingpage-filing')
+PUBLIC = 'https://lutaai.com'
+LOCAL = 'http://127.0.0.1:8000'
+FLAGS = ['.smart-link-homepage-surface.local', '.meta-pixel.local', '/home/caddy/Caddyfile']
+
+
+def now():
+    return datetime.now(BEIJING)
+
+
+def run(*args, cwd=None, timeout=90):
+    return subprocess.check_output(args, cwd=cwd, timeout=timeout, text=True).strip()
+
+
+def load(file):
+    return json.loads(file.read_bytes())
+
+
+def save(file, value):
+    tmp = file.with_suffix('.tmp')
+    with tmp.open('w') as out:
+        json.dump(value, out, indent=2, ensure_ascii=False)
+        out.flush()
+        os.fsync(out.fileno())
+    os.replace(tmp, file)
+
+
+def image():
+    return run('docker', 'inspect', '-f', '{{.Image}}', 'applanding')
+
+
+def config(site):
+    return [sha((site / name).read_bytes()) for name in FLAGS]
+
+
+def check_host(site, pin):
+    require(run('git', 'rev-parse', 'HEAD', cwd=site) == pin['commit'], 'website base moved')
+    require(not run('git', 'status', '--porcelain', '--untracked-files=all', cwd=site), 'website checkout dirty')
+    require(config(site) == pin['flags'], 'deployment settings changed')
+
+
+def prepare(site, root, pin, rows):
+    # The context contains the current public checkout and only the approved prefix.
+    require(shutil.disk_usage(root).free > 3 * 1024**3, 'low disk')
+    tag = 'luta-reading:' + pin['manifest'][:12] + '-' + rows[-1]['plan'].lower()
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        with tempfile.TemporaryFile(dir=root) as archive:
+            subprocess.run(['git', 'archive', pin['commit']], cwd=site, stdout=archive, check=True)
+            archive.seek(0)
+            subprocess.run(['tar', '-xf', '-', '-C', tmp], stdin=archive, check=True)
+        materialize(Path(tmp), root / 'approved', rows)
+        subprocess.run(['bash', 'deploy.sh', '--reading-build', tmp, tag], cwd=site, check=True, timeout=1200)
+    return run('docker', 'image', 'inspect', '-f', '{{.Id}}', tag)
+
+
+def get(base, path):
+    return subprocess.check_output(['curl', '-fsS', '--max-time', '20', '--compressed', base + path], timeout=25)
+
+
+def verify(base, rows, all_rows):
+    get(base, '/healthz')
+    sitemap = get(base, '/sitemap.xml').decode()
+    require(sitemap.count('/sutras/') == 2 * (8 + len(rows)), 'sitemap count')
+    for i, item in enumerate(all_rows):
+        for path in item['baselines']:
+            require((PUBLIC + path + '</loc>' in sitemap) == (i < len(rows)), 'wrong sitemap prefix')
+    latest = rows[-1]
+    for url, baseline in latest['baselines'].items():
+        text = get(base, url).decode()
+        require('rel="canonical" href="' + PUBLIC + url + '"' in text and 'name="robots" content="noindex' not in text, 'indexing')
+        require(text.count('data-sutra-paragraph=') == baseline['paragraphCount'], 'paragraphs')
+        require('cbeta.org' in text and 'id="text"' in text and 'id="verse-source"' in text, 'source')
+        require('id="' + baseline['anchor'] + '"' in text, 'sharing anchor')
+        library = url.rsplit('/', 1)[0]
+        for page in [library, library.rsplit('/', 1)[0]]:
+            require('href="' + url + '"' in get(base, page).decode(), 'entry')
+    for path, digest in baseline['assets'].items():
+        require(sha(get(base, path)) == digest, 'asset ' + path)
+
+
+def probe(candidate, rows, all_rows):
+    # Loopback only, no production volume, compose project or public listener.
+    cid = run('docker', 'run', '--pull=never', '--rm', '-d', '-p', '127.0.0.1::80', candidate)
+    try:
+        endpoint = 'http://' + run('docker', 'port', cid, '80/tcp')
+        require(endpoint.startswith('http://127.0.0.1:'), 'not loopback')
+        wait_ready(endpoint)
+        verify(endpoint, rows, all_rows)
+    finally:
+        run('docker', 'rm', '-f', cid)
+
+
+def wait_ready(endpoint):
+    for _ in range(30):
+        try:
+            get(endpoint, '/healthz')
+            return
+        except subprocess.SubprocessError:
+            time.sleep(1)
+    raise RuntimeError('not healthy')
+
+
+def switch(site, root, target):
+    # Resolve by immutable local ID. Never pull an image or rebuild at promotion.
+    require(run('docker', 'image', 'inspect', '-f', '{{.Id}}', target) == target, 'image unavailable')
+    tag = 'luta-reading:release-' + target.split(':')[1]
+    run('docker', 'tag', target, tag)
+    override = root / 'image.json'
+    save(override, {'services': {'app': {'image': tag}}})
+    run('docker', 'compose', '-p', 'luta-loadingpage-filing', '-f', 'docker-compose.yml',
+        '-f', str(override), 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
+        '--wait', '--wait-timeout', '75', 'app', cwd=site, timeout=120)
+    require(image() == target, 'compose image changed')
+
+
+class Host:
+    def __init__(self, site, root, pin, items):
+        self.site, self.root, self.pin, self.items = site, root, pin, items
+
+    def check(self):
+        check_host(self.site, self.pin)
+        require(run('timedatectl', 'show', '-p', 'NTPSynchronized', '--value') == 'yes', 'clock unsynchronized')
+        return image()
+
+    def stage(self, count):
+        rows = self.items[:count]
+        candidate = prepare(self.site, self.root, self.pin, rows)
+        probe(candidate, rows, self.items)
+        return candidate
+
+    def promote(self, target):
+        switch(self.site, self.root, target)
+
+    def confirm(self, count):
+        require(run('docker', 'inspect', '-f', '{{.State.Health.Status}}', 'applanding') == 'healthy', 'unhealthy app')
+        for base in (LOCAL, PUBLIC):
+            if count:
+                verify(base, self.items[:count], self.items)
+            else:
+                get(base, '/healthz')
+                require(get(base, '/sitemap.xml').count(b'/sutras/') == 16, 'base site')
+
+
+def tick(root, items, host, clock=now):
+    state = root / 'state.json'
+    data = load(state)
+    receipts = data['receipts']
+    count = len(receipts)
+    require([r['plan'] for r in receipts] == [r['plan'] for r in items[:count]], 'invalid sequence')
+    if count == len(items) or (root / 'hold').exists():
+        return
+    row = items[count]
+    due = datetime.fromisoformat(row['slot'])
+    at = clock()
+    # No catch-up outside the bounded retry window. Never consume the next slot.
+    if at < due - timedelta(minutes=75) and not data.get('pending'):
+        return
+    current = host.check()
+    if current == data['live'] and data.get('pending'):
+        # A process may die after the intent write but before Compose ran.
+        # Confirm the previous public catalogue before allowing a bounded retry.
+        require(data['attempts'] < 3, 'switch retry limit')
+        host.confirm(count)
+        del data['pending']
+    if not data.get('pending'):
+        require(current == data['live'], 'unexpected manual deployment')
+        require(at < due + timedelta(minutes=30), 'missed slot; reconcile')
+        if not data.get('prepared'):
+            require(data.get('builds', 0) < 3, 'preparation retry limit')
+            data['builds'] = data.get('builds', 0) + 1
+            save(state, data)
+            data['prepared'] = host.stage(count + 1)
+            save(state, data)
+            return
+        if at < due:
+            return
+        data['attempts'] = data.get('attempts', 0) + 1
+        data['pending'] = at.isoformat()
+        save(state, data)  # write ahead of the only change to the public site
+        require(host.check() == current and not (root / 'hold').exists(), 'state changed')
+        host.promote(data['prepared'])
+    actual = host.check()
+    require(actual == data['prepared'], 'interrupted switch; inspect before retry')
+    try:
+        host.confirm(count + 1)
+    except Exception:
+        data['failures'] = data.get('failures', 0) + 1
+        save(state, data)
+        if data['failures'] >= 3 and host.check() == actual:
+            (root / 'hold').write_text('verification failed; inspect rollback')
+            host.promote(data['live'])
+            host.confirm(count)
+        raise
+    require(host.check() == actual, 'changed during verification')
+    receipts.append(dict(plan=row['plan'], slot=row['slot'], version=row['book']['version'],
+                         urls=[PUBLIC + u for u in row['baselines']], started=data['pending'],
+                         verified=clock().isoformat(), previous=data['live'], image=actual))
+    save(state, dict(live=actual, receipts=receipts))
+    if (root / 'failure.json').exists():
+        (root / 'failure.json').rename(root / (row['plan'] + '-recovered.json'))
+    print('verified', row['plan'], flush=True)
+
+
+def main():
+    os.umask(0o077)
+    with (ROOT / 'release.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        pin = load(ROOT / 'install.json')
+        try:
+            items = schedule(ROOT / 'approved', pin['manifest'])
+            host = Host(SITE, ROOT, pin, items)
+            tick(ROOT, items, host)
+            if len(load(ROOT / 'state.json')['receipts']) == len(items):
+                run('systemctl', 'disable', '--now', 'luta-reading.timer')
+        except Exception as exc:
+            save(ROOT / 'failure.json', {'at': now().isoformat(), 'error': str(exc)[:250]})
+            raise
+
+
+if __name__ == '__main__':
+    main()

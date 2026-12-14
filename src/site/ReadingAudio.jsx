@@ -55,7 +55,7 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
     setTime(t)
     if (el.currentTime >= range.end) el.pause()
     const current = edition.paragraphs.find((p) => paragraphs[p.id]?.audio?.end >= t)
-    onProgress(!el.paused && current ? { scope: range.id, paragraph: current.id } : null)
+    onProgress(el.paused ? null : { scope: range.id, paragraph: current?.id })
   }
   function close() {
     node.current.pause()
@@ -107,7 +107,7 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
             <span role="status">{tx('音訊載入失敗，請再按播放。', '音频加载失败，请再按播放。')}</span>
           ) : (
             <>
-              <span>{range.id === 'all' ? '全文' : '第 ' + number + ' 段'}</span>
+              <span>{range.id === 'all' ? (audio.format === 'annotated-full' ? tx('含註全文', '含注全文') : '全文') : '第 ' + number + ' 段'}</span>
               <input
                 type="range"
                 min="0"

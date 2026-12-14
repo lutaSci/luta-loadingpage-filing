@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the signed-off reading queue on Beijing minute boundaries
+
+[Timer]
+OnCalendar=*-*-* *:*:00 Asia/Shanghai
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+
+[Install]
+WantedBy=timers.target

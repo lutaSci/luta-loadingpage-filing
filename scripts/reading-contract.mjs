@@ -26,6 +26,14 @@ export function validateEdition(edition, baseline) {
   assert.ok(edition.source && edition.sourceSha256 && edition.teiId, `${label}: source missing`)
   assert.ok(edition.paragraphs.length > 0, `${label}: text missing`)
   const ids = new Set()
+  const gaps = baseline.reviewedGaps || {}
+  if (baseline.reviewedGaps) {
+    assert.ok(baseline.reviewedPreviewSha256 && baseline.reviewEvidence, label + ': partial material review missing')
+    for (const key of ['plain', 'audio']) {
+      const missing = edition.paragraphs.filter(p => !edition.resources.paragraphs[p.id]?.[key]).map(p => p.id)
+      assert.deepEqual(missing, gaps[key] || [], label + ': changed material coverage ' + key)
+    }
+  }
   let previousEnd = 0
   for (const paragraph of edition.paragraphs) {
     const add = id => { assert.ok(id && !ids.has(id), `${label}: duplicate/empty anchor ${id}`); ids.add(id) }
@@ -33,12 +41,12 @@ export function validateEdition(edition, baseline) {
     assert.ok(paragraph.text && paragraph.line && paragraph.phrases.length, `${label}: empty paragraph`)
     paragraph.phrases.forEach((_, i) => add(quoteId(paragraph, i)))
     const material = edition.resources.paragraphs?.[paragraph.id]
-    if (deferred.includes('plain')) assert.equal(material?.plain ?? null, null, `${label}: deferred plain text must remain absent`)
+    if (deferred.includes('plain') || gaps.plain?.includes(paragraph.id)) assert.equal(material?.plain ?? null, null, `${label}: deferred plain text must remain absent`)
     else assert.ok(material?.plain?.hant?.trim() && material?.plain?.hans?.trim(), `${label}: plain text missing at ${paragraph.id}`)
     assert.equal(material.simplified?.length, paragraph.phrases.length, `${label}: simplified mapping at ${paragraph.id}`)
     assert.ok(material.simplified.every(text => typeof text === 'string' && text.trim()), `${label}: simplified text missing`)
     const audio = material.audio
-    if (deferred.includes('audio')) {
+    if (deferred.includes('audio') || gaps.audio?.includes(paragraph.id)) {
       assert.equal(audio ?? null, null, `${label}: deferred paragraph audio must remain absent`)
       continue
     }

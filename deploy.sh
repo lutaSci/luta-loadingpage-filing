@@ -54,6 +54,32 @@ if [[ "$VITE_META_PIXEL_ENABLED" == "true" && ! "$VITE_META_PIXEL_ID" =~ ^[0-9]{
 fi
 export VITE_META_PIXEL_ENABLED VITE_META_PIXEL_ID
 
+# Private reading builds use the same production flags. Never launch a
+# container or change the public image from this build-only invocation.
+if [[ "${1:-}" == --reading-build ]]; then
+  [[ $# == 3 && "$3" =~ ^luta-reading:[a-z0-9-]+$ ]] || exit 2
+  docker build --target dependencies -f "$2/dockerfile" -t "$3-deps" \
+    --build-arg VITE_SMART_LINK_HOMEPAGE_SURFACE \
+    --build-arg VITE_GLOBAL_MOBILE_HANDOFF \
+    --build-arg VITE_META_PIXEL_ENABLED --build-arg VITE_META_PIXEL_ID "$2"
+  # Do not retain a full build layer for every prefix. Only export the
+  # tested public dist, never the private source tree or approval receipts.
+  mkdir "$2/output"
+  docker run --rm --memory=2g --cpus=1.5 --pull=never \
+    -v "$2:/input:ro" -v "$2/output:/output" "$3-deps" \
+    sh -ec 'cp -R /input/. .; npm run build; cp -a dist/. /output/; chmod -R a+rX /output'
+  sed -n '/^FROM nginx:/,$p' "$2/dockerfile" | \
+    sed 's|COPY --from=builder /app/dist|COPY output|' > "$2/reading.dockerfile"
+  printf '*\n!output/\n!output/**\n!src/lib/chineseLocale.js\n!nginx.conf\n!ops/qa/nginx.conf\n' > "$2/reading.dockerfile.dockerignore"
+  exec docker build --build-arg VITE_DEPLOYMENT_ENV=production -f "$2/reading.dockerfile" -t "$3" "$2"
+fi
+
+# An unexpanded public checkout would remove the privately scheduled books.
+if [[ -e /var/lib/luta-reading/install.json ]]; then
+  echo "[error] Scheduled readings installed. Preserve the released prefix per ops/reading/README.md." >&2
+  exit 1
+fi
+
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "[error] 发布目录存在未提交或未跟踪文件；请从干净的 release commit 发布"
   exit 1
