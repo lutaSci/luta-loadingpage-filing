@@ -162,6 +162,28 @@
       },
       "reviewedPreviewSha256": "231dee7d6082a665d9257fdde21852c34cb6ee807767df67e54179e335e3f3ad",
       "reviewEvidence": "2026-12-12 本人確認 App 白話 r2，T0450 第 56186 筆。僅變更發布版本與審閱狀態。"
+    },
+    "/global/zh-tw/sutras/amitabha-sutra": {
+      "paragraphCount": 27,
+      "editionSha256": "57dfea402789470e026fe155ba41d1b314d4a5b55f0bf9bb2ccc05945b6b93c1",
+      "assets": {
+        "/reading-media/amitabha-sutra.mp3": "595ae9a98f25a058e239834753d27136fbf83022ce844f3c736d50a58667c85c",
+        "/reading-media/amitabha-sutra-cover.png": "bc081fa70d5c0bbf0ad3d3c16e75fb8f0174a35db2f208413b3fec13fbc3bb80",
+        "/reading-sources/T12n0366.xml": "be36c7ebd584fe0a231c7fe832d108bcb10f3d298ae0c9c68332ab2fa7ab03f2"
+      },
+      "reviewedPreviewSha256": "8ca93d5a632539abf9eb3dc747dda5877fa553ec1129906af78028714be797ff",
+      "reviewEvidence": "2026-12-11 本人確認整頁，12-12 確認 T0366 第 27707、27760 筆 App 白話 r2。僅變更發布版本與審閱狀態。"
+    },
+    "/global/zh-cn/sutras/amitabha-sutra": {
+      "paragraphCount": 27,
+      "editionSha256": "45168901aaa16dcee0573e8f1ae342760bb6e4ff4722e049f5f6d192a0140d5d",
+      "assets": {
+        "/reading-media/amitabha-sutra.mp3": "595ae9a98f25a058e239834753d27136fbf83022ce844f3c736d50a58667c85c",
+        "/reading-media/amitabha-sutra-cover.png": "bc081fa70d5c0bbf0ad3d3c16e75fb8f0174a35db2f208413b3fec13fbc3bb80",
+        "/reading-sources/T12n0366.xml": "be36c7ebd584fe0a231c7fe832d108bcb10f3d298ae0c9c68332ab2fa7ab03f2"
+      },
+      "reviewedPreviewSha256": "633b95c51a24ac1bb79de21354e37abb940f4f4fc4f996cca4acd8afdbcad359",
+      "reviewEvidence": "2026-12-11 本人確認整頁，12-12 確認 T0366 第 27707、27760 筆 App 白話 r2。僅變更發布版本與審閱狀態。"
     }
   }
 }

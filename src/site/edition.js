@@ -58,6 +58,7 @@ const cnSutra = {
   },
 }
 const bookFiles = {
+  'amitabha-sutra': () => import('./books/amitabha-sutra.json', { with: { type: 'json' } }),
   'medicine-buddha-sutra': () => import('./books/medicine-buddha-sutra.json', { with: { type: 'json' } }),
   'great-compassion-dharani': () => import('./books/great-compassion-dharani.json', { with: { type: 'json' } }),
   'rebirth-dharani': () => import('./books/rebirth-dharani.json', { with: { type: 'json' } }),
