@@ -1,0 +1,23 @@
+[Unit]
+Description=Notify the product team only after reading verification
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/luta-reading-notice/bot.json
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -EsB /opt/luta-reading-notice/feishu_notice.py
+TimeoutStartSec=150
+StateDirectory=luta-reading-notice
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

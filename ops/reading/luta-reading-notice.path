@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the atomic reading release ledger for verified releases
+
+[Path]
+PathChanged=/var/lib/luta-reading/state.json
+
+[Install]
+WantedBy=multi-user.target
