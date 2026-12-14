@@ -28,13 +28,22 @@ class Cards(unittest.TestCase):
             parts = card(items, receipts[:i+1], i)['body']['elements']
             header = parts[0]['content']
             self.assertIn(items[i]['plan'], header)
+            self.assertIn(beijing(receipts[i]['started']).strftime('%Y 年 %m 月 %d 日'), header)
             for key in ['started', 'verified']:
-                self.assertIn(beijing(receipts[i][key]).strftime('%Y-%m-%d %H:%M:%S'), header)
+                self.assertIn(beijing(receipts[i][key]).strftime('%H:%M:%S'), header)
             for url in receipts[i]['urls']:
                 self.assertIn(url, header)
-            for element in parts[2:]:
-                self.assertLessEqual(len(element['content'].splitlines()), 7)
-            future = '\n'.join(m['content'] for m in parts[1:])
+            self.assertEqual([m['tag'] for m in parts[:5]], ['markdown', 'hr', 'markdown', 'hr', 'markdown'])
+            progress = parts[2]['content']
+            self.assertIn(f'已发布 {i+8} / 30 篇', progress)
+            self.assertIn(f'待发布 {22-i} 篇', progress)
+            self.assertIn(ORIGIN + '/global/zh-cn/sutras)', progress)
+            self.assertNotIn(items[i]['plan'], progress)
+            for previous in items[max(0, i-2):i]:
+                self.assertIn(previous['plan'], progress)
+            future = '\n'.join(m['content'] for m in parts[4:])
+            self.assertEqual(future.count('| 日期 | 08:00 | 22:00 |'), int(i < 22))
+            self.assertEqual(len(parts), 6 if i < 22 else 5)
             self.assertNotIn('https:', future)
             for k, row in enumerate(items):
                 self.assertEqual(future.count(row['plan']), int(k > i))
@@ -45,6 +54,14 @@ class Cards(unittest.TestCase):
                     self.assertIn(row['plan'], line.split('|')[2 if t.hour == 8 else 3])
             self.assertEqual('全部发布' in future, i == 22)
         self.assertIn('选读', json.dumps(card(items, receipts[:1], 0), ensure_ascii=False))
+
+    def test_delayed_notice_uses_current_totals(self):
+        items, receipts = fixture()
+        parts = card(items, receipts[:2], 0)['body']['elements']
+        self.assertIn('已发布 9 / 30 篇', parts[2]['content'])
+        self.assertIn('《佛说阿弥陀经》', parts[2]['content'])
+        self.assertNotIn('P09', parts[5]['content'])
+        self.assertIn('| 12/15 | — | 《测试｜P10》 |', parts[5]['content'])
 
     def test_receipt_integrity(self):
         items, receipts = fixture()
