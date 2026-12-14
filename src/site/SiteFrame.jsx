@@ -12,6 +12,9 @@ import {
   requestMeasurementConsentSettings,
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
+import { getMarketingContent } from '../content/marketingLanding.js'
+import { trackStoreClick } from '../components/marketing/useStoreActionAdapter.js'
+import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { editions, readingEntryTitle, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useHydrating, useSite } from './SiteContext.js'
@@ -378,7 +381,10 @@ function SiteFooter() {
 
 // This fragment works on first paint, before React can handle a tap, and with scripts off.
 function DownloadFallback({ opening, close }) {
-  const { tx } = useSite()
+  const { tx, locale } = useSite()
+  const recordChoice = actionKey => {
+    trackStoreClick({ actionKey, placement: 'website_download' }, getMarketingContent(locale).locale)
+  }
   return (
     <div id={downloadAnchor} className="download-fallback" data-opening={opening || undefined} role="dialog" aria-modal="true" aria-labelledby="download-fallback-title">
       <div className="site-modal download-modal">
@@ -388,8 +394,8 @@ function DownloadFallback({ opening, close }) {
         }}><X size={17} /></a>
         <h2 id="download-fallback-title">{tx('下載汝塔 App', '下载汝塔 App')}</h2>
         <div className="modal-actions">
-          <a className="site-action" href={config.downloads.appStoreGlobal}>{tx('前往 App Store 下載', '前往 App Store 下载')}</a>
-          <a className="soft-action" href={config.downloads.googlePlay}>{tx('前往 Google Play 下載', '前往 Google Play 下载')}</a>
+          <a className="site-action" href={config.downloads.appStoreGlobal} onClick={() => recordChoice(MARKETING_ACTION_KEYS.APPLE_STORE)}>{tx('前往 App Store 下載', '前往 App Store 下载')}</a>
+          <a className="soft-action" href={config.downloads.googlePlay} onClick={() => recordChoice(MARKETING_ACTION_KEYS.GOOGLE_PLAY)}>{tx('前往 Google Play 下載', '前往 Google Play 下载')}</a>
         </div>
         <p className="download-fallback-status" role="status">{tx('正在載入下載方式…', '正在加载下载方式…')}</p>
       </div>
