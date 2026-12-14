@@ -20,6 +20,17 @@ import {
     resolveMarketingDevice,
 } from '../../lib/marketingStoreActions.js'
 
+export function trackStoreClick({ actionKey, placement }, locale, analyticsContext) {
+    const ctaTarget = MARKETING_CTA_TARGETS[actionKey]
+    if (!ctaTarget) return
+    trackWebsiteEvent('website_download_cta_clicked', {
+        ...analyticsContext,
+        locale,
+        cta_target: ctaTarget,
+        placement,
+    })
+}
+
 function openExternal(url) {
     if (!url) return
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -107,14 +118,7 @@ export function useStoreActionAdapter({
     }, [analyticsContext])
 
     const trackCta = useCallback((state) => {
-        const ctaTarget = MARKETING_CTA_TARGETS[state.actionKey]
-        if (!ctaTarget) return
-        trackWebsiteEvent('website_download_cta_clicked', {
-            ...analyticsContext,
-            locale,
-            cta_target: ctaTarget,
-            placement: state.placement,
-        })
+        trackStoreClick(state, locale, analyticsContext)
     }, [analyticsContext, locale])
 
     const appStoreHref = buildContinueUrl('apple', placement, market)
