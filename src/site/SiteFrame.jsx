@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
@@ -13,7 +13,8 @@ import {
 } from '../lib/measurementConsent.js'
 import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { getMarketingContent } from '../content/marketingLanding.js'
-import { trackStoreClick } from '../components/marketing/useStoreActionAdapter.js'
+import { observeDownloadOption } from './downloadOptionVisibility.js'
+import { trackStoreClick, trackStoreOption } from '../components/marketing/useStoreActionAdapter.js'
 import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { editions, readingEntryTitle, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
@@ -21,7 +22,6 @@ import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import useMenu from './useMenu.js'
 import './theme.css'
 
-const DownloadDialog = lazy(() => import('./DownloadDialog.jsx'))
 const downloadAnchor = 'download-app'
 
 export function ActionLink({
@@ -380,24 +380,37 @@ function SiteFooter() {
 }
 
 // This fragment works on first paint, before React can handle a tap, and with scripts off.
-function DownloadFallback({ opening, close }) {
-  const { tx, locale } = useSite()
-  const recordChoice = actionKey => {
-    trackStoreClick({ actionKey, placement: 'website_download' }, getMarketingContent(locale).locale)
+function DownloadFallback({ opening, close, seen, retry }) {
+  const { tx, locale, hydrating } = useSite()
+  const storeLocale = getMarketingContent(locale).locale
+  const linkProps = actionKey => {
+    // These native hrefs always point to the global stores, regardless of page language.
+    const state = { actionKey, placement: 'website_download', locale: storeLocale, market: 'global' }
+    const context = { download_path: 'fallback' }
+    return {
+      ref: seen ? node => observeDownloadOption(node, () => trackStoreOption(state, seen, context)) : null,
+      onClick: () => trackStoreClick(state, storeLocale, context),
+    }
   }
   return (
-    <div id={downloadAnchor} className="download-fallback" data-opening={opening || undefined} role="dialog" aria-modal="true" aria-labelledby="download-fallback-title">
+    <div id={downloadAnchor} className="download-fallback" data-opening={hydrating ? undefined : opening || !!retry} role="dialog" aria-modal="true" aria-labelledby="download-fallback-title">
       <div className="site-modal download-modal">
         <a className="site-close" href="#site-main" aria-label={tx('關閉', '关闭')} onClick={(event) => {
           event.preventDefault()
           close()
         }}><X size={17} /></a>
-        <h2 id="download-fallback-title">{tx('下載汝塔 App', '下载汝塔 App')}</h2>
-        <div className="modal-actions">
-          <a className="site-action" href={config.downloads.appStoreGlobal} onClick={() => recordChoice(MARKETING_ACTION_KEYS.APPLE_STORE)}>{tx('前往 App Store 下載', '前往 App Store 下载')}</a>
-          <a className="soft-action" href={config.downloads.googlePlay} onClick={() => recordChoice(MARKETING_ACTION_KEYS.GOOGLE_PLAY)}>{tx('前往 Google Play 下載', '前往 Google Play 下载')}</a>
-        </div>
-        <p className="download-fallback-status" role="status">{tx('正在載入下載方式…', '正在加载下载方式…')}</p>
+        <h2 id="download-fallback-title">{retry ? tx('暫時無法載入', '暂时无法加载') : tx('下載汝塔 App', '下载汝塔 App')}</h2>
+        {(!retry || opening) && (
+          <div className="modal-actions">
+            <a className="site-action" href={config.downloads.appStoreGlobal} {...linkProps(MARKETING_ACTION_KEYS.APPLE_STORE)}>{tx('前往 App Store 下載', '前往 App Store 下载')}</a>
+            <a className="soft-action" href={config.downloads.googlePlay} {...linkProps(MARKETING_ACTION_KEYS.GOOGLE_PLAY)}>{tx('前往 Google Play 下載', '前往 Google Play 下载')}</a>
+          </div>
+        )}
+        {retry ? (
+          <button type="button" className="soft-action" onClick={retry}>{tx('再試一次', '重试')}</button>
+        ) : (
+          <p className="download-fallback-status" role="status">{tx('正在載入下載方式…', '正在加载下载方式…')}</p>
+        )}
       </div>
     </div>
   )
@@ -412,6 +425,32 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
   const [handoff, openApp] = useState(null)
   const openedByFragment = location.hash === '#' + downloadAnchor
   const activeHandoff = handoff || (!hydrating && openedByFragment ? { intent: 'download' } : null)
+  // Keep the same round across lazy loading, hash re-renders and the dialog handoff.
+  const openPath = activeHandoff ? location.pathname.replace(/\/+$/, '') || '/' : null
+  const seen = useMemo(() => openPath ? new Set() : null, [openPath])
+  // Leaving through a native link can cancel the import. Keep the reader mounted
+  // and cache only a successful load, so retrying never replays the selection.
+  const [DownloadDialog, setDownloadDialog] = useState(null)
+  const [failedRound, setFailedRound] = useState(null)
+  const useRetryUrl = useRef(false)
+  const retry = seen && seen === failedRound ? () => setFailedRound(null) : null
+  useEffect(() => {
+    if (!seen || DownloadDialog || seen === failedRound) return
+    let active = true
+    // Some browsers remember a failed module URL until navigation. Vite emits
+    // a separate entry for the same source, loaded only after a failed attempt.
+    const pending = useRetryUrl.current ? import('./DownloadDialog.jsx?retry') : import('./DownloadDialog.jsx')
+    pending.then(
+      // A completed module is reusable after close. Only a failure belongs to this round.
+      ({ default: Dialog }) => setDownloadDialog(() => Dialog),
+      () => {
+        useRetryUrl.current = true
+        if (active) setFailedRound(seen)
+      },
+    )
+    return () => { active = false }
+  }, [seen, DownloadDialog, failedRound])
+
   function closeHandoff() {
     openApp(null)
     if (openedByFragment) {
@@ -455,11 +494,9 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
           {children}
         </main>
         <SiteFooter />
-        <DownloadFallback opening={handoff?.intent === 'download'} close={closeHandoff} />
-        {activeHandoff && (
-          <Suspense fallback={null}>
-            <DownloadDialog handoff={activeHandoff} region={downloadRegion} close={closeHandoff} />
-          </Suspense>
+        <DownloadFallback seen={seen} opening={activeHandoff?.intent === 'download'} close={closeHandoff} retry={retry} />
+        {activeHandoff && DownloadDialog && (
+          <DownloadDialog seen={seen} handoff={activeHandoff} region={downloadRegion} close={closeHandoff} />
         )}
       </div>
     </SiteContext.Provider>

@@ -311,10 +311,19 @@ const POSTHOG_URL_PROPERTIES = new Set([
 const POSTHOG_CAMPAIGN_PROPERTY_RE = /^(?:\$initial_|\$session_entry_)?utm_(?:source|medium|campaign|content|term)$/
 const POSTHOG_SENSITIVE_ATTRIBUTION_RE = /^(?:\$initial_|\$session_entry_)?(?:state|legacy_slug|invite_code|gclid|dclid|fbclid|msclkid|ttclid|twclid|li_fat_id)$/i
 
+// Keep this out of shared properties, attribution storage and the Google/Meta payloads.
+function allowsDownloadPath(event, path) {
+    if (!config.analytics.downloadPathEnabled || !config.analytics.posthogEnabled) return false
+    if (event === GOOGLE_CTA_EVENT_NAME && path === 'direct') return true
+    return (event === GOOGLE_CTA_EVENT_NAME || event === 'website_download_option_viewed')
+        && ['fallback', 'dialog', 'unknown'].includes(path)
+}
+
 export function sanitizePosthogCapture(data) {
     if (!data?.properties || typeof data.properties !== 'object') return data
 
     const properties = { ...data.properties }
+    if (!allowsDownloadPath(data.event, properties.download_path)) delete properties.download_path
     for (const [key, value] of Object.entries(properties)) {
         if (POSTHOG_URL_PROPERTIES.has(key)) {
             const safe = safeUrlProperty(value)
@@ -658,10 +667,14 @@ export const trackWebsiteEvent = (eventName, params = {}) => {
         ...websiteContext(),
         ...params,
     })
-    const captured = capturePosthogEvent(eventName, properties)
+    const posthogProperties = allowsDownloadPath(eventName, params?.download_path)
+        ? { ...properties, download_path: params.download_path }
+        : properties
+    const captured = capturePosthogEvent(eventName, posthogProperties)
     if (eventName === GOOGLE_CTA_EVENT_NAME) {
-        trackGoogleCta(properties)
-        trackMetaCta(properties)
+        // A failing third-party tag must not cancel the next provider or a store handoff.
+        try { trackGoogleCta(properties) } catch { /* best effort */ }
+        try { trackMetaCta(properties) } catch { /* best effort */ }
     }
     return captured
 }

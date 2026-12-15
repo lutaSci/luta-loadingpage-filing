@@ -80,6 +80,8 @@ export const config = {
     },
     analytics: {
         posthogEnabled: deployment.posthogEnabled,
+        // Off until the additional PostHog property is approved for this build.
+        downloadPathEnabled: import.meta.env?.VITE_POSTHOG_DOWNLOAD_PATH === 'true',
         posthogKey: import.meta.env?.VITE_POSTHOG_KEY || 'phc_AJ9WrJztG6H87z7xD7Xfa97abfCau4EbYXMSDUxo6Rsv',
         posthogHost: import.meta.env?.VITE_POSTHOG_HOST || 'https://posthog.lutaai.com',
         captureDevelopment: import.meta.env?.VITE_POSTHOG_CAPTURE_DEVELOPMENT === 'true',

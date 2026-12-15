@@ -9,6 +9,7 @@ from release import load, save, tick
 
 class Fake:
     def __init__(self):
+        self.pin = dict(commit='base', manifest='snapshot', flags=[])
         self.live = 'previous'
         self.switches = []
         self.fail = False

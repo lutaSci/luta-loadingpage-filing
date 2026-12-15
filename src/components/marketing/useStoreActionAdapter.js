@@ -20,6 +20,20 @@ import {
     resolveMarketingDevice,
 } from '../../lib/marketingStoreActions.js'
 
+export function trackStoreOption(state, seen, analyticsContext) {
+    const ctaTarget = MARKETING_CTA_TARGETS[state.actionKey]
+    if (!ctaTarget) return
+    const signature = `${state.locale}:${state.market}:${state.placement}:${state.actionKey}`
+    if (seen.has(signature)) return
+    seen.add(signature)
+    trackWebsiteEvent('website_download_option_viewed', {
+        ...analyticsContext,
+        locale: state.locale,
+        cta_target: ctaTarget,
+        placement: state.placement,
+    })
+}
+
 export function trackStoreClick({ actionKey, placement }, locale, analyticsContext) {
     const ctaTarget = MARKETING_CTA_TARGETS[actionKey]
     if (!ctaTarget) return
@@ -103,18 +117,8 @@ export function useStoreActionAdapter({
         ],
     )
 
-    const recordVisibleOption = useCallback((state) => {
-        const ctaTarget = MARKETING_CTA_TARGETS[state.actionKey]
-        if (!ctaTarget) return
-        const signature = `${state.locale}:${state.market}:${state.placement}:${state.actionKey}`
-        if (viewedOptions.current.has(signature)) return
-        viewedOptions.current.add(signature)
-        trackWebsiteEvent('website_download_option_viewed', {
-            ...analyticsContext,
-            locale: state.locale,
-            cta_target: ctaTarget,
-            placement: state.placement,
-        })
+    const recordVisibleOption = useCallback((state, seen = viewedOptions.current) => {
+        trackStoreOption(state, seen, analyticsContext)
     }, [analyticsContext])
 
     const trackCta = useCallback((state) => {
