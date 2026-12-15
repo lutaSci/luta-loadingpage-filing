@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { config } from '../../src/config/index.js'
 
@@ -10,16 +11,36 @@ const fallback = '.download-fallback'
 const dialog = 'dialog.download-modal[open]'
 const apple = config.downloads.appStoreGlobal
 const google = config.downloads.googlePlay
+const viewed = 'website_download_option_viewed'
+const clicked = 'website_download_cta_clicked'
+const pathEnabled = process.env.VITE_POSTHOG_DOWNLOAD_PATH === 'true'
+const posthogStub = `
+  let clean
+  export default {
+    init(_, options) { clean = options.before_send },
+    capture(event, properties) { window.observed.push(clean({ event, properties })) },
+  }
+`
+
+const events = (page, name) => page.evaluate(event => window.observed
+  .filter(row => row.event === event)
+  .map(row => [row.properties.cta_target, row.properties.download_path ?? null]), name)
+const pair = (target, path) => [target, pathEnabled ? path : null]
+const afterPaint = page => page.evaluate(() => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
 test.use({ offline: true, serviceWorkers: 'block' })
 
 // Simulate the production origin using only the build on disk. No external requests.
-async function openPage(page, path, scripts = true) {
+async function openPage(page, path, scripts = true, query = '?probe=private-marker') {
+  const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+  const sdk = '/' + manifest['node_modules/posthog-js/dist/module.js'].file
   let resume
   const gate = new Promise(resolve => { resume = resolve })
   await page.context().route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.origin !== origin) return route.abort()
+    if (url.pathname === sdk) return route.fulfill({ body: posthogStub, contentType: 'text/javascript' })
     if (url.pathname === path) {
       const folder = path === heart ? 'dist/documents' : 'dist'
       return route.fulfill({ path: folder + path + '.html', contentType: 'text/html; charset=utf-8' })
@@ -29,6 +50,7 @@ async function openPage(page, path, scripts = true) {
     return route.fulfill({ path: 'dist' + url.pathname })
   })
   await page.addInitScript(() => {
+    window.observed = []
     window.handoffs = []
     window.open = url => { window.handoffs.push(url) }
     // Observe whether the application kept native navigation before blocking it here.
@@ -39,8 +61,13 @@ async function openPage(page, path, scripts = true) {
       event.preventDefault()
     })
   })
-  await page.goto(origin + path + '?probe=private-marker', { waitUntil: 'domcontentloaded' })
-  if (scripts) await page.waitForFunction(() => window.dataLayer?.some(e => e[1] === 'page_view'))
+  await page.goto(origin + path + query, { waitUntil: 'domcontentloaded' })
+  if (scripts) {
+    await page.waitForFunction(() => window.dataLayer?.some(e => e[1] === 'page_view')
+      && window.observed.some(e => e.event === 'website_page_viewed'), null, { timeout: 6000 })
+    if (!query.endsWith('#download-app')) expect(await events(page, viewed)).toEqual([])
+    expect(await page.evaluate(() => window.observed[0].properties.download_path)).toBeUndefined()
+  }
   return resume
 }
 
@@ -53,6 +80,8 @@ async function check(page, path, expected) {
   }))
   expect(handoffs).toEqual(expected.map(([, href]) => href))
   expect(clicks).toHaveLength(expected.length)
+  await expect.poll(async () => (await events(page, clicked)).map(row => row[0]))
+    .toEqual(expected.map(([target]) => target))
   for (const [index, [target]] of expected.entries()) {
     const event = clicks[index]
     expect(event).toMatchObject({
@@ -83,6 +112,9 @@ for (const path of [heart, home]) {
       try {
         await launch(page)
         await expect(pending).toBeVisible()
+        await expect.poll(async () => (await events(page, viewed)).sort()).toEqual([
+          pair('apple_store', 'fallback'), pair('google_play', 'fallback'),
+        ])
         await check(page, path, expected)
         for (let i = 0; i < 3; i++) {
           await choose(pending.locator('.site-action'), 'apple_store', apple, i === 1)
@@ -105,9 +137,20 @@ for (const path of [heart, home]) {
           await choose(ready.locator('.site-action'), 'google_play', google, i === 1)
         }
       }
+      // Moving the same options to the dialog does not start another round.
+      await afterPaint(page)
+      expect((await events(page, viewed)).sort()).toEqual([
+        pair('apple_store', 'fallback'), pair('google_play', 'fallback'),
+      ])
+      expect(await events(page, clicked)).toEqual(expected.map(([target], i) =>
+        pair(target, i < 6 ? 'fallback' : 'dialog')))
       await ready.locator('.site-close').click()
       await expect(ready).toBeHidden()
       await check(page, path, expected)
+      await launch(page)
+      await expect(ready).toBeVisible()
+      await expect.poll(() => events(page, viewed)).toHaveLength(3)
+      expect((await events(page, viewed)).at(-1)).toEqual(pair('apple_store', 'dialog'))
     })
   })
 }
@@ -119,7 +162,110 @@ test.describe('Android', () => {
     resume()
     await launch(page)
     await check(page, heart, [['google_play', google]])
+    await afterPaint(page)
+    expect(await events(page, viewed)).toEqual([])
+    expect(await events(page, clicked)).toEqual([pair('google_play', 'direct')])
   })
+})
+
+for (const stage of ['loading', 'ready']) {
+  test(`closing #download-app while ${stage} releases the page without a click`, async ({ page }) => {
+    const resume = await openPage(page, home, true, '?probe=private-marker#download-app')
+    try {
+      await expect.poll(() => events(page, viewed)).toHaveLength(2)
+      if (stage === 'ready') resume()
+      const panel = page.locator(stage === 'ready' ? dialog : fallback)
+      await expect(panel).toBeVisible()
+      await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
+      await panel.locator('.site-close').click()
+    } finally {
+      resume()
+    }
+    await expect(page).toHaveURL(origin + home + '?probe=private-marker')
+    await expect(page.locator(dialog)).toBeHidden()
+    await expect(page.locator(fallback)).toBeHidden()
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+    await afterPaint(page)
+    expect(await events(page, viewed)).toHaveLength(2)
+    await check(page, home, [])
+    await launch(page)
+    await expect(page.locator(dialog)).toBeVisible()
+    await expect.poll(() => events(page, viewed)).toHaveLength(3)
+    await check(page, home, [])
+  })
+}
+
+test('an interrupted dialog keeps the article and retries without replaying the native click', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  let interrupt
+  const pending = new Promise(resolve => { interrupt = resolve })
+  await page.route('**/assets/DownloadDialog-*.js', async route => {
+    await pending
+    await route.abort('aborted')
+  }, { times: 1 })
+  const resume = await openPage(page, heart, true, '#download-app')
+  const panel = page.locator(fallback)
+  try {
+    await expect.poll(() => events(page, viewed)).toHaveLength(2)
+    await panel.locator('.site-action').click()
+    await check(page, heart, [['apple_store', apple]])
+  } finally {
+    interrupt()
+    resume()
+  }
+  const retry = panel.getByRole('button', { name: '再試一次' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('main')).toBeVisible()
+  await expect(panel.locator('.site-action')).toHaveAttribute('href', apple)
+  await retry.click()
+  await expect(page.locator(dialog)).toBeVisible()
+  await afterPaint(page)
+  expect(await events(page, viewed)).toHaveLength(2)
+  await check(page, heart, [['apple_store', apple]])
+  await page.locator(dialog + ' .site-close').click()
+  await expect(panel).toBeHidden()
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+  expect(errors).toEqual([])
+})
+
+test('failed loads stay closable and never expose global links in a restricted market', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('luta-download-market', 'cn'))
+  const resume = await openPage(page, home)
+  resume()
+  await page.route('**/assets/DownloadDialog-*.js', route => route.abort('aborted'), { times: 2 })
+  await launch(page)
+  const panel = page.locator(fallback)
+  const retry = panel.getByRole('button', { name: '重试' })
+  await expect(retry).toBeVisible()
+  await retry.click()
+  await expect(retry).toBeVisible()
+  await expect(panel.locator('.site-action')).toBeHidden()
+  await panel.locator('.site-close').click()
+  await expect(panel).toBeHidden()
+  expect(await events(page, viewed)).toEqual([])
+  await launch(page)
+  await expect(page.locator(dialog)).toBeVisible()
+  await check(page, home, [])
+})
+
+test('retrying an interrupted ask action preserves intent and hides store shortcuts', async ({ page }) => {
+  const resume = await openPage(page, home)
+  resume()
+  // Chrome on Android can cache a rejected import for the lifetime of the page.
+  let blocked
+  await page.route('**/assets/DownloadDialog-*.js', route => {
+    blocked ??= route.request().url()
+    return route.request().url() === blocked ? route.fulfill({ status: 503 }) : route.fallback()
+  })
+  await page.locator('#scenes a.text-link').first().click()
+  const panel = page.locator(fallback)
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('.modal-actions a')).toHaveCount(0)
+  expect(await events(page, viewed)).toEqual([])
+  await panel.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByRole('dialog', { name: '在 App 问塔宝' })).toBeVisible()
+  await check(page, home, [])
 })
 
 test('a click at the loading boundary is never replayed by the dialog', async ({ page }) => {
@@ -148,12 +294,14 @@ test('switching markets records only the final APK selection', async ({ page }) 
   await check(page, home, [])
   await ready.getByRole('button', { name: /官方 Android 安装包/ }).first().click()
   await check(page, home, [['apk', expect.stringContaining('utm_campaign=android_download')]])
+  expect(await events(page, clicked)).toEqual([pair('apk', 'dialog')])
 })
 
 test('source XML is not an app download', async ({ page }) => {
   const resume = await openPage(page, heart)
   resume()
   await page.locator('a[download][href$=".xml"]').first().click()
+  expect(await events(page, clicked)).toEqual([])
   await expect.poll(() => page.evaluate(() => window.handoffs)).toEqual([expect.stringMatching(/\.xml$/)])
   expect(await page.evaluate(() => window.dataLayer.filter(e => e[1] === 'website_download_cta_clicked'))).toHaveLength(0)
 })
@@ -167,5 +315,152 @@ test.describe('without JavaScript', () => {
     await expect(page.locator(fallback)).toBeVisible()
     await expect(page.locator(fallback + ' .site-action')).toHaveAttribute('href', apple)
     await expect(page.locator(fallback + ' .soft-action')).toHaveAttribute('href', google)
+    await page.locator(fallback + ' .site-close').click()
+    await expect(page.locator(fallback)).toBeHidden()
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
   })
 })
+
+test('loading-only context hides fallback links, folded choices wait for expansion', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('luta-download-market', 'cn'))
+  const resume = await openPage(page, home)
+  try {
+    await launch(page)
+    await expect(page.locator('.download-fallback-status')).toBeVisible()
+    await expect(page.locator(fallback + ' .site-action')).toBeHidden()
+    await afterPaint(page)
+    expect(await events(page, viewed)).toEqual([])
+  } finally {
+    resume()
+  }
+  const ready = page.locator(dialog)
+  await expect(ready).toBeVisible()
+  await expect.poll(() => events(page, viewed)).toEqual([pair('apple_store', 'dialog')])
+  await ready.locator('summary').click()
+  await ready.locator('details .modal-actions button').first().click()
+  await expect.poll(async () => (await events(page, viewed)).sort()).toEqual([
+    pair('apple_store', 'dialog'), pair('testflight_app', 'dialog'), pair('testflight_beta', 'dialog'),
+  ])
+  await ready.locator('summary').click()
+  await ready.locator('summary').click()
+  await afterPaint(page)
+  expect(await events(page, viewed)).toHaveLength(3)
+  await check(page, home, [])
+})
+
+test('foreground restoration observes visible options without IntersectionObserver', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete window.IntersectionObserver
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+  })
+  const resume = await openPage(page, home)
+  try {
+    await launch(page)
+    await expect(page.locator(fallback)).toBeVisible()
+    await afterPaint(page)
+    expect(await events(page, viewed)).toEqual([])
+    await page.evaluate(() => {
+      delete document.visibilityState
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect.poll(() => events(page, viewed)).toHaveLength(2)
+  } finally {
+    resume()
+  }
+  await expect(page.locator(dialog)).toBeVisible()
+  await afterPaint(page)
+  expect(await events(page, viewed)).toHaveLength(2)
+})
+
+test.describe('Android with a saved mainland market', () => {
+  test.use({ userAgent: android })
+  test('the APK shortcut and manual picker keep their own paths', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('luta-download-market', 'cn'))
+    const resume = await openPage(page, home)
+    resume()
+    const apk = ['apk', expect.stringContaining('utm_campaign=android_download')]
+    await launch(page)
+    await check(page, home, [apk])
+    expect(await events(page, viewed)).toEqual([])
+    await page.locator('#download-options').click()
+    await expect.poll(() => events(page, viewed)).toEqual([pair('apk', 'dialog')])
+    await page.locator(dialog + ' .site-action').click()
+    await check(page, home, [apk, apk])
+    expect(await events(page, clicked)).toEqual([pair('apk', 'direct'), pair('apk', 'dialog')])
+  })
+})
+
+test('a throwing Google tag cannot prevent the store handoff or replay a click', async ({ page }) => {
+  const resume = await openPage(page, home)
+  resume()
+  await launch(page)
+  const ready = page.locator(dialog)
+  await expect(ready).toBeVisible()
+  await page.evaluate(() => { window.gtag = () => { throw Error('tag blocked') } })
+  await ready.locator('.site-action').click()
+  await expect.poll(() => events(page, clicked)).toEqual([pair('apple_store', 'dialog')])
+  expect(await page.evaluate(() => window.handoffs)).toEqual([apple])
+})
+
+test('clipped option crosses the half-area threshold without a synthetic view on click', async ({ page }) => {
+  const resume = await openPage(page, home)
+  // Keep exactly 49px of a 100px link inside a clipping ancestor, then expose one more pixel.
+  await page.addStyleTag({ content: `
+    .download-fallback .modal-actions {
+      position: relative; width: 100px; height: 100px; padding: 0; overflow: hidden;
+    }
+    .download-fallback .modal-actions .site-action {
+      position: absolute; left: 51px; top: 0; width: 100px; height: 60px; min-width: 0;
+      margin: 0; padding: 0; border: 0; transform: none; transition: none;
+    }
+    .download-fallback .modal-actions .soft-action { display: none; }
+  ` })
+  try {
+    await launch(page)
+    const link = page.locator(fallback + ' .site-action')
+    await expect(link).toBeVisible()
+    await afterPaint(page)
+    await link.press('Enter')
+    await check(page, home, [['apple_store', apple]])
+    expect(await events(page, viewed)).toEqual([])
+    await link.evaluate(node => { node.style.left = '50px' })
+    await expect.poll(() => events(page, viewed)).toEqual([pair('apple_store', 'fallback')])
+  } finally {
+    resume()
+  }
+})
+
+if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
+  test('a catalog choice keeps its short-link target and a single website CTA', async ({ page }) => {
+    const out = []
+    await page.route(config.smartLink.installContextBase + '*', route => route.fulfill({
+      headers: { 'access-control-allow-origin': origin },
+      json: {
+        link_id: 'fixture-link', traffic_purpose: 'production', campaign_target_market: 'global',
+        options: [{ option_id: 'fixture-ios', channel: 'apple', platform: 'ios', region: 'global', status: 'available' }],
+      },
+    }))
+    await page.route(config.smartLink.outBase + '/**', route => {
+      out.push(new URL(route.request().url()).searchParams.get('option_id'))
+      return route.fulfill({ status: 204 })
+    })
+    const resume = await openPage(page, home, true, '?state=fixture-only')
+    resume()
+    await launch(page)
+    await expect.poll(() => events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
+    await page.locator(dialog + ' .site-action').click()
+    await expect.poll(() => out).toEqual(['fixture-ios'])
+    expect(await events(page, clicked)).toEqual([pair('apple_app_store', 'dialog')])
+    const selections = await page.evaluate(() => window.observed
+      .filter(row => row.event === 'install_option_selected').map(row => row.properties))
+    expect(selections).toMatchObject([{ option_id: 'fixture-ios' }])
+    expect(selections[0]).not.toHaveProperty('download_path')
+    expect(selections[0]).not.toHaveProperty('cta_target')
+    const googleClicks = await page.evaluate(() => window.dataLayer
+      .filter(args => args[1] === 'website_download_cta_clicked').map(args => args[2]))
+    expect(googleClicks).toMatchObject([{ entry_type: 'shortlink', cta_target: 'apple_app_store' }])
+    for (const key of ['download_path', 'option_id', 'link_id', 'state']) {
+      expect(googleClicks[0]).not.toHaveProperty(key)
+    }
+  })
+}

@@ -18,6 +18,7 @@ import HeartSutraNotes from './HeartSutraNotes.jsx'
 import EditionNotes from './EditionNotes.jsx'
 import { embeddedBookCards } from './reflectionArchive.js'
 
+const shortcutContext = { download_path: 'direct' }
 const bookNotes = { T0251: HeartSutraNotes }
 
 export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards }) {
@@ -47,10 +48,13 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
   const content = getMarketingContent(locale)
   const journey = useSmartLinkJourney()
   const downloadRegion = useWebsiteDownloadRegion(journey)
-  const stores = useStoreActionAdapter({ locale: content.locale, placement: 'website_download', websiteMarket: downloadRegion.market })
+  const shortcutStores = useStoreActionAdapter({
+    locale: content.locale, placement: 'website_download',
+    websiteMarket: downloadRegion.market, analyticsContext: shortcutContext,
+  })
   const quickDownload = () => {
-    if (journey.entry || journey.usesHomepageSurface || stores.device !== 'android') return false
-    const action = stores.primaryAction
+    if (journey.entry || journey.usesHomepageSurface || shortcutStores.device !== 'android') return false
+    const action = shortcutStores.primaryAction
     if (
       !action ||
       action.status !== 'ready' ||
@@ -60,7 +64,7 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
       ].includes(action.actionKey)
     )
       return false
-    return stores.activatePrimary()
+    return shortcutStores.activatePrimary()
   }
   useEffect(() => {
     const book = readingPages[pathname.replace(/\/+$/, '')]

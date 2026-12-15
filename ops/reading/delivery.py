@@ -11,10 +11,11 @@ from release import ROOT, load, now, save
 
 def dispatch(directory, items, state, send, clock=now):
     receipts = state['receipts']
-    validate(items, receipts)
+    maintenance = state.get('maintenance', [])
+    tip = validate(items, receipts, maintenance)
     if not receipts or state.get('pending'):
         return
-    require(state['live'] == receipts[-1]['image'], 'inconsistent current release')
+    require(state['live'] == tip, 'inconsistent current release')
     for index, receipt in enumerate(receipts):
         plan = receipt['plan']
         require(beijing(receipt['verified']) <= clock(), 'future receipt')
@@ -22,7 +23,7 @@ def dispatch(directory, items, state, send, clock=now):
         if path.exists():
             # A crash after the request may have delivered it. Never replay blindly.
             continue
-        payload = card(items, receipts, index)
+        payload = card(items, receipts, index, maintenance)
         body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
         record = dict(plan=plan, version=receipt['version'], verified=receipt['verified'],
                       digest=hashlib.sha256(body.encode()).hexdigest(),

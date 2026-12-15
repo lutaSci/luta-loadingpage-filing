@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 
 from materialize import BEIJING, require
+from release import history_tip
 
 ORIGIN = 'https://lutaai.com'
 # The fixed queue starts at P08. P06 and P07 were published before the switch.
@@ -22,7 +23,7 @@ def name(item):
     return f'《{title}》' + ('选读' if excerpt else '')
 
 
-def validate(items, receipts):
+def validate(items, receipts, maintenance=()):
     require(len(receipts) <= len(items), 'unexpected release count')
     for index, receipt in enumerate(receipts):
         item = items[index]
@@ -33,12 +34,11 @@ def validate(items, receipts):
         require(slot <= start < slot + timedelta(minutes=30)
                 and start <= beijing(receipt['verified']), 'invalid release time')
         require(set(receipt['urls']) == {ORIGIN + path for path in item['baselines']}, 'unexpected URLs')
-        if index:
-            require(receipt['previous'] == receipts[index - 1]['image'], 'broken release history')
+    return history_tip(receipts, maintenance)
 
 
-def card(items, receipts, index):
-    validate(items, receipts)
+def card(items, receipts, index, maintenance=()):
+    validate(items, receipts, maintenance)
     item, receipt = items[index], receipts[index]
     started = beijing(receipt['started'])
     published = beijing(receipt['verified'])

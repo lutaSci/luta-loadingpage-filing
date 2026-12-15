@@ -2,6 +2,7 @@
 import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -155,12 +156,83 @@ class Host:
                 require(get(base, '/sitemap.xml').count(b'/sutras/') == 16, 'base site')
 
 
+def history_tip(receipts, maintenance):
+    """Fold verified same-catalogue changes between immutable reading receipts."""
+    tip = None
+    pos = 0
+    last_change = None
+    for index, receipt in enumerate(receipts):
+        if index:
+            require(receipt['previous'] == tip, 'broken release history')
+            if last_change:
+                require(last_change <= datetime.fromisoformat(receipt['started']), 'late maintenance')
+        tip = receipt['image']
+        verified = datetime.fromisoformat(receipt['verified'])
+        catalogue = None
+        while pos < len(maintenance) and maintenance[pos]['after'] == receipt['plan']:
+            change = maintenance[pos]
+            require(change['previous'] == tip and change['image'] != tip, 'broken maintenance history')
+            require(re.fullmatch(r'sha256:[a-f0-9]{64}', tip)
+                    and re.fullmatch(r'sha256:[a-f0-9]{64}', change['image'])
+                    and re.fullmatch(r'[a-f0-9]{40}', change['commit'])
+                    and re.fullmatch(r'[a-f0-9]{64}', change['sitemap'])
+                    and re.fullmatch(r'[a-f0-9]{64}', change['manifest']), 'invalid maintenance evidence')
+            require(change['manifest'] == maintenance[0]['manifest'], 'queue changed')
+            require(not catalogue or change['sitemap'] == catalogue, 'catalogue changed')
+            catalogue = change['sitemap']
+            last_change = datetime.fromisoformat(change['verified'])
+            require(verified <= last_change, 'invalid maintenance time')
+            verified, tip = last_change, change['image']
+            pos += 1
+    require(pos == len(maintenance), 'unexpected maintenance position')
+    return tip
+
+
+def record_maintenance(root, host, previous, target, sitemap_digest, clock=now):
+    """Reconcile an already approved and switched image. Never switch or notify here."""
+    with (root / 'release.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        path = root / 'state.json'
+        snapshot = path.read_bytes()
+        data = json.loads(snapshot)
+        receipts = data['receipts']
+        changes = data.setdefault('maintenance', [])
+        require(receipts and [r['plan'] for r in receipts] ==
+                [r['plan'] for r in host.items[:len(receipts)]], 'invalid maintenance prefix')
+        require(previous == data['live'] == history_tip(receipts, changes), 'wrong maintenance base')
+        require(not any(k in data for k in ('prepared', 'pending', 'attempts', 'builds', 'failures')),
+                'reading in progress')
+        require(not (root / 'hold').exists() and not (root / 'failure.json').exists(), 'reconcile first')
+        require(previous != target and host.check() == target, 'wrong maintenance target')
+        host.confirm(len(receipts))
+        for base in (LOCAL, PUBLIC):
+            require(sha(get(base, '/sitemap.xml')) == sitemap_digest, 'catalogue changed')
+        require(host.check() == target and load(root / 'install.json') == host.pin, 'maintenance changed')
+        require(path.read_bytes() == snapshot and not (root / 'hold').exists()
+                and not (root / 'failure.json').exists(), 'maintenance interrupted')
+        changes.append(dict(after=receipts[-1]['plan'], previous=previous, image=target,
+                            verified=clock().isoformat(), commit=host.pin['commit'],
+                            manifest=host.pin['manifest'], sitemap=sitemap_digest))
+        data['live'] = history_tip(receipts, changes)
+        save(path, data)
+
+
+def preparation_digest(pin, data, row):
+    return sha(json.dumps([pin, data['live'], row['plan'], data['prepared']], sort_keys=True).encode())
+
+
 def tick(root, items, host, clock=now):
     state = root / 'state.json'
     data = load(state)
     receipts = data['receipts']
     count = len(receipts)
     require([r['plan'] for r in receipts] == [r['plan'] for r in items[:count]], 'invalid sequence')
+    changes = data.get('maintenance', [])
+    if receipts:
+        require(history_tip(receipts, changes) == data['live'], 'inconsistent current release')
+    if changes:
+        require(receipts and changes[-1]['commit'] == host.pin['commit']
+                and changes[-1]['manifest'] == host.pin['manifest'], 'maintenance pin mismatch')
     if count == len(items) or (root / 'hold').exists():
         return
     row = items[count]
@@ -169,6 +241,9 @@ def tick(root, items, host, clock=now):
     # No catch-up outside the bounded retry window. Never consume the next slot.
     if at < due - timedelta(minutes=75) and not data.get('pending'):
         return
+    if data.get('prepared') or data.get('pending'):
+        require(data.get('prepared') and data.get('prepared_for') == preparation_digest(host.pin, data, row),
+                'unverified or stale preparation')
     current = host.check()
     if current == data['live'] and data.get('pending'):
         # A process may die after the intent write but before Compose ran.
@@ -184,6 +259,7 @@ def tick(root, items, host, clock=now):
             data['builds'] = data.get('builds', 0) + 1
             save(state, data)
             data['prepared'] = host.stage(count + 1)
+            data['prepared_for'] = preparation_digest(host.pin, data, row)
             save(state, data)
             return
         if at < due:
@@ -209,7 +285,10 @@ def tick(root, items, host, clock=now):
     receipts.append(dict(plan=row['plan'], slot=row['slot'], version=row['book']['version'],
                          urls=[PUBLIC + u for u in row['baselines']], started=data['pending'],
                          verified=clock().isoformat(), previous=data['live'], image=actual))
-    save(state, dict(live=actual, receipts=receipts))
+    updated = dict(live=actual, receipts=receipts)
+    if changes:
+        updated['maintenance'] = changes
+    save(state, updated)
     if (root / 'failure.json').exists():
         (root / 'failure.json').rename(root / (row['plan'] + '-recovered.json'))
     print('verified', row['plan'], flush=True)

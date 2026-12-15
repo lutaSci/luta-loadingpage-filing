@@ -84,11 +84,11 @@ export function useSmartLinkStoreActionAdapter({
         })
     }, [controller, locale, placement])
 
-    const recordVisibleOption = useCallback(state => {
+    const recordVisibleOption = useCallback((state, seen = viewedOptions.current) => {
         if (!state.optionId) return
-        const signature = `${state.locale}:${state.market}:${state.placement}:${state.optionId}`
-        if (viewedOptions.current.has(signature)) return
-        viewedOptions.current.add(signature)
+        const signature = `${state.locale}:${state.market}:${state.placement}:smart:${state.optionId}`
+        if (seen.has(signature)) return
+        seen.add(signature)
         trackWebsiteEvent('website_download_option_viewed', {
             ...analyticsContext,
             click_id: controller.installContext?.clickId,

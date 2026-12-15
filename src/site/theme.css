@@ -577,12 +577,14 @@
   background: #232b343e;
   backdrop-filter: blur(7px);
 }
-.download-fallback:is(:target, [data-opening]) { display: grid; }
+/* After hydration use the router state. Replacing the URL can leave :target matched. */
+.download-fallback:is(:target:not([data-opening]), [data-opening="true"]) { display: grid; }
 .download-fallback .site-modal { position: relative; }
+.download-fallback button.soft-action { width: 100%; margin-top: 10px; }
 .download-fallback-status { display: none; }
 html[data-download-context] .download-fallback .modal-actions { display: none; }
 html[data-download-context] .download-fallback-status { display: block; }
-html:has(.download-fallback:is(:target, [data-opening])) { overflow: hidden; }
+html:has(.download-fallback:is(:target:not([data-opening]), [data-opening="true"])) { overflow: hidden; }
 .luta-site:has(dialog.site-modal[open]) .download-fallback { display: none; }
 .site-modal::backdrop {
   background: #232b343e;

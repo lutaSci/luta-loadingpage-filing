@@ -318,3 +318,32 @@ test('install display state never restores bearer identity to browser history', 
         /window\.history\.replaceState\([^)]*continuationUrl/,
     )
 })
+
+test('the opt-in path is limited to PostHog download events and valid branches', async t => {
+    const { config } = await import('../src/config/index.js')
+    const original = config.analytics.downloadPathEnabled
+    t.after(() => { config.analytics.downloadPathEnabled = original })
+    const view = 'website_download_option_viewed'
+    const project = (event, path) => sanitizePosthogCapture({
+        event, properties: { download_path: path },
+    }).properties
+
+    assert.equal(original, false)
+    assert.deepEqual(project(GOOGLE_CTA_EVENT_NAME, 'dialog'), {})
+    config.analytics.downloadPathEnabled = true
+    for (const path of ['fallback', 'dialog', 'unknown', 'direct']) {
+        const props = { download_path: path }
+        assert.deepEqual(project(GOOGLE_CTA_EVENT_NAME, path), props)
+        assert.deepEqual(project(view, path), path === 'direct' ? {} : props)
+        for (const event of ['website_page_viewed', 'install_option_selected', 'website_app_handoff']) {
+            assert.deepEqual(project(event, path), {})
+        }
+        assert.equal('download_path' in sanitizeWebsiteProperties(props), false)
+        assert.equal('download_path' in buildGoogleCtaPayload(props), false)
+        assert.equal('download_path' in buildMetaCtaPayload(props), false)
+    }
+    for (const value of ['direct?slug=value', '/private', {}, null, ['dialog']]) {
+        assert.deepEqual(project(GOOGLE_CTA_EVENT_NAME, value), {})
+        assert.deepEqual(project(view, value), {})
+    }
+})

@@ -8,18 +8,21 @@ import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { buildInstallEntryUrl } from '../lib/attributionState.js'
 import { buildHandoffAppUrl } from '../lib/mobileAppHandoff.js'
 import { config } from '../config/index.js'
+import { observeDownloadOption } from './downloadOptionVisibility.js'
 import { useSite } from './SiteContext.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { tabaoEntry, sutra } from './edition.js'
 
-export default function DownloadDialog({ handoff, region, close }) {
+const analyticsContext = { download_path: 'dialog' }
+
+export default function DownloadDialog({ handoff, region, close, seen }) {
   const { locale, tx, editionId } = useSite()
   const { usesHomepageSurface, controller } = useSmartLinkJourney()
   const content = getMarketingContent(locale)
   const { intent, quote, viaTabao } = handoff
   const placement = 'website_' + intent
-  const direct = useStoreActionAdapter({ locale: content.locale, placement, websiteMarket: region.market })
-  const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement })
+  const direct = useStoreActionAdapter({ locale: content.locale, placement, analyticsContext, websiteMarket: region.market })
+  const smart = useSmartLinkStoreActionAdapter({ controller, locale: content.locale, placement, analyticsContext })
   const adapter = usesHomepageSurface ? smart : direct
   const [qr, setQr] = useState(null)
   const [notice, setNotice] = useState('')
@@ -96,12 +99,15 @@ export default function DownloadDialog({ handoff, region, close }) {
     options.current.querySelector('summary').focus()
   }
   const storeButton = (state) => {
+    const ref = state.status === 'ready'
+      ? node => observeDownloadOption(node, () => adapter.recordVisibleOption(state, seen))
+      : null
     const label = (state.copy || content.store.actions[state.actionKey])?.label || content.store.loading
     const className = state === primary ? 'site-action' : 'soft-action'
     if (!usesHomepageSurface && direct.device === 'ios'
       && state.actionKey === MARKETING_ACTION_KEYS.APPLE_STORE && state.status === 'ready') {
       return (
-        <a key={state.actionKey} className={className} href={direct.appStoreHref} onClick={() => direct.recordStoreClick(state)}>
+        <a ref={ref} key={state.actionKey} className={className} href={direct.appStoreHref} onClick={() => direct.recordStoreClick(state)}>
           {label}
         </a>
       )
@@ -109,6 +115,7 @@ export default function DownloadDialog({ handoff, region, close }) {
     return (
       <button
         type="button"
+        ref={ref}
         key={state.actionKey}
         className={className}
         disabled={['disabled', 'loading'].includes(state.status)}
