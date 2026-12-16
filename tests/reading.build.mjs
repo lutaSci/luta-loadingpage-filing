@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { editions, loadEdition, quoteId } from '../src/site/edition.js'
+import { editions, loadEdition, quoteId, readingPages } from '../src/site/edition.js'
 import { baselines, validateEdition, validateCoverage, validateEntrances, digest } from '../scripts/reading-contract.mjs'
 import { validateRenderedReading } from './rendered-reading.mjs'
 
@@ -9,9 +9,69 @@ const dist = new URL('../dist/', import.meta.url)
 const load = path => readFile(new URL(path, dist), 'utf8')
 const attribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 
+function attributes(tag) {
+  return Object.fromEntries([...tag.matchAll(/([\w-]+)\s*=\s*(['"])(.*?)\2/g)]
+    .map(([, name, , value]) => [name.toLowerCase(), value]))
+}
+
+const origin = 'https://lutaai.com'
+const paths = Object.keys(readingPages)
+
+function checkReadingSitemap(xml, reviewedDates = new Map()) {
+  const sitemap = xml.replace(/<!--[\s\S]*?-->/g, '')
+  const locations = []
+  for (const [entry] of sitemap.matchAll(/<url\b[^>]*>[\s\S]*?<\/url>/g)) {
+    const urls = [...entry.matchAll(/<loc\b[^>]*>([^<]+)<\/loc>/g)].map(match => match[1].trim())
+    if (!urls.some(url => /\/sutras(?:[/?#]|$)/.test(url))) continue
+    assert.equal(urls.length, 1, entry)
+    const date = reviewedDates.get(urls[0])
+    const dates = entry.match(/<lastmod\b[^>]*>/g) || []
+    assert.equal(dates.length, date ? 1 : 0, urls[0])
+    if (date) assert.ok(entry.includes('<lastmod>' + date + '</lastmod>'), urls[0])
+    locations.push(urls[0])
+  }
+  assert.deepEqual(locations.sort(), paths.map(path => origin + path).sort())
+}
+
+test('reading sitemap and language pairs match the published catalogue exactly', async () => {
+  // The current catalogue has no reviewed per-page update dates.
+  checkReadingSitemap(await load('sitemap.xml'))
+  for (const path of paths) {
+    const head = (await load('documents' + path + '.html')).split('</head>')[0]
+    const links = head.match(/<link\b[^>]*>/gi).map(attributes)
+    const canonical = links.filter(link => link.rel === 'canonical')
+    assert.deepEqual(canonical.map(link => link.href), [origin + path], path)
+    for (const meta of head.match(/<meta\b[^>]*>/gi).map(attributes)) {
+      if (/^(robots|googlebot)$/i.test(meta.name)) assert.doesNotMatch(meta.content, /\b(noindex|none)\b/i, path)
+    }
+    const alternates = links.filter(link => link.rel === 'alternate' && link.hreflang)
+    const expected = ['zh-CN', 'zh-TW'].map(lang => {
+      const other = path.replace(/\/zh-(tw|cn)\//, '/' + lang.toLowerCase() + '/')
+      assert.ok(paths.includes(other), other)
+      return [lang, origin + other]
+    })
+    assert.deepEqual(alternates.map(link => [link.hreflang, link.href]).sort(), expected, path)
+  }
+})
+
+test('reading sitemap rejects omissions, drafts and unrelated date changes', () => {
+  const entries = paths.map(path => '<url><loc>' + origin + path + '</loc></url>')
+  const xml = '<urlset>' + entries.join('') + '</urlset>'
+  checkReadingSitemap(xml)
+  const first = origin + editions[0].path
+  const loc = '<loc>' + first + '</loc>'
+  assert.throws(() => checkReadingSitemap(xml.replace(loc, '')), assert.AssertionError)
+  const draft = '<url><loc>' + first + '-draft</loc></url>'
+  assert.throws(() => checkReadingSitemap(xml.replace('</urlset>', draft + '</urlset>')), assert.AssertionError)
+
+  const tag = '<lastmod>2026-01-01</lastmod>'
+  const dates = new Map([[first, '2026-01-01']])
+  checkReadingSitemap(xml.replace(loc, loc + tag), dates)
+  assert.throws(() => checkReadingSitemap(xml.replaceAll('</loc>', '</loc>' + tag), dates), assert.AssertionError)
+})
+
 test('all catalogue pages have complete indexable reading structures and discoverable entries', async () => {
   validateCoverage(editions.map(edition => edition.path), baselines.pages)
-  const sitemap = await load('sitemap.xml')
   for (const summary of editions) {
     const edition = await loadEdition(summary.path)
     const baseline = baselines.pages[edition.path]
@@ -35,9 +95,6 @@ test('all catalogue pages have complete indexable reading structures and discove
       last = next
     }
     assert.ok(html.includes(attribute(edition.seo.title)), `${edition.path}: title`)
-    assert.ok(html.includes(`rel="canonical" href="https://lutaai.com${edition.path}"`))
-    assert.ok(!/name="robots" content="[^"]*noindex/.test(html), `${edition.path}: published page noindex`)
-    assert.ok(sitemap.includes('https://lutaai.com' + edition.path))
     const library = await load('documents/global/' + edition.locale + '/sutras.html')
     const home = await load('global/' + edition.locale + '.html')
     for (const document of [html, library, home]) {
