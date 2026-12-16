@@ -16,6 +16,23 @@ CADDY_NETWORK_NAME="${CADDY_NETWORK_NAME:-caddy_default}"
 smart_link_surface_state_file=".smart-link-homepage-surface.local"
 meta_pixel_state_file=".meta-pixel.local"
 
+# Ignore ambient shell settings. Scheduled builds pin this optional file.
+path_setting=".posthog-download-path.local"
+VITE_POSTHOG_DOWNLOAD_PATH=false
+if [[ -e "$path_setting" || -L "$path_setting" ]]; then
+  if [[ ! -f "$path_setting" || -L "$path_setting" ]]; then
+    echo "[error] Invalid download path setting file" >&2
+    exit 1
+  fi
+  if cmp -s "$path_setting" <(printf 'true\n') || cmp -s "$path_setting" <(printf true); then
+    VITE_POSTHOG_DOWNLOAD_PATH=true
+  elif ! cmp -s "$path_setting" <(printf 'false\n') && ! cmp -s "$path_setting" <(printf false); then
+    echo "[error] Expected true or false in $path_setting" >&2
+    exit 1
+  fi
+fi
+export VITE_POSTHOG_DOWNLOAD_PATH
+
 if [[ -z "${VITE_SMART_LINK_HOMEPAGE_SURFACE+x}" \
   && -f "$smart_link_surface_state_file" ]]; then
   VITE_SMART_LINK_HOMEPAGE_SURFACE="$(tr -d '[:space:]' < "$smart_link_surface_state_file")"
@@ -60,6 +77,7 @@ if [[ "${1:-}" == --reading-build ]]; then
   [[ $# == 3 && "$3" =~ ^luta-reading:[a-z0-9-]+$ ]] || exit 2
   docker build --target dependencies -f "$2/dockerfile" -t "$3-deps" \
     --build-arg VITE_SMART_LINK_HOMEPAGE_SURFACE \
+    --build-arg VITE_POSTHOG_DOWNLOAD_PATH \
     --build-arg VITE_GLOBAL_MOBILE_HANDOFF \
     --build-arg VITE_META_PIXEL_ENABLED --build-arg VITE_META_PIXEL_ID "$2"
   # Do not retain a full build layer for every prefix. Only export the

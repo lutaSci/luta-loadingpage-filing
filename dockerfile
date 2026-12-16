@@ -31,6 +31,10 @@ ENV VITE_META_PIXEL_ID=${VITE_META_PIXEL_ID}
 COPY package*.json ./
 RUN npm ci
 
+# Both the scheduled reading build and the normal builder inherit this setting.
+ARG VITE_POSTHOG_DOWNLOAD_PATH=false
+ENV VITE_POSTHOG_DOWNLOAD_PATH=${VITE_POSTHOG_DOWNLOAD_PATH}
+
 FROM dependencies AS builder
 # Copy source and build
 COPY . .

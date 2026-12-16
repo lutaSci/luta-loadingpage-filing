@@ -45,7 +45,15 @@ def image():
 
 
 def config(site):
-    return [sha((site / name).read_bytes()) for name in FLAGS]
+    flags = [sha((site / name).read_bytes()) for name in FLAGS]
+    path_setting = site / '.posthog-download-path.local'
+    # Preserve existing install pins when the optional setting is absent.
+    if path_setting.exists() or path_setting.is_symlink():
+        require(path_setting.is_file() and not path_setting.is_symlink(), 'invalid download path setting')
+        setting = path_setting.read_bytes()
+        require(setting in (b'true', b'true\n', b'false', b'false\n'), 'invalid download path value')
+        flags.append(sha(setting))
+    return flags
 
 
 def check_host(site, pin):
