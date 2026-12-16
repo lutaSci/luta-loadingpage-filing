@@ -20,6 +20,17 @@ export const STANDALONE_DOCUMENT_SEO = Object.freeze({
 })
 export const STANDALONE_DOCUMENT_PATHS = Object.freeze(Object.keys(STANDALONE_DOCUMENT_SEO))
 
+const ROOT_METADATA = Object.freeze({
+    'zh-cn': {
+        title: '汝塔 LUTA｜佛教经典在线阅读与繁简目录',
+        description: '浏览《心经》《金刚经》等经典的简介，选择繁体或简体，在线阅读原文。也可以进入汝塔的繁体中文或简体中文首页，了解 App 的阅读和听经功能。',
+    },
+    'zh-tw': {
+        title: '汝塔 LUTA｜佛教經典線上閱讀與繁簡目錄',
+        description: '瀏覽《心經》《金剛經》等經典的簡介，選擇繁體或簡體，線上閱讀原文。也可以前往汝塔的繁體中文或簡體中文首頁，了解 App 的閱讀與聽經功能。',
+    },
+})
+
 const OPEN_GRAPH_LOCALES = Object.freeze({
     'zh-cn': 'zh_CN',
     'zh-tw': 'zh_TW',
@@ -77,14 +88,15 @@ export function applyStandaloneDocumentMetadata({
 export function getMarketingSeoModel(content, pathname = content.path) {
     const normalizedPath = normalizePathname(pathname)
     const canonicalPath = normalizedPath === '/' ? '/' : content.path
+    const metadata = normalizedPath === '/' ? ROOT_METADATA[content.localeKey] : content.metadata
     const ogLocale = OPEN_GRAPH_LOCALES[content.localeKey]
 
     if (!ogLocale) throw new Error(`Unsupported Open Graph locale: ${content.localeKey}`)
 
     return Object.freeze({
         canonicalUrl: `${MARKETING_ORIGIN}${canonicalPath}`,
-        description: content.metadata.description,
-        imageAlt: content.metadata.title,
+        description: metadata.description,
+        imageAlt: metadata.title,
         imageUrl: MARKETING_SOCIAL_IMAGE_URL,
         imageType: MARKETING_SOCIAL_IMAGE.type,
         imageWidth: MARKETING_SOCIAL_IMAGE.width,
@@ -94,7 +106,7 @@ export function getMarketingSeoModel(content, pathname = content.path) {
         ogLocaleAlternates: Object.entries(OPEN_GRAPH_LOCALES)
             .filter(([localeKey]) => localeKey !== content.localeKey)
             .map(([, locale]) => locale),
-        title: content.metadata.title,
+        title: metadata.title,
     })
 }
 

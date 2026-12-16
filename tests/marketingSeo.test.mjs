@@ -71,12 +71,16 @@ test('every explicit locale has self-referencing canonical and localized Open Gr
     }
 })
 
-test('root metadata remains x-default while preserving the rendered language', () => {
-    const content = MARKETING_CONTENT['zh-cn']
-    const seo = getMarketingSeoModel(content, '/')
-
-    assert.equal(seo.canonicalUrl, 'https://lutaai.com/')
-    assert.equal(seo.title, content.metadata.title)
+test('the x-default entry has its own title and summary in both languages', () => {
+    for (const locale of MARKETING_LOCALES) {
+        const content = MARKETING_CONTENT[locale]
+        const seo = getMarketingSeoModel(content, '/')
+        assert.equal(seo.canonicalUrl, 'https://lutaai.com/')
+        assert.notEqual(seo.title, content.metadata.title)
+        assert.notEqual(seo.description, content.metadata.description)
+        assert.match(seo.title, locale === 'zh-tw' ? /經典/ : /经典/)
+        assert.match(seo.description, /繁體|繁体/)
+    }
     assert.equal(MARKETING_HREFLANG_LINKS.at(-1).hreflang, 'x-default')
     assert.equal(MARKETING_HREFLANG_LINKS.at(-1).href, 'https://lutaai.com/')
 })

@@ -248,12 +248,35 @@ function PrivacySettings() {
   )
 }
 
-function LanguageMenu() {
+export function LanguageLinks({ onSelect, home = false }) {
   const location = useLocation()
-  const query = new URLSearchParams(location.search)
+  const { locale, page, hydrating } = useSite()
+  const query = new URLSearchParams(hydrating ? '' : location.search)
   for (const key of ['locale', 'state', 'click_id', 'legacy_slug']) query.delete(key)
   const suffix = query.size ? '?' + query : ''
-  const { tx, locale, page } = useSite()
+  const hash = hydrating || location.hash === '#reading-directory' ? '' : location.hash
+  return ['zh-tw', 'zh-cn'].map((lang) => (
+    <Link
+      to={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + hash}
+      reloadDocument={page !== 'reader'}
+      replace={page === 'reader'}
+      preventScrollReset
+      onClick={() => {
+        saveLanguagePreference(lang === 'zh-tw' ? 'zhTW' : 'zh')
+        onSelect?.()
+      }}
+      key={lang}
+      lang={lang}
+      aria-current={!home && lang === locale ? 'true' : undefined}
+    >
+      {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
+      {home && (lang === 'zh-tw' ? '首頁' : '首页')}
+    </Link>
+  ))
+}
+
+function LanguageMenu() {
+  const { tx } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   const openedByHover = useRef(false)
   return (
@@ -291,23 +314,7 @@ function LanguageMenu() {
         <ChevronDown size={14} />
       </summary>
       <nav aria-label={tx('選擇語言', '选择语言')}>
-        {['zh-tw', 'zh-cn'].map((lang) => (
-          <Link
-            to={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + location.hash}
-            reloadDocument={page !== 'reader'}
-            replace={page === 'reader'}
-            preventScrollReset
-            onClick={() => {
-              saveLanguagePreference(lang === 'zh-tw' ? 'zhTW' : 'zh')
-              setOpen(false)
-            }}
-            key={lang}
-            lang={lang}
-            aria-current={lang === locale ? 'true' : undefined}
-          >
-            {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
-          </Link>
-        ))}
+        <LanguageLinks onSelect={() => setOpen(false)} />
       </nav>
     </details>
   )

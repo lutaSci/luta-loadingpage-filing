@@ -4,6 +4,7 @@ import { FOOTER_SOCIAL_CHANNELS } from '../content/footerSocialChannels.js'
 import { MARKETING_ORIGIN } from '../lib/marketingSeo.js'
 import {
   ArrowRight,
+  ArrowDown,
   ArrowUpRight,
   BookOpen,
   Bookmark,
@@ -22,7 +23,8 @@ import {
   MessageCircle,
   NotebookPen,
 } from 'lucide-react'
-import { ActionLink, ArrowLink, Daylight, SectionTitle } from './SiteFrame.jsx'
+import { ActionLink, ArrowLink, Daylight, LanguageLinks, SectionTitle } from './SiteFrame.jsx'
+import { editions, readingEntryTitle, readingPathFor } from './edition.js'
 import { useSite } from './SiteContext.js'
 import ProductDemo, { TabaoWelcome } from './ProductDemo.jsx'
 import TimedTabs from './TimedTabs.jsx'
@@ -656,9 +658,38 @@ function Capabilities() {
   )
 }
 
+function ReadingDirectory() {
+  const { locale, tx } = useSite()
+  return (
+    <section id="reading-directory" className="home-directory" aria-labelledby="directory-title">
+      <h2 id="directory-title">{tx('經典目錄', '经典目录')}</h2>
+      <ul>
+        {editions.filter(book => book.locale === locale).map(book => {
+          const title = readingEntryTitle(book)
+          return (
+            <li key={book.path}>
+              <h3>{title}</h3>
+              <p>{book.introduction}</p>
+              <div>
+                <a href={readingPathFor(book.path, 'zh-tw')} hrefLang="zh-TW" lang="zh-TW" aria-label={'繁體閱讀' + title}>
+                  繁體閱讀 <ArrowUpRight size={16} />
+                </a>
+                <a href={readingPathFor(book.path, 'zh-cn')} hrefLang="zh-CN" lang="zh-CN" aria-label={'简体阅读' + title}>
+                  简体阅读 <ArrowUpRight size={16} />
+                </a>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 export default function Home() {
   const { tx } = useSite()
-  const heading = tx('遇見汝塔', '遇见汝塔')
+  const isRoot = useLocation().pathname === '/'
+  const heading = isRoot ? tx('汝塔經典閱讀', '汝塔经典阅读') : tx('遇見汝塔', '遇见汝塔')
   return (
     <>
       <section className="home-hero" id="top">
@@ -671,17 +702,25 @@ export default function Home() {
               </span>
             ))}
           </h1>
-          <p>
-            <span>{tx('找經、讀經、聽經，有疑問就問塔寶。', '找经、读经、听经，有疑问就问塔宝。')}</span>
-            <span>
-              {tx('念佛、持咒計數，訂修學計畫，', '念佛、持咒计数，订修学计划，')}
-              <wbr />
-              {tx('查看修學日曆與統計。', '查看修学日历与统计。')}
-            </span>
-          </p>
+          {isRoot ? (
+            <nav className="home-languages" aria-label={tx('選擇首頁或經典', '选择首页或经典')}>
+              <LanguageLinks home />
+              <a href="#reading-directory">{tx('瀏覽經典目錄', '浏览经典目录')} <ArrowDown size={16} /></a>
+            </nav>
+          ) : (
+            <p>
+              <span>{tx('找經、讀經、聽經，有疑問就問塔寶。', '找经、读经、听经，有疑问就问塔宝。')}</span>
+              <span>
+                {tx('念佛、持咒計數，訂修學計畫，', '念佛、持咒计数，订修学计划，')}
+                <wbr />
+                {tx('查看修學日曆與統計。', '查看修学日历与统计。')}
+              </span>
+            </p>
+          )}
         </div>
         <ProductDemo />
       </section>
+      {isRoot && <ReadingDirectory />}
       <ScrollStory />
       <PersonalScenes />
       <LifeCards />
