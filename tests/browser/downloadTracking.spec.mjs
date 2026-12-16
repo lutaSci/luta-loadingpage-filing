@@ -63,8 +63,9 @@ async function openPage(page, path, scripts = true, query = '?probe=private-mark
   })
   await page.goto(origin + path + query, { waitUntil: 'domcontentloaded' })
   if (scripts) {
+    // Analytics initializes without a paint. Poll even when WebKit stops requesting frames.
     await page.waitForFunction(() => window.dataLayer?.some(e => e[1] === 'page_view')
-      && window.observed.some(e => e.event === 'website_page_viewed'), null, { timeout: 6000 })
+      && window.observed.some(e => e.event === 'website_page_viewed'), null, { polling: 100, timeout: 6000 })
     if (!query.endsWith('#download-app')) expect(await events(page, viewed)).toEqual([])
     expect(await page.evaluate(() => window.observed[0].properties.download_path)).toBeUndefined()
   }
