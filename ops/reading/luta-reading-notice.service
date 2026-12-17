@@ -8,7 +8,8 @@ ConditionPathExists=/etc/luta-reading-notice/bot.json
 Type=oneshot
 UMask=0077
 ExecStart=/usr/bin/python3 -EsB /opt/luta-reading-notice/feishu_notice.py
-TimeoutStartSec=150
+# Verification delay + retry waits + four bounded HTTP attempts.
+TimeoutStartSec=660
 StateDirectory=luta-reading-notice
 StateDirectoryMode=0700
 ProtectSystem=strict

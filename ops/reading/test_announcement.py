@@ -110,3 +110,51 @@ class Dispatch(unittest.TestCase):
         self.run_notice(2)
         self.assertEqual(self.sent, ['P09'])
         self.assertEqual(json.loads((self.folder / 'P08.json').read_text())['status'], 'unknown')
+
+    def test_wait_from_verification_then_recheck(self):
+        from unittest.mock import Mock, patch
+        from delivery import process
+        from release import save
+        root = self.folder / 'release'
+        root.mkdir()
+        save(root / 'install.json', {'manifest': 'test'})
+        save(root / 'state.json', dict(live=1, receipts=self.receipts[:1]))
+        send = Mock(return_value={'status': 'accepted'})
+        stamp = beijing(self.receipts[0]['verified'])
+        with patch('delivery.schedule', return_value=self.items), patch('delivery.os.umask'), \
+                patch('delivery.now', return_value=stamp + timedelta(seconds=10)) as clock, \
+                patch('delivery.time.sleep') as sleep:
+            sleep.side_effect = lambda seconds: (root / 'hold').touch()
+            process(self.folder, send, root)
+            sleep.assert_called_once_with(140)
+            send.assert_not_called()
+            self.assertFalse((self.folder / 'P08.json').exists())
+            (root / 'hold').unlink()
+            clock.return_value = stamp + timedelta(seconds=160)
+            process(self.folder, send, root)
+            process(self.folder, send, root)
+            sleep.assert_called_once()
+            send.assert_called_once()
+
+    def test_delay_then_deliver_once(self):
+        from unittest.mock import Mock, patch
+        from delivery import process
+        from release import save
+        root = self.folder / 'release'
+        root.mkdir()
+        save(root / 'install.json', {'manifest': 'test'})
+        save(root / 'state.json', dict(live=1, receipts=self.receipts[:1]))
+        stamp = beijing(self.receipts[0]['verified'])
+        send = Mock(return_value={'status': 'accepted'})
+        with patch('delivery.schedule', return_value=self.items), patch('delivery.os.umask'), \
+                patch('delivery.now', return_value=stamp) as clock, \
+                patch('delivery.time.sleep') as sleep:
+            def advance(seconds):
+                send.assert_not_called()
+                self.assertFalse((self.folder / 'P08.json').exists())
+                clock.return_value += timedelta(seconds=seconds)
+            sleep.side_effect = advance
+            process(self.folder, send, root)
+            process(self.folder, send, root)
+            sleep.assert_called_once_with(150)
+            send.assert_called_once()
