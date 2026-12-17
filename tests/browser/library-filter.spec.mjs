@@ -1,8 +1,30 @@
 import { test, expect } from '@playwright/test'
 
-test('library type picker selects with pointer or keyboard and dismisses without losing focus', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
     ? route.continue() : route.abort())
+})
+
+test('search keeps text typed before the interactive library loads', async ({ page }) => {
+  let resume
+  const scripts = new Promise(resolve => { resume = resolve })
+  await page.route('**/assets/*.js', async route => {
+    await scripts
+    await route.fallback()
+  })
+  const input = page.getByRole('searchbox')
+  try {
+    await page.goto('/global/zh-cn/sutras', { waitUntil: 'commit' })
+    await input.fill('心经')
+  } finally {
+    resume()
+  }
+  await expect(page.locator('.library-filters [role="status"]')).toHaveText('找到 1 篇')
+  await expect(input).toHaveValue('心经')
+  await expect(page.locator('article.library-window')).toHaveCount(1)
+})
+
+test('library type picker selects with pointer or keyboard and dismisses without losing focus', async ({ page }) => {
   await page.goto('/global/zh-cn/sutras')
   const trigger = page.getByRole('combobox', { name: /收录类型/ })
   const list = page.getByRole('listbox')

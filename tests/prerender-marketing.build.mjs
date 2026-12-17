@@ -5,7 +5,7 @@ import test from 'node:test'
 
 import { MARKETING_CONTENT } from '../src/content/marketingLanding.js'
 import { MARKETING_ORIGIN, STANDALONE_DOCUMENT_SEO } from '../src/lib/marketingSeo.js'
-import { quoteId } from '../src/site/edition.js'
+import { editions, quoteId } from '../src/site/edition.js'
 
 const dist = new URL('../dist/', import.meta.url)
 const load = name => readFile(new URL(name, dist), 'utf8')
@@ -24,7 +24,8 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.ok(html.includes(`rel="canonical" href="${MARKETING_ORIGIN}${pathname}"`))
         assert.match(html, /<main[^>]*>[\s\S]*<h1\b/)
         assert.equal(html.match(/<h1\b/g)?.length, 1, pathname)
-        assert.ok(html.includes(locale === 'zh-tw' ? '遇見汝塔' : '遇见汝塔'))
+        const heading = pathname === '/' ? ['汝塔經典閱讀', '汝塔经典阅读'] : ['遇見汝塔', '遇见汝塔']
+        assert.ok(html.includes(`<h1 aria-label="${heading[locale === 'zh-tw' ? 0 : 1]}"`))
         assert.match(html, /<a href="#download-app" aria-haspopup="dialog" class="site-action">/)
         const firstTap = html.match(/<div id="download-app"[\s\S]*?<\/div>\s*<p class="download-fallback-status"/)?.[0]
         assert.ok(firstTap?.includes('https://apps.apple.com/app/id6778084383'))
@@ -61,6 +62,34 @@ test('the first HTTP document contains localized marketing content and resolvabl
                 const { pathname: assetPath } = new URL(src, MARKETING_ORIGIN)
                 assert.ok((await stat(new URL(assetPath.slice(1), dist))).isFile(), src)
             }
+        }
+    }
+})
+
+test('root documents offer both languages and all published editions before JavaScript', async () => {
+    const sitemap = await load('sitemap.xml')
+    const urls = { 'zh-TW': '/global/zh-tw', 'zh-CN': '/global/zh-cn', 'x-default': '/' }
+    for (const path of Object.values(urls)) {
+        assert.equal(sitemap.split(`<loc>${MARKETING_ORIGIN}${path}</loc>`).length - 1, 1)
+    }
+    for (const locale of ['zh-tw', 'zh-cn']) {
+        const home = await load(`global/${locale}.html`)
+        const entry = await load(`root-${locale}.html`)
+        for (const html of [home, entry]) {
+            assert.equal(html.match(/rel="canonical"/g)?.length, 1)
+            assert.equal(html.match(/rel="alternate" hreflang=/g)?.length, 3)
+            for (const [lang, path] of Object.entries(urls)) {
+                assert.ok(html.includes(`hreflang="${lang}" href="${MARKETING_ORIGIN}${path}"`))
+            }
+        }
+        assert.doesNotMatch(home, /id="reading-directory"/)
+        assert.notEqual(home.match(/<title>(.*?)<\/title>/)[1], entry.match(/<title>(.*?)<\/title>/)[1])
+        const languages = entry.match(/<nav class="home-languages".*?<\/nav>/s)?.[0]
+        for (const lang of ['zh-tw', 'zh-cn']) assert.ok(languages?.includes(`href="/global/${lang}"`))
+        const directory = entry.match(/<section id="reading-directory".*?<\/section>/s)?.[0]
+        for (const book of editions) {
+            assert.ok(directory?.includes(`href="${book.path}"`), book.path)
+            if (book.locale === locale) assert.ok(directory.includes(book.introduction))
         }
     }
 })
