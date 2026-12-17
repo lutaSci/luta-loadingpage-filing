@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, ChevronRight, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
@@ -107,6 +107,11 @@ export default function Library() {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const searchInput = useRef(null)
+  const attachSearch = useCallback(input => {
+    searchInput.current = input
+    // Readers can type into the prerendered field before React attaches onChange.
+    if (input?.value) setQuery(input.value)
+  }, [])
   const editions = bookEditions.filter(edition => edition.locale === locale)
   const results = editions.filter(edition => matchesLibraryBook(edition, searchIndex, query, type))
   return (
@@ -118,7 +123,7 @@ export default function Library() {
       </div>
       <div className="library-filters" role="search" aria-label={tx('搜尋書目', '搜索书目')}>
         <div className="library-search-field">
-          <input type="search" ref={searchInput} value={query} onChange={event => setQuery(event.target.value)}
+          <input type="search" ref={attachSearch} value={query} onChange={event => setQuery(event.target.value)}
             aria-label={tx('經名、別名或母經', '经名、别名或母经')}
             placeholder={tx('輸入經名、別名或母經', '输入经名、别名或母经')} />
           {query && (

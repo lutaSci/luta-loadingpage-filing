@@ -29,6 +29,73 @@
   display: block;
   text-wrap: balance;
 }
+.home-languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: 22px auto 0;
+}
+.luta-site .home-languages a,
+.luta-site .home-directory a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--brand-ink);
+}
+.home-languages a[lang] {
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  padding: 0 clamp(10px, 3vw, 22px);
+  background: var(--glass);
+}
+.home-languages a:last-child {
+  flex-basis: 100%;
+  justify-content: center;
+}
+.home-languages a:hover,
+.home-directory a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home-directory {
+  scroll-margin-top: 90px;
+  max-width: var(--section);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+.home-directory h2 {
+  font-size: clamp(28px, 4vw, 38px);
+  text-align: center;
+  font-weight: 500;
+}
+.home-directory ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  column-gap: var(--gutter);
+  padding: 28px 0 0;
+  list-style: none;
+}
+.home-directory li {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  padding: 24px 0 16px;
+}
+.home-directory h3 {
+  font: 600 21px/1.5 var(--book-title);
+  text-indent: -0.5em;
+}
+.home-directory p {
+  flex: 1;
+  padding: 10px 0;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.home-directory a + a {
+  margin-left: 24px;
+}
 .scroll-story {
   height: 150vh;
   min-height: 900px;
