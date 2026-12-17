@@ -23,7 +23,7 @@ def signed_card(payload, secret, timestamp):
 def post(bot, payload):
     match = re.fullmatch(r'https://open\.feishu\.cn(/open-apis/bot/v2/hook/[a-f0-9-]{36})', bot['hook'])
     require(match and bot['secret'], 'invalid bot configuration')
-    for delay in (0, 5, 20):
+    for attempt, delay in enumerate((0, 30, 60, 180), start=1):
         if delay:
             time.sleep(delay)
         conn = HTTPSConnection('open.feishu.cn', timeout=10)
@@ -31,24 +31,26 @@ def post(bot, payload):
             try:
                 conn.connect()
             except OSError:
+                result = dict(status='failed', attempts=attempt)
                 continue  # No request bytes sent.
             body = signed_card(payload, bot['secret'], int(time.time()))
             require(len(body) < 20000, 'oversize notification')
             conn.request('POST', match.group(1), body, {'Content-Type': 'application/json'})
             response = conn.getresponse()
             if response.status == 429:
+                result = dict(status='rejected', http=429, attempts=attempt)
                 continue
             if response.status != 200:
-                return dict(status='unknown', http=response.status)
+                return dict(status='unknown', http=response.status, attempts=attempt)
             data = json.loads(response.read(65536))
             code = data.get('code', data.get('StatusCode'))
             require(type(code) is int, 'unrecognized response')
-            if code in (99991400, 99991401):
-                continue
-            return dict(status='accepted' if code == 0 else 'rejected', code=code)
+            result = dict(status='accepted' if code == 0 else 'rejected', code=code, attempts=attempt)
+            if code not in (11232, 99991400, 99991401):
+                return result
         finally:
             conn.close()
-    return dict(status='failed')
+    return result
 
 
 if __name__ == '__main__':

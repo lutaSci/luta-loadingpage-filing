@@ -3,10 +3,13 @@ import fcntl
 import hashlib
 import json
 import os
+import time
 
 from announcement import beijing, card, validate
 from materialize import require, schedule
 from release import ROOT, load, now, save
+
+NOTICE_DELAY_SECONDS = 150
 
 
 def dispatch(directory, items, state, send, clock=now):
@@ -46,10 +49,17 @@ def process(directory, send, root=ROOT):
     os.umask(0o077)
     with (directory / 'notify.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if (directory / 'hold').exists() or (root / 'hold').exists():
+        # Wait only for a new receipt. Do not delay startup reconciliation of old ones.
+        while not (directory / 'hold').exists() and not (root / 'hold').exists():
+            state = load(root / 'state.json')
+            if not state['receipts'] or state.get('pending'):
+                return
+            latest = state['receipts'][-1]
+            age = (now() - beijing(latest['verified'])).total_seconds()
+            require(age >= 0, 'future receipt')
+            if age < NOTICE_DELAY_SECONDS and not (directory / (latest['plan'] + '.json')).exists():
+                time.sleep(NOTICE_DELAY_SECONDS - age)
+                continue  # Re-read holds and ledger before sending.
+            items = schedule(root / 'approved', load(root / 'install.json')['manifest'])
+            dispatch(directory, items, state, send, now)
             return
-        state = load(root / 'state.json')
-        if not state['receipts']:
-            return
-        items = schedule(root / 'approved', load(root / 'install.json')['manifest'])
-        dispatch(directory, items, state, send)
