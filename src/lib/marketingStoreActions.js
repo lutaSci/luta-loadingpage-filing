@@ -10,7 +10,7 @@ export const MARKETING_ACTION_KEYS = Object.freeze({
 })
 
 export const MARKETING_CTA_TARGETS = Object.freeze({
-    [MARKETING_ACTION_KEYS.APPLE_STORE]: 'apple_store',
+    [MARKETING_ACTION_KEYS.APPLE_STORE]: 'apple_app_store',
     [MARKETING_ACTION_KEYS.GOOGLE_PLAY]: 'google_play',
     [MARKETING_ACTION_KEYS.VERIFIED_APK]: 'apk',
     [MARKETING_ACTION_KEYS.TESTFLIGHT_APP]: 'testflight_app',

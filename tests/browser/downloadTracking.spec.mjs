@@ -114,11 +114,11 @@ for (const path of [heart, home]) {
         await launch(page)
         await expect(pending).toBeVisible()
         await expect.poll(async () => (await events(page, viewed)).sort()).toEqual([
-          pair('apple_store', 'fallback'), pair('google_play', 'fallback'),
+          pair('apple_app_store', 'fallback'), pair('google_play', 'fallback'),
         ])
         await check(page, path, expected)
         for (let i = 0; i < 3; i++) {
-          await choose(pending.locator('.site-action'), 'apple_store', apple, i === 1)
+          await choose(pending.locator('.site-action'), 'apple_app_store', apple, i === 1)
           await choose(pending.locator('.soft-action'), 'google_play', google, i === 1)
         }
       } finally {
@@ -129,7 +129,7 @@ for (const path of [heart, home]) {
       await expect(pending).toBeHidden()
       await check(page, path, expected)
       for (let i = 0; i < 3; i++) {
-        await choose(ready.locator('.site-action'), 'apple_store', apple, i === 1)
+        await choose(ready.locator('.site-action'), 'apple_app_store', apple, i === 1)
       }
       if (path === home) {
         await ready.getByText('Android', { exact: true }).click()
@@ -141,7 +141,7 @@ for (const path of [heart, home]) {
       // Moving the same options to the dialog does not start another round.
       await afterPaint(page)
       expect((await events(page, viewed)).sort()).toEqual([
-        pair('apple_store', 'fallback'), pair('google_play', 'fallback'),
+        pair('apple_app_store', 'fallback'), pair('google_play', 'fallback'),
       ])
       expect(await events(page, clicked)).toEqual(expected.map(([target], i) =>
         pair(target, i < 6 ? 'fallback' : 'dialog')))
@@ -151,7 +151,7 @@ for (const path of [heart, home]) {
       await launch(page)
       await expect(ready).toBeVisible()
       await expect.poll(() => events(page, viewed)).toHaveLength(3)
-      expect((await events(page, viewed)).at(-1)).toEqual(pair('apple_store', 'dialog'))
+      expect((await events(page, viewed)).at(-1)).toEqual(pair('apple_app_store', 'dialog'))
     })
   })
 }
@@ -210,7 +210,7 @@ test('an interrupted dialog keeps the article and retries without replaying the 
   try {
     await expect.poll(() => events(page, viewed)).toHaveLength(2)
     await panel.locator('.site-action').click()
-    await check(page, heart, [['apple_store', apple]])
+    await check(page, heart, [['apple_app_store', apple]])
   } finally {
     interrupt()
     resume()
@@ -223,7 +223,7 @@ test('an interrupted dialog keeps the article and retries without replaying the 
   await expect(page.locator(dialog)).toBeVisible()
   await afterPaint(page)
   expect(await events(page, viewed)).toHaveLength(2)
-  await check(page, heart, [['apple_store', apple]])
+  await check(page, heart, [['apple_app_store', apple]])
   await page.locator(dialog + ' .site-close').click()
   await expect(panel).toBeHidden()
   await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
@@ -336,11 +336,11 @@ test('loading-only context hides fallback links, folded choices wait for expansi
   }
   const ready = page.locator(dialog)
   await expect(ready).toBeVisible()
-  await expect.poll(() => events(page, viewed)).toEqual([pair('apple_store', 'dialog')])
+  await expect.poll(() => events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
   await ready.locator('summary').click()
   await ready.locator('details .modal-actions button').first().click()
   await expect.poll(async () => (await events(page, viewed)).sort()).toEqual([
-    pair('apple_store', 'dialog'), pair('testflight_app', 'dialog'), pair('testflight_beta', 'dialog'),
+    pair('apple_app_store', 'dialog'), pair('testflight_app', 'dialog'), pair('testflight_beta', 'dialog'),
   ])
   await ready.locator('summary').click()
   await ready.locator('summary').click()
@@ -399,7 +399,7 @@ test('a throwing Google tag cannot prevent the store handoff or replay a click',
   await expect(ready).toBeVisible()
   await page.evaluate(() => { window.gtag = () => { throw Error('tag blocked') } })
   await ready.locator('.site-action').click()
-  await expect.poll(() => events(page, clicked)).toEqual([pair('apple_store', 'dialog')])
+  await expect.poll(() => events(page, clicked)).toEqual([pair('apple_app_store', 'dialog')])
   expect(await page.evaluate(() => window.handoffs)).toEqual([apple])
 })
 
@@ -422,17 +422,52 @@ test('clipped option crosses the half-area threshold without a synthetic view on
     await expect(link).toBeVisible()
     await afterPaint(page)
     await link.press('Enter')
-    await check(page, home, [['apple_store', apple]])
+    await check(page, home, [['apple_app_store', apple]])
     expect(await events(page, viewed)).toEqual([])
     await link.evaluate(node => { node.style.left = '50px' })
-    await expect.poll(() => events(page, viewed)).toEqual([pair('apple_store', 'fallback')])
+    await expect.poll(() => events(page, viewed)).toEqual([pair('apple_app_store', 'fallback')])
   } finally {
     resume()
   }
 })
 
+async function checkAppleEntry(page, entryType, count) {
+  const appleEvents = await page.evaluate(() => ({
+    observed: window.observed.filter(({ event, properties }) =>
+      ['website_download_option_viewed', 'website_download_cta_clicked'].includes(event)
+      && properties.cta_target === 'apple_app_store'
+    ).map(({ event, properties }) => [event, properties.entry_type]),
+    google: window.dataLayer.filter(args => args[1] === 'website_download_cta_clicked')
+      .map(args => [args[2].cta_target, args[2].entry_type]),
+  }))
+  expect(appleEvents.observed).toEqual([[viewed, entryType], ...Array(count).fill([clicked, entryType])])
+  expect(appleEvents.google).toEqual(Array(count).fill(['apple_app_store', entryType]))
+}
+
+for (const [query, entry] of [
+  ['', 'direct'],
+  ['?utm_source=fixture&utm_medium=referral&utm_campaign=private-marker', 'direct_utm'],
+]) {
+  test('Apple entry ' + entry + ' keeps the store URL and one event per action', async ({ page }) => {
+    const resume = await openPage(page, home, true, query)
+    try {
+      await launch(page)
+      await expect.poll(() => events(page, viewed)).toContainEqual(pair('apple_app_store', 'fallback'))
+    } finally {
+      resume()
+    }
+    const button = page.locator(dialog + ' .site-action')
+    await expect(button).toBeVisible()
+    for (const count of [1, 2]) {
+      await button.click()
+      await check(page, home, Array(count).fill(['apple_app_store', apple]))
+      await checkAppleEntry(page, entry, count)
+    }
+  })
+}
+
 if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
-  test('a catalog choice keeps its short-link target and a single website CTA', async ({ page }) => {
+  test('a catalog choice keeps its short-link target and one website CTA per selection', async ({ page }) => {
     const out = []
     await page.route(config.smartLink.installContextBase + '*', route => route.fulfill({
       headers: { 'access-control-allow-origin': origin },
@@ -452,6 +487,7 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
     await page.locator(dialog + ' .site-action').click()
     await expect.poll(() => out).toEqual(['fixture-ios'])
     expect(await events(page, clicked)).toEqual([pair('apple_app_store', 'dialog')])
+    await checkAppleEntry(page, 'shortlink', 1)
     const selections = await page.evaluate(() => window.observed
       .filter(row => row.event === 'install_option_selected').map(row => row.properties))
     expect(selections).toMatchObject([{ option_id: 'fixture-ios' }])
@@ -463,5 +499,12 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
     for (const key of ['download_path', 'option_id', 'link_id', 'state']) {
       expect(googleClicks[0]).not.toHaveProperty(key)
     }
+    const pending = page.locator(dialog + ' .site-action')
+    await expect(pending).toBeDisabled()
+    await pending.evaluate(button => button.click())
+    await afterPaint(page)
+    expect(out).toEqual(['fixture-ios'])
+    await checkAppleEntry(page, 'shortlink', 1)
+    expect(await events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
   })
 }
