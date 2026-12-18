@@ -1,7 +1,8 @@
 """Create one Feishu card from a verified release and the pinned private queue."""
+import json
 from datetime import datetime, timedelta
 
-from materialize import BEIJING, require
+from materialize import BEIJING, require, sha
 from release import history_tip
 
 ORIGIN = 'https://lutaai.com'
@@ -23,7 +24,11 @@ def name(item):
     return f'《{title}》' + ('选读' if excerpt else '')
 
 
-def validate(items, receipts, maintenance=()):
+def receipt_digest(receipt):
+    return sha(json.dumps(receipt, sort_keys=True, separators=(',', ':')).encode())
+
+
+def validate(items, receipts, maintenance=(), recoveries=None):
     require(len(receipts) <= len(items), 'unexpected release count')
     for index, receipt in enumerate(receipts):
         item = items[index]
@@ -31,18 +36,23 @@ def validate(items, receipts, maintenance=()):
                 and receipt['version'] == item['book']['version'], 'release mismatch')
         slot = beijing(item['slot'])
         start = beijing(receipt['started'])
-        require(slot <= start < slot + timedelta(minutes=30)
-                and start <= beijing(receipt['verified']), 'invalid release time')
+        require(slot <= start <= beijing(receipt['verified']), 'invalid release time')
+        if start >= slot + timedelta(minutes=30):
+            require((recoveries or {}).get(item['plan']) == receipt_digest(receipt),
+                    'unapproved late receipt')
         require(set(receipt['urls']) == {ORIGIN + path for path in item['baselines']}, 'unexpected URLs')
     return history_tip(receipts, maintenance)
 
 
-def card(items, receipts, index, maintenance=()):
-    validate(items, receipts, maintenance)
+def card(items, receipts, index, maintenance=(), recoveries=None):
+    validate(items, receipts, maintenance, recoveries)
     item, receipt = items[index], receipts[index]
     started = beijing(receipt['started'])
     published = beijing(receipt['verified'])
     scope = item['book']['localized']['zh-cn']['scopeLabel']
+    slot = beijing(receipt['slot'])
+    if started >= slot + timedelta(minutes=30):
+        scope += f'（补发，原定 {slot:%m/%d %H:%M}）'
     links = ' ｜ '.join(f'[{label}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
                        for locale, label in [('zh-cn', '简体原文'), ('zh-tw', '繁体原文')])
     elements = []
