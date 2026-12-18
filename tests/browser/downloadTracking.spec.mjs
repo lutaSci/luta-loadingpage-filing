@@ -467,13 +467,16 @@ for (const [query, entry] of [
 }
 
 if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
-  test('a catalog choice keeps its short-link target and one website CTA per selection', async ({ page }) => {
+  async function openAppleCatalog(page, regions) {
     const out = []
     await page.route(config.smartLink.installContextBase + '*', route => route.fulfill({
       headers: { 'access-control-allow-origin': origin },
       json: {
         link_id: 'fixture-link', traffic_purpose: 'production', campaign_target_market: 'global',
-        options: [{ option_id: 'fixture-ios', channel: 'apple', platform: 'ios', region: 'global', status: 'available' }],
+        options: regions.map(region => ({
+          option_id: region === 'global' ? 'fixture-ios' : 'fixture-cn',
+          channel: 'apple', platform: 'ios', region, status: 'available',
+        })),
       },
     }))
     await page.route(config.smartLink.outBase + '/**', route => {
@@ -484,6 +487,11 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
     resume()
     await launch(page)
     await expect.poll(() => events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
+    return out
+  }
+
+  test('a catalog choice keeps its short-link target and one website CTA per selection', async ({ page }) => {
+    const out = await openAppleCatalog(page, ['global'])
     await page.locator(dialog + ' .site-action').click()
     await expect.poll(() => out).toEqual(['fixture-ios'])
     expect(await events(page, clicked)).toEqual([pair('apple_app_store', 'dialog')])
@@ -506,5 +514,53 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
     expect(out).toEqual(['fixture-ios'])
     await checkAppleEntry(page, 'shortlink', 1)
     expect(await events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
+  })
+
+  test.describe('short-link iOS market choices', () => {
+    test.use({ userAgent: ios })
+
+    const impressions = page => page.evaluate(() => window.observed
+      .filter(row => row.event === 'website_download_option_viewed')
+      .map(row => row.properties.route_market))
+
+    test('a pending handoff never promotes or exposes the collapsed market', async ({ page }) => {
+      const out = await openAppleCatalog(page, ['global', 'cn'])
+      const primary = page.locator(dialog + ' .site-action')
+      const firstLabel = await primary.innerText()
+      expect(await impressions(page)).toEqual(['global'])
+      await primary.click()
+      await expect.poll(() => out).toEqual(['fixture-ios'])
+      await afterPaint(page)
+      expect(await impressions(page)).toEqual(['global'])
+      await expect(primary).toHaveText(firstLabel)
+      await expect(primary).toBeDisabled()
+      await primary.evaluate(button => button.click())
+      await afterPaint(page)
+      await checkAppleEntry(page, 'shortlink', 1)
+      expect(out).toEqual(['fixture-ios'])
+
+      await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+      await expect(primary).toBeEnabled()
+      await expect(primary).toHaveText(firstLabel)
+      await afterPaint(page)
+      await checkAppleEntry(page, 'shortlink', 1)
+    })
+
+    test('expanding other downloads exposes the other market once and allows choosing it', async ({ page }) => {
+      const out = await openAppleCatalog(page, ['global', 'cn'])
+      const alternatives = page.locator(dialog + ' .download-alternatives')
+      await alternatives.locator('summary').click()
+      await expect.poll(() => impressions(page)).toEqual(['global', 'cn'])
+      await alternatives.locator('summary').click()
+      await alternatives.locator('summary').click()
+      await alternatives.locator('button.soft-action').first().click()
+      await expect.poll(() => out).toEqual(['fixture-cn'])
+      await afterPaint(page)
+      expect(await impressions(page)).toEqual(['global', 'cn'])
+      expect(await events(page, clicked)).toEqual([pair('apple_app_store', 'dialog')])
+      expect(await page.evaluate(() => window.observed
+        .filter(row => row.event === 'website_download_cta_clicked')
+        .map(row => row.properties.route_market))).toEqual(['cn'])
+    })
   })
 }
