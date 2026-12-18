@@ -12,10 +12,10 @@ from release import ROOT, load, now, save
 NOTICE_DELAY_SECONDS = 150
 
 
-def dispatch(directory, items, state, send, clock=now):
+def dispatch(directory, items, state, send, clock=now, recoveries=None):
     receipts = state['receipts']
     maintenance = state.get('maintenance', [])
-    tip = validate(items, receipts, maintenance)
+    tip = validate(items, receipts, maintenance, recoveries)
     if not receipts or state.get('pending'):
         return
     require(state['live'] == tip, 'inconsistent current release')
@@ -26,7 +26,7 @@ def dispatch(directory, items, state, send, clock=now):
         if path.exists():
             # A crash after the request may have delivered it. Never replay blindly.
             continue
-        payload = card(items, receipts, index, maintenance)
+        payload = card(items, receipts, index, maintenance, recoveries)
         body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
         record = dict(plan=plan, version=receipt['version'], verified=receipt['verified'],
                       digest=hashlib.sha256(body.encode()).hexdigest(),
@@ -61,5 +61,7 @@ def process(directory, send, root=ROOT):
                 time.sleep(NOTICE_DELAY_SECONDS - age)
                 continue  # Re-read holds and ledger before sending.
             items = schedule(root / 'approved', load(root / 'install.json')['manifest'])
-            dispatch(directory, items, state, send, now)
+            recovery_file = root / 'recovery-receipts.json'
+            recoveries = load(recovery_file) if recovery_file.exists() else {}
+            dispatch(directory, items, state, send, now, recoveries)
             return

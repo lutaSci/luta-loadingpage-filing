@@ -1,4 +1,5 @@
 """One private, pre-approved release train. No public endpoint or Git credentials."""
+import copy
 import fcntl
 import json
 import os
@@ -56,10 +57,65 @@ def config(site):
     return flags
 
 
+# Compare the effective Caddy configuration, not formatting or unrelated vhosts.
+# Ignore only terminal, literal, disjoint sibling subdomains on the same listener.
+PROTECTED_LABELS = {'www', 'download', 'admin', 'api', 'global', 'app', 'static', 'cdn', 'assets'}
+
+
+def gateway_scope(config):
+    config = copy.deepcopy(config)
+    servers = config['apps']['http']['servers']
+    require(len(servers) == 1, 'review gateway listeners')
+    server = next(iter(servers.values()))
+    retained, seen, siblings = [], set(), set()
+    for route in server['routes']:
+        matches = route.get('match', [])
+        require(route.get('terminal') is True and len(matches) == 1
+                and set(matches[0]) == {'host'}, 'review shared gateway route')
+        hosts = matches[0]['host']
+        require(hosts and isinstance(hosts, list), 'missing hosts')
+        for name in hosts:
+            require(re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+', name) and name not in seen,
+                    'ambiguous gateway host')
+            seen.add(name)
+        label, _, domain = hosts[0].partition('.')
+        if len(hosts) == 1 and domain == 'lutaai.com' and label not in PROTECTED_LABELS:
+            siblings.add(hosts[0])
+        else:
+            retained.append(route)
+    require('lutaai.com' in seen, 'missing website')
+    server['routes'] = retained
+    # Keep policy bodies, default policies, shared logging and every protected host.
+    logs = server.get('logs', {})
+    if 'skip_hosts' in logs:
+        logs['skip_hosts'] = [h for h in logs['skip_hosts'] if h not in siblings]
+    for policy in config['apps']['tls']['automation']['policies']:
+        if 'subjects' in policy:
+            policy['subjects'] = [h for h in policy['subjects'] if h not in siblings]
+            require(policy['subjects'], 'review independent TLS policy')
+    return sha(json.dumps(config, sort_keys=True).encode())
+
+
+def live_gateway_scope(file_hash):
+    def inspect(*command):
+        return subprocess.check_output(['docker', 'exec', 'caddy', *command],
+                                       stderr=subprocess.DEVNULL, timeout=15)
+    path = '/etc/caddy/Caddyfile'
+    require(sha(inspect('cat', path)) == file_hash, 'gateway mount mismatch')
+    adapted = json.loads(inspect('caddy', 'adapt', '--config', path))
+    active = json.loads(inspect('wget', '-qO-', 'http://127.0.0.1:2019/config/'))
+    require(active == adapted and sha(inspect('cat', path)) == file_hash, 'gateway runtime mismatch')
+    return gateway_scope(active)
+
+
 def check_host(site, pin):
     require(run('git', 'rev-parse', 'HEAD', cwd=site) == pin['commit'], 'website base moved')
     require(not run('git', 'status', '--porcelain', '--untracked-files=all', cwd=site), 'website checkout dirty')
-    require(config(site) == pin['flags'], 'deployment settings changed')
+    flags = config(site)
+    if 'gateway_scope' in pin:
+        require(live_gateway_scope(flags[2]) == pin['gateway_scope'], 'gateway scope changed')
+        flags[2] = pin['flags'][2]
+    require(flags == pin['flags'], 'deployment settings changed')
 
 
 def prepare(site, root, pin, rows):
