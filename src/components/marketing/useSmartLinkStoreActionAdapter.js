@@ -129,8 +129,11 @@ export function useSmartLinkStoreActionAdapter({
     }, [analyticsContext, controller, locale, placement, states])
 
     const primaryAction = useMemo(
-        () => resolvePrimaryMarketingAction(states),
-        [states],
+        // Keep the selected button in place during handoff. Promoting a ready
+        // alternative would expose a market the visitor never expanded.
+        () => states.find(state => state.optionId && state.optionId === controller.busyOptionId)
+            ?? resolvePrimaryMarketingAction(states),
+        [states, controller.busyOptionId],
     )
 
     const activatePrimary = useCallback(() => {
