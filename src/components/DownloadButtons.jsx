@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { detectDevice, detectIsWeChat } from '../lib/deviceDetection'
 import { trackWebsiteEvent } from '../lib/analytics'
 import { buildContinueUrl, buildVerifiedApkEntryUrl } from '../lib/attributionState'
-import { readWebsiteDownloadMarket } from '../lib/marketingStoreActions.js'
+import { MARKETING_ACTION_KEYS, MARKETING_CTA_TARGETS, readWebsiteDownloadMarket } from '../lib/marketingStoreActions.js'
 import WeChatMask from './WeChatMask'
 
 const SILK_COLOR = `rgb(${Colors.background.silk.join(',')})` // rgb(52,152,118)
@@ -262,6 +262,7 @@ PcTabContent.displayName = 'PcTabContent'
 // ============================================
 // iOS 引导 — App Store 主按钮 + 可展开的 TestFlight 内测流程
 // ============================================
+const appStoreTarget = MARKETING_CTA_TARGETS[MARKETING_ACTION_KEYS.APPLE_STORE]
 const IOSGuide = memo(({
     t,
     placement = 'mobile_ios',
@@ -274,14 +275,14 @@ const IOSGuide = memo(({
 
     useEffect(() => {
         trackWebsiteEvent('website_download_option_viewed', {
-            cta_target: 'apple_store',
+            cta_target: appStoreTarget,
             placement,
         })
     }, [placement])
 
     const handleAppStoreClick = useCallback(() => {
         trackWebsiteEvent('website_download_cta_clicked', {
-            cta_target: 'apple_store',
+            cta_target: appStoreTarget,
             placement,
         })
         const url = buildContinueUrl('apple', placement, market) || appStoreUrl

@@ -253,9 +253,9 @@ test('store action states expose only the normalized rendering contract', () => 
     assert.equal(Object.values(state).some(value => /https?:|\.apk/i.test(String(value))), false)
 })
 
-test('existing CTA target names remain unchanged', () => {
+test('Apple uses the catalog CTA target and other targets stay unchanged', () => {
     assert.deepEqual(MARKETING_CTA_TARGETS, {
-        open_apple_store: 'apple_store',
+        open_apple_store: 'apple_app_store',
         open_google_play: 'google_play',
         open_verified_apk: 'apk',
         open_testflight_app: 'testflight_app',
