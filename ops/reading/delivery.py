@@ -6,7 +6,7 @@ import os
 import time
 
 from announcement import beijing, card, validate
-from materialize import require, schedule
+from materialize import approved_dir, previous_count, require, schedule
 from release import ROOT, load, now, save
 
 NOTICE_DELAY_SECONDS = 150
@@ -19,7 +19,11 @@ def dispatch(directory, items, state, send, clock=now, recoveries=None):
     if not receipts or state.get('pending'):
         return
     require(state['live'] == tip, 'inconsistent current release')
-    for index, receipt in enumerate(receipts):
+    # Archived receipts were reconciled at activation. Even a missing old
+    # notification file must never cause a replay in a later batch.
+    archived = previous_count(items)
+    require(len(receipts) >= archived, 'incomplete preceding batch')
+    for index, receipt in enumerate(receipts[archived:], start=archived):
         plan = receipt['plan']
         require(beijing(receipt['verified']) <= clock(), 'future receipt')
         path = directory / (plan + '.json')
@@ -60,7 +64,9 @@ def process(directory, send, root=ROOT):
             if age < NOTICE_DELAY_SECONDS and not (directory / (latest['plan'] + '.json')).exists():
                 time.sleep(NOTICE_DELAY_SECONDS - age)
                 continue  # Re-read holds and ledger before sending.
-            items = schedule(root / 'approved', load(root / 'install.json')['manifest'])
+            pin = load(root / 'install.json')
+            items = schedule(approved_dir(root, pin), pin['manifest'])
+            require(items[-1].get('_parent') == pin.get('parent'), 'wrong batch parent')
             recovery_file = root / 'recovery-receipts.json'
             recoveries = load(recovery_file) if recovery_file.exists() else {}
             dispatch(directory, items, state, send, now, recoveries)

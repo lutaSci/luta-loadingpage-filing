@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timedelta
 
-from materialize import BEIJING, require, sha
+from materialize import BEIJING, previous_count, require, sha
 from release import history_tip
 
 ORIGIN = 'https://lutaai.com'
@@ -41,16 +41,19 @@ def validate(items, receipts, maintenance=(), recoveries=None):
             require((recoveries or {}).get(item['plan']) == receipt_digest(receipt),
                     'unapproved late receipt')
         require(set(receipt['urls']) == {ORIGIN + path for path in item['baselines']}, 'unexpected URLs')
-    return history_tip(receipts, maintenance)
+    return history_tip(receipts, maintenance, items)
 
 
 def card(items, receipts, index, maintenance=(), recoveries=None):
     validate(items, receipts, maintenance, recoveries)
-    item, receipt = items[index], receipts[index]
-    started = beijing(receipt['started'])
-    published = beijing(receipt['verified'])
+    receipt = receipts[index]
+    return render(items, index, len(receipts), beijing(receipt['started']), beijing(receipt['verified']))
+
+
+def render(items, index, completed, started, published):
+    item = items[index]
     scope = item['book']['localized']['zh-cn']['scopeLabel']
-    slot = beijing(receipt['slot'])
+    slot = beijing(item['slot'])
     if started >= slot + timedelta(minutes=30):
         scope += f'（补发，原定 {slot:%m/%d %H:%M}）'
     links = ' ｜ '.join(f'[{label}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
@@ -65,9 +68,9 @@ def card(items, receipts, index, maintenance=(), recoveries=None):
              f'**{started:%Y 年 %m 月 %d 日}**（北京时间）\n'
              f'{started:%H:%M:%S} 开始发布 · {verified_time} 官网验证通过\n{links}')
     # A delayed delivery must not list already released books as upcoming.
-    remaining = items[len(receipts):]
-    previous = (PRIOR_TITLES + [name(row) for row in items[:index]])[-2:]
-    total = int(items[-1]['plan'][1:])
+    remaining = items[completed:]
+    previous = (PRIOR_TITLES + [name(row) for row in items[max(0, index-2):index]])[-2:]
+    total = len(items) - previous_count(items) if items[-1].get('_batch') else int(items[-1]['plan'][1:])
     elements.append({'tag': 'hr'})
     markdown(f'📚 **本期进度**\n**已发布 {total - len(remaining)} / {total} 篇** · 待发布 {len(remaining)} 篇\n'
              f'此前两篇分别为{"".join(previous)}。\n[查看阅读专区 →]({ORIGIN}/global/zh-cn/sutras)')
@@ -76,11 +79,17 @@ def card(items, receipts, index, maintenance=(), recoveries=None):
         days = {}
         for row in remaining:
             when = beijing(row['slot'])
-            days.setdefault(when.date(), {})[when.hour] = name(row)
+            days.setdefault(when.date(), {})[when.strftime('%H:%M')] = name(row)
         markdown('📅 **后续排期**（北京时间）')
-        lines = [f'| {day:%m/%d} | {day_items.get(8, "—")} | {day_items.get(22, "—")} |'
-                 for day, day_items in days.items()]
-        markdown('| 日期 | 08:00 | 22:00 |\n| --- | --- | --- |\n' + '\n'.join(lines))
+        if all(set(times) <= {'08:00', '22:00'} for times in days.values()):
+            header = '| 日期 | 08:00 | 22:00 |'
+            lines = [f'| {day:%m/%d} | {times.get("08:00", "—")} | {times.get("22:00", "—")} |'
+                     for day, times in days.items()]
+        else:
+            header = '| 日期 | 时间 | 经文 |'
+            lines = [f'| {day:%Y/%m/%d} | {slot} | {title} |'
+                     for day, times in days.items() for slot, title in times.items()]
+        markdown(header + '\n| --- | --- | --- |\n' + '\n'.join(lines))
     else:
         markdown('本期经文已全部发布。')
     return {'schema': '2.0', 'config': {'enable_forward': False},

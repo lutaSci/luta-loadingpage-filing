@@ -1,4 +1,4 @@
-"""One private, pre-approved release train. No public endpoint or Git credentials."""
+"""Append-only private batches of approved readings. No public endpoint or Git credentials."""
 import copy
 import fcntl
 import json
@@ -11,7 +11,15 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from materialize import BEIJING, materialize, require, schedule, sha
+from materialize import (
+    BEIJING,
+    approved_dir,
+    materialize,
+    previous_count,
+    require,
+    schedule,
+    sha,
+)
 
 ROOT = Path('/var/lib/luta-reading')
 SITE = Path('/home/luta-loadingpage-filing')
@@ -127,7 +135,7 @@ def prepare(site, root, pin, rows):
             subprocess.run(['git', 'archive', pin['commit']], cwd=site, stdout=archive, check=True)
             archive.seek(0)
             subprocess.run(['tar', '-xf', '-', '-C', tmp], stdin=archive, check=True)
-        materialize(Path(tmp), root / 'approved', rows)
+        materialize(Path(tmp), approved_dir(root, pin), rows)
         subprocess.run(['bash', 'deploy.sh', '--reading-build', tmp, tag], cwd=site, check=True, timeout=1200)
     return run('docker', 'image', 'inspect', '-f', '{{.Id}}', tag)
 
@@ -220,7 +228,7 @@ class Host:
                 require(get(base, '/sitemap.xml').count(b'/sutras/') == 16, 'base site')
 
 
-def history_tip(receipts, maintenance):
+def history_tip(receipts, maintenance, items=()):
     """Fold verified same-catalogue changes between immutable reading receipts."""
     tip = None
     pos = 0
@@ -241,7 +249,16 @@ def history_tip(receipts, maintenance):
                     and re.fullmatch(r'[a-f0-9]{40}', change['commit'])
                     and re.fullmatch(r'[a-f0-9]{64}', change['sitemap'])
                     and re.fullmatch(r'[a-f0-9]{64}', change['manifest']), 'invalid maintenance evidence')
-            require(change['manifest'] == maintenance[0]['manifest'], 'queue changed')
+            # At a handover the same catalogue may be maintained under either
+            # adjacent pin. A later maintenance must never go back to an older pin.
+            if items and items[-1].get('_batch'):
+                allowed = [row['_manifest'] for row in items[index:index+2]]
+                require(change['manifest'] in allowed, 'unrelated maintenance pin')
+                if pos and maintenance[pos-1]['after'] == receipt['plan']:
+                    require(allowed.index(change['manifest']) >= allowed.index(maintenance[pos-1]['manifest']),
+                            'reversed maintenance pins')
+            else:
+                require(change['manifest'] == maintenance[0]['manifest'], 'queue changed')
             require(not catalogue or change['sitemap'] == catalogue, 'catalogue changed')
             catalogue = change['sitemap']
             last_change = datetime.fromisoformat(change['verified'])
@@ -263,7 +280,7 @@ def record_maintenance(root, host, previous, target, sitemap_digest, clock=now):
         changes = data.setdefault('maintenance', [])
         require(receipts and [r['plan'] for r in receipts] ==
                 [r['plan'] for r in host.items[:len(receipts)]], 'invalid maintenance prefix')
-        require(previous == data['live'] == history_tip(receipts, changes), 'wrong maintenance base')
+        require(previous == data['live'] == history_tip(receipts, changes, host.items), 'wrong maintenance base')
         require(not any(k in data for k in ('prepared', 'pending', 'attempts', 'builds', 'failures')),
                 'reading in progress')
         require(not (root / 'hold').exists() and not (root / 'failure.json').exists(), 'reconcile first')
@@ -277,7 +294,7 @@ def record_maintenance(root, host, previous, target, sitemap_digest, clock=now):
         changes.append(dict(after=receipts[-1]['plan'], previous=previous, image=target,
                             verified=clock().isoformat(), commit=host.pin['commit'],
                             manifest=host.pin['manifest'], sitemap=sitemap_digest))
-        data['live'] = history_tip(receipts, changes)
+        data['live'] = history_tip(receipts, changes, host.items)
         save(path, data)
 
 
@@ -292,11 +309,17 @@ def tick(root, items, host, clock=now):
     count = len(receipts)
     require([r['plan'] for r in receipts] == [r['plan'] for r in items[:count]], 'invalid sequence')
     changes = data.get('maintenance', [])
+    if items and items[-1].get('_batch'):
+        require(items[-1]['_manifest'] == host.pin['manifest'] and items[-1]['_parent'] == host.pin.get('parent')
+                and count >= previous_count(items), 'batch not reconciled')
+        for row, receipt in zip(items, receipts):
+            require(receipt['slot'] == row['slot'] and receipt['version'] == row['book']['version']
+                    and set(receipt['urls']) == {PUBLIC + u for u in row['baselines']}, 'release mismatch')
     if receipts:
-        require(history_tip(receipts, changes) == data['live'], 'inconsistent current release')
+        require(history_tip(receipts, changes, items) == data['live'], 'inconsistent current release')
     if changes:
         require(receipts and changes[-1]['commit'] == host.pin['commit']
-                and changes[-1]['manifest'] == host.pin['manifest'], 'maintenance pin mismatch')
+                and (items[-1].get('_batch') or changes[-1]['manifest'] == host.pin['manifest']), 'maintenance pin mismatch')
     if count == len(items) or (root / 'hold').exists():
         return
     row = items[count]
@@ -364,7 +387,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         pin = load(ROOT / 'install.json')
         try:
-            items = schedule(ROOT / 'approved', pin['manifest'])
+            items = schedule(approved_dir(ROOT, pin), pin['manifest'])
             host = Host(SITE, ROOT, pin, items)
             tick(ROOT, items, host)
             if len(load(ROOT / 'state.json')['receipts']) == len(items):
