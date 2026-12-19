@@ -20,28 +20,63 @@ def sha(data):
 def verified(root, digest):
     require(re.fullmatch('[a-f0-9]{64}', digest), 'invalid digest')
     file = root / digest
-    require(not file.is_symlink(), 'unexpected link')
+    require(file.is_file() and not file.is_symlink(), 'missing or linked material')
     data = file.read_bytes()
     require(sha(data) == digest, 'changed material ' + digest)
     return data
 
 
 def schedule(root, expected):
+    """Follow pinned manifests back to the original queue, never a mutable catalogue."""
+    require(not root.is_symlink() and not (root / 'manifest.json').is_symlink(), 'unexpected link')
     data = (root / 'manifest.json').read_bytes()
     require(sha(data) == expected, 'unapproved manifest')
-    items = json.loads(data)['items']
-    require(len(items) == 23, 'incomplete batch')
-    seen = set()
-    for n, item in enumerate(items, 8):
-        slug = item['slug']
-        require(item['plan'] == f'P{n:02}', 'wrong sequence')
-        due = datetime(2026, 12, 13, 8 if n % 2 else 22, tzinfo=BEIJING) + timedelta(days=(n-5)//2)
-        require(item['slot'] == due.isoformat(), 'unexpected slot')
-        require(re.fullmatch('[a-z0-9-]+', slug) and slug not in seen, 'bad slug')
-        seen.add(slug)
-        require(item['book']['reviewStatus'] == 'approved' and item['book']['pageId'] == slug, 'not approved')
-        require(set(item['baselines']) == {f'/global/zh-{loc}/sutras/{slug}' for loc in ('tw', 'cn')}, 'route mismatch')
-    return items
+    chain, batches = [], set()
+    while True:
+        doc = json.loads(data)
+        chain.append((sha(data), doc))
+        if set(doc) == {'items'}:
+            require(len(doc['items']) == 23, 'incomplete batch')
+            break
+        require(doc['schema'] == 2 and re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', doc['batch'])
+                and doc['batch'] not in batches and doc['items'], 'invalid batch')
+        batches.add(doc['batch'])
+        data = verified(root, doc['previous'])
+
+    rows, seen = [], set()
+    last = None
+    for digest, doc in reversed(chain):
+        for item in doc['items']:
+            n = len(rows) + 8
+            slug = item['slug']
+            require(item['plan'] == f'P{n:02}', 'wrong sequence')
+            if 'previous' not in doc:
+                due = datetime(2026, 12, 13, 8 if n % 2 else 22, tzinfo=BEIJING) + timedelta(days=(n-5)//2)
+            else:
+                due = datetime.fromisoformat(item['slot'])
+                require(due.tzinfo == BEIJING and not due.second and not due.microsecond
+                        and due >= last + timedelta(minutes=30), 'overlapping or invalid slot')
+                require(item['book']['path'] == '/global/zh-tw/sutras/' + slug, 'wrong book path')
+            require(item['slot'] == due.isoformat(), 'unexpected slot')
+            require(re.fullmatch('[a-z0-9-]+', slug) and slug not in seen, 'bad slug')
+            seen.add(slug)
+            require(item['book']['reviewStatus'] == 'approved' and item['book']['pageId'] == slug, 'not approved')
+            require(set(item['baselines']) == {f'/global/zh-{loc}/sutras/{slug}' for loc in ('tw', 'cn')}, 'route mismatch')
+            require(not any(key.startswith('_') for key in item), 'reserved field')
+            rows.append(dict(item, _manifest=digest, _batch=doc.get('batch'), _parent=doc.get('previous')))
+            last = due
+    return rows
+
+
+def approved_dir(root, pin):
+    if 'parent' not in pin:
+        return root / 'approved'
+    require(re.fullmatch('[a-f0-9]{64}', pin['manifest']), 'invalid manifest pin')
+    return root / ('approved-' + pin['manifest'])
+
+
+def previous_count(items):
+    return sum(row.get('_manifest') != items[-1].get('_manifest') for row in items)
 
 
 def materialize(site, root, items):

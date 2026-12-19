@@ -10,6 +10,34 @@ For maintenance, stop the timer, take the release lock and inspect the active im
 
 The public checkout alone is incomplete after the first private release. Plain deploy.sh refuses deployment while the installation record exists. Before a website update, preserve and rebuild the already released prefix from the same verified manifest on the reviewed new base. Test locally and on loopback, confirm the public catalogue cannot shrink, then reconcile pins and image under lock. After the last release, reconcile all published sources through normal review before retiring this guard. Keep the approved archive private throughout.
 
+## Appending a private batch after the last verified slot
+
+Keep the original P08–P30 snapshot and its timer unchanged through completion. The four-argument packer remains for reproducing that exact historical queue. Later batches use the same seven public books plus the Heart Sutra as their starting catalogue. The previous private prefixes are carried forward in full. A change to the public base catalogue requires a separately reviewed migration.
+
+### Offline packaging and rehearsal
+
+Use the approved private Workspace schedule, the corresponding Reader task directories, and a trusted, frozen preview including its built `dist`. A single preview root works for a group. For independently approved versions use one root per plan under `PREVIEW/P31/`, `PREVIEW/P32/`, etc., with no shared catalogue at the top level. Do not execute untrusted preview code. Use a fresh private output directory outside Git.
+
+The private approval JSON has `schema: 2`, a unique lowercase `batch` identifier, `previous` equal to the approved predecessor manifest SHA-256, `status: "approved"`, and a nonempty ordered `pages` array. Record only explicit scheduling authorization. Each page supplies:
+
+- `plan` (next consecutive P number), `slot` (Beijing ISO time with seconds 00 and +08:00), `slug`, `task`, `receipt` and `snapshot` (filenames within the task). Preserve the queue column order, full-width separator after the plan, scheduled task/receipt reference and empty actual-release marker. Use 08:00 and 22:00 by default. Approved custom times must leave the 30-minute promotion windows disjoint.
+- `artifactSha256` from the original review snapshot, `editionHashes` keyed by zh-cn and zh-tw, `assetHashes` keyed by public asset path, and `exceptions` as a list of approved gaps (plain, audio, generated cover) or an empty list. Use the key `cover` for a generated cover. Obtain the actual review decision and store reasons privately.
+- The corresponding user receipt must contain the same artifact and asset hashes, `exceptions`, `version`, `published: false`, `state: "user_approved_scheduled"`, `targetPublishAt` matching the slot, `checksPassed: true` after the required page checks, and two entries in `pages` with path, editionHash and htmlSha256. A flag or checksum alone cannot establish identity, content approval or deployment permission.
+
+```sh
+node ops/reading/pack.mjs PREVIEW OPERATIONS TASKS OUTPUT --extend PREVIOUS_BUNDLE APPROVAL_JSON
+python3 ops/reading/materialize.py DISPOSABLE_SITE OUTPUT CANDIDATE_SHA TOTAL_PRIVATE_PREFIX_COUNT
+```
+
+The new manifest contains only the new rows and the preceding digest. The bundle also contains all prior manifests and blobs by digest. Pin the output digest independently. In fresh disposable copies of the exact approved website revision, rehearse every new prefix using cumulative counts (23 for P30, 24 for P31), run the normal build and compare the catalogue, browser results, rollback image, and notification preview. Do not upload previews to the public repo or test with live credentials.
+
+### Separately authorized handover
+
+1. Wait for the former timer to finish and reconcile all releases, late-recovery evidence, maintenance and notification records. Keep writers stopped in the approved window. Preserve the old install record, bundle, image, service files and ledger. Install matching program versions for both services, including all Python dependencies beside `handoff.py`. Stage the new private bundle read-only under `/var/lib/luta-reading/approved-CANDIDATE_SHA` (substitute the exact digest). Never repoint or edit the old folder.
+2. On the authorized host run `python3 handoff.py PREVIOUS_SHA CANDIDATE_SHA`. This takes both locks and checks the real host, current site, receipts, notification sizes and handover conditions. It does not switch, arm timers or send. Resolve any failure before proceeding. Do not override a missing, unknown or rejected notice or infer delivery from group visibility.
+3. Only with explicit switch approval repeat with `--activate` to atomically replace just the install record with the new manifest and parent. The website revision and settings remain pinned. Read back the new pin and unchanged ledger, verify the first due time, then enable the existing notice watcher and the single release timer in that order. Keep the Mac checks and Workspace reconciler aligned with the new authorized dates. Never run two publishers.
+4. Verify the first real slot separately using the ledger, public pages and one accepted notification. The last verified slot disables the timer. Reconcile notices before retiring the watcher. Before any new preparation, an authorized cancellation can restore the saved install record under both locks if all other state is unchanged. Once a preparation, intent or receipt exists, hold and reconcile first. Never rewind the ledger, replay old notices or remove already published pages. A live verification failure uses the preceding verified image and the existing rollback workflow.
+
 ## One notice per verified reading
 
 Install the reviewed Python modules in a separate directory with the matching release and materializer modules. The independent notice service runs at boot and on atomic changes to the release ledger. It cannot deploy. Set up only the approved group's dedicated signed Feishu webhook in a root-only file outside Git. Never use release credentials, app credentials or a personal login. Enable the path unit and service only after an offline drill and checking which receipts already exist.
