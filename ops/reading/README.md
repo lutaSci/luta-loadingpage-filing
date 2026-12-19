@@ -18,6 +18,16 @@ Only verified receipts produce a card. A card shows the recorded switch and veri
 
 Wait until 150 seconds after verification before the first notice. Recheck the holds and ledger after waiting. Only a pre-request connection failure, HTTP 429, or explicit Feishu throttling (11232, 99991400, 99991401) permits retries after 30, 60 and 180 seconds. Keep the notice unit timeout at 660 seconds with this policy. Other rejections, uncertain results and exhausted attempts require reconciliation. Check the record before any separately authorized manual resend. Never replay an existing record on startup.
 
+## Optional reading directory
+
+`npm run build` runs the original checks first. Its postbuild uses only the expanded editions in this build, including the separate Heart Sutra. The release queue stays private. New editions inherit the approved title, scope, credit and CBETA identifier. The reviewed descriptions and shortcuts in `scripts/llms-copy.mjs` apply only to matching routes, edition versions and identifiers. Bump the edition version when revising content and recheck any editorial override.
+
+The worker has 10 seconds to stage the file and discovery links beside `dist`. It creates separate HTML files and hard-links unchanged assets. A directory failure logs `[llms] skipped` or `[llms] optional step unavailable` and retains the current, validated reading build without the directory. A normal reading build failure still stops the build.
+
+- Run `npm run check:llms` after a local build to check the delivered links and digest. Keep it outside the scheduled build, release and notification gates. A failed directory check needs a separate investigation. Never replay a reading or notification for it.
+- For a local off rehearsal use `LUTA_LLMS_ENABLED=false npm run build` and `LUTA_LLMS_ENABLED=false npm run check:llms`. Expect HTTP 404 and no discovery links. On recovery check for HTTP 200, UTF-8 plain text, no-store and a matching digest.
+- The scheduled container does not inherit this local shell variable. A persistent pause requires the approved same-catalogue maintenance process below, with the directory step disabled in the pinned revision for subsequent builds. Preserve all released readings and check the next prefix before resuming.
+
 ## Same-catalogue website maintenance
 
 A maintenance image or same-catalogue rollback needs its own verified link between readings. Never replace a historical receipt or edit `live` by hand. The release and notice services must use matching versions of `release.py` and `materialize.py`. Update the notice copies of `delivery.py` and `announcement.py` together with them. Once maintenance records exist, older readers cannot safely resume the queue. Keep compatible runners even when reverting the website.

@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run check:reading && vite build --manifest && vite build --ssr scripts/render-marketing.jsx --outDir dist-ssr && node scripts/prerender-marketing.mjs && node --test tests/*.build.mjs",
+    "postbuild": "node scripts/build-llms.mjs || (test -f dist/index.html && echo '[llms] optional step unavailable' >&2)",
     "build:singular-ios-pilot": "vite build --config vite.pilot.config.js",
     "test:attribution": "node --test tests/*.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "check:reading": "node scripts/reading-contract.mjs",
+    "check:llms": "node --test tests/llms.artifact.mjs",
     "test:reading:browser": "playwright test --config playwright.reading.config.mjs"
   },
   "dependencies": {
