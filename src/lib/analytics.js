@@ -1,3 +1,4 @@
+import { testProperties } from './measurementRun.js'
 import { config } from '../config/index.js'
 import {
     getAttributionEntryType,
@@ -630,9 +631,11 @@ function websiteContext() {
 function capturePosthogEvent(eventName, properties) {
     if (hasAnalyticsBearer(window)) return false
     const pageLocation = safePageLocation(properties.page_path)
+    const run = testProperties()
     initializeAnalytics()
         .then(posthog => posthog?.capture(eventName, {
             ...properties,
+            ...run,
             // PostHog adds the current URL automatically. Override it with a
             // canonical path so query parameters never enter the payload.
             ...(pageLocation ? { $current_url: pageLocation } : {}),
@@ -648,6 +651,7 @@ function trackGooglePageView(properties) {
     })
     if (!payload || payload.page_location === lastGooglePageViewLocation) return false
     if (!initializeGoogleAnalytics(properties)) return false
+    if (testProperties().is_test_traffic) payload.is_test_traffic = 'true'
     window.gtag('event', 'page_view', payload)
     previousGooglePageLocation = payload.page_location
     lastGooglePageViewLocation = payload.page_location
@@ -657,7 +661,9 @@ function trackGooglePageView(properties) {
 function trackGoogleCta(properties) {
     if (!shouldCaptureGoogleAnalytics(properties)) return false
     if (!initializeGoogleAnalytics(properties)) return false
-    window.gtag('event', GOOGLE_CTA_EVENT_NAME, buildGoogleCtaPayload(properties))
+    const payload = buildGoogleCtaPayload(properties)
+    if (testProperties().is_test_traffic) payload.is_test_traffic = 'true'
+    window.gtag('event', GOOGLE_CTA_EVENT_NAME, payload)
     return true
 }
 
@@ -749,10 +755,11 @@ export const trackInstallEvent = (eventName, params = {}) => {
         ...params,
     })
     const pageLocation = safePageLocation(properties.page_path)
-
+    const run = testProperties()
     initializeAnalytics()
         .then(posthog => posthog?.capture(eventName, {
             ...properties,
+            ...run,
             ...(pageLocation ? { $current_url: pageLocation } : {}),
         }))
         .catch(() => {})

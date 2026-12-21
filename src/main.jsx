@@ -1,3 +1,4 @@
+import { startMeasurementPage } from './lib/measurementRun.js'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
@@ -71,4 +72,8 @@ async function attachClient() {
   else createRoot(mount).render(app)
 }
 
-void attachClient()
+// Opening a second test link on the same path can be a fragment-only navigation.
+window.addEventListener('hashchange', () => {
+  if (window.location.hash.startsWith('#luta-test=')) window.location.reload()
+})
+if (startMeasurementPage(window)) void attachClient()
