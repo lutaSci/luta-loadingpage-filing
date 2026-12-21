@@ -156,3 +156,12 @@ Admin 兼容请求必须返回带 `X-Luta-Compatibility: admin-api-legacy` 的 J
 MIT License - 详见 [LICENSE](LICENSE) 文件
 
 本项目最初基于 [`liseami/applanding-open`](https://github.com/liseami/applanding-open) 的 MIT 版本演进；上游版权与许可声明保留在 [LICENSE](LICENSE) 中。该上游链接只用于来源归属，不是当前 LUTA 产品、发布或问题反馈入口。
+
+### 官网受控真机验收
+
+只在已批准的生产实收验证中使用。日常回归继续隔离网络和统计，QA 保持禁止外送。
+
+1. 用专用空白标签页。执行 `node scripts/measurement-run.mjs`，可用 `--url` 指定不含凭据的官网 HTTPS 路径或 UTM 链接。每个独立标签页单独生成，2 分钟内打开输出的 start 地址。禁止复制到推广或分享入口。
+2. 页面启动前移除专用片段。先在 PostHog 查到本批 `website_page_viewed` 的 `is_test_traffic=true` 和对应 `test_run_id`，才继续点击。若验证短链，先在这个标签页激活，再从同一标签页进入原始推广短链，核对落地浏览携带同一标记。勿改写签名参数或把验证标记写进 UTM。跨标签、切换浏览器、App 内置浏览器都要重新验证。
+3. 每条路径点一次，记录批次、测试时段、入口、平台实收和跳转结果。原始事件保留，经营查询在聚合前排除标记为真的事件，空值保留。GA4 仅在原有 page_view 及下载点击附加低基数字符串 `is_test_traffic=true`，不发送批次编号。GA4 自身报表需另行筛选。
+4. 在原标签页打开 end 地址，确认结束提示后关闭。15 分钟从生成时起算，超时后不再标记，不得继续测试。不要使用直播测试的标签页打开其他内容。此标记仅用于统计分类，不是权限凭据。

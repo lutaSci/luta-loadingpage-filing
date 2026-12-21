@@ -467,7 +467,7 @@ for (const [query, entry] of [
 }
 
 if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
-  async function openAppleCatalog(page, regions) {
+  async function openAppleCatalog(page, regions, suffix = '') {
     const out = []
     await page.route(config.smartLink.installContextBase + '*', route => route.fulfill({
       headers: { 'access-control-allow-origin': origin },
@@ -483,12 +483,21 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
       out.push(new URL(route.request().url()).searchParams.get('option_id'))
       return route.fulfill({ status: 204 })
     })
-    const resume = await openPage(page, home, true, '?state=fixture-only')
+    const resume = await openPage(page, home, true, '?state=fixture-only' + suffix)
     resume()
     await launch(page)
     await expect.poll(() => events(page, viewed)).toEqual([pair('apple_app_store', 'dialog')])
     return out
   }
+
+  test('measurement run marks both website and distribution on short links', async ({ page }) => {
+    const run = makeRun()
+    const out = await openAppleCatalog(page, ['global'], '#luta-test=' + run)
+    await page.locator(dialog + ' .site-action').click()
+    await expect.poll(() => out).toEqual(['fixture-ios'])
+    await checkMarked(page, run, 'shortlink', 'apple_app_store')
+    await expect.poll(() => events(page, 'install_option_selected')).toHaveLength(1)
+  })
 
   test('a catalog choice keeps its short-link target and one website CTA per selection', async ({ page }) => {
     const out = await openAppleCatalog(page, ['global'])
@@ -564,3 +573,57 @@ if (process.env.VITE_SMART_LINK_HOMEPAGE_SURFACE === 'true') {
     })
   })
 }
+
+const makeRun = () => Date.now() + '-0123456789abcdef'
+async function checkMarked(page, run, entry, target) {
+  await expect.poll(async () => (await events(page, clicked)).length).toBe(1)
+  const { rows, ga } = await page.evaluate(() => ({
+    rows: window.observed,
+    ga: window.dataLayer.filter(r => r[0] === 'event').map(r => [r[1],r[2]]),
+  }))
+  expect(rows.map(row => row.event)).toContain('website_page_viewed')
+  for (const row of rows) {
+    expect(row.properties).toMatchObject({ is_test_traffic: true, test_run_id: run })
+    expect(row.properties.$current_url).not.toContain(run)
+    if (row.event.startsWith('website_')) expect(row.properties.entry_type).toBe(entry)
+  }
+  expect(ga.map(item => item[0])).toEqual(['page_view', clicked])
+  for (const [, payload] of ga) expect(payload.is_test_traffic).toBe('true')
+  expect(ga[1][1]).toMatchObject({ entry_type: entry, cta_target: target })
+  expect(JSON.stringify(ga)).not.toContain(run)
+  expect(page.url()).not.toContain(run)
+}
+
+for (const [query, entry] of [['', 'direct'], ['?utm_source=fixture', 'direct_utm']]) {
+  test('measurement run preserves ' + entry + ' and stops without an extra visit', async ({ page }) => {
+    const run = makeRun()
+    const resume = await openPage(page, home, true, query + '#luta-test=' + run)
+    try {
+      await launch(page)
+      await expect.poll(() => events(page, viewed)).toContainEqual(pair('apple_app_store', 'fallback'))
+    } finally { resume() }
+    await page.locator(dialog + ' .site-action').click()
+    await checkMarked(page, run, entry, 'apple_app_store')
+    expect(await page.evaluate(() => window.handoffs)).toEqual([apple])
+    await page.goto(origin + home + query + '#luta-test=off')
+    await expect(page.locator('body')).toContainText('本次測試已結束')
+    expect(await page.evaluate(() => window.observed)).toEqual([])
+    await page.reload()
+    await expect.poll(() => events(page, 'website_page_viewed')).toHaveLength(1)
+    expect(await page.evaluate(() => window.observed[0].properties)).not.toHaveProperty('is_test_traffic')
+  })
+}
+
+test.describe('Android measurement run', () => {
+  test.use({ userAgent: android })
+  test('measurement run keeps direct Google Play without a fabricated exposure', async ({ page }) => {
+    const run = makeRun()
+    const resume = await openPage(page, heart, true, '#luta-test=' + run)
+    resume()
+    await launch(page)
+    await checkMarked(page, run, 'direct', 'google_play')
+    expect(await page.evaluate(() => window.handoffs)).toEqual([google])
+    expect(await events(page, viewed)).toEqual([])
+    expect(await events(page, clicked)).toEqual([pair('google_play', 'direct')])
+  })
+})
