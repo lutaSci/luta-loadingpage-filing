@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from datetime import datetime, timedelta
@@ -22,6 +23,8 @@ from materialize import (
 )
 
 ROOT = Path('/var/lib/luta-reading')
+OBSERVATION = Path('/var/lib/luta-llms')
+LOG_TARGET = '/var/log/luta-llms'
 SITE = Path('/home/luta-loadingpage-filing')
 PUBLIC = 'https://lutaai.com'
 LOCAL = 'http://127.0.0.1:8000'
@@ -32,8 +35,8 @@ def now():
     return datetime.now(BEIJING)
 
 
-def run(*args, cwd=None, timeout=90):
-    return subprocess.check_output(args, cwd=cwd, timeout=timeout, text=True).strip()
+def run(*args, cwd=None, timeout=90, stderr=None):
+    return subprocess.check_output(args, cwd=cwd, timeout=timeout, text=True, stderr=stderr).strip()
 
 
 def load(file):
@@ -187,16 +190,89 @@ def wait_ready(endpoint):
     raise RuntimeError('not healthy')
 
 
-def switch(site, root, target):
+def observation_mount(target):
+    # Test the immutable image and actual worker permissions before replacing
+    # the running container. No writes, networking or host path creation.
+    start = OBSERVATION / 'start'
+    inbox = OBSERVATION / 'inbox'
+    opened, paused, manual = inbox / 'open', inbox / 'capacity-paused', inbox / 'paused'
+    try:
+        if not start.is_file():
+            return None
+        if (start.stat().st_size > 16 or manual.exists() or opened.exists() == paused.exists()
+                or any(p.is_symlink() for p in (OBSERVATION, start, inbox, opened, paused, manual))):
+            raise ValueError('unsafe observation path')
+        # Mount the parent during an automatic pause, without reopening it.
+        # Nginx records only to open/, including after the observer resumes.
+        detail = opened if opened.exists() else paused
+        for path in (OBSERVATION, start, inbox, detail):
+            info = path.stat()
+            if info.st_uid != os.geteuid() or info.st_mode & 0o022:
+                raise ValueError('untrusted observation path')
+        hour = int(time.time()) // 3600
+        first = int(start.read_text())
+        if hour >= first + 28 * 24:
+            return None
+        key = time.strftime('%Y-%m-%dT%H', time.gmtime(max(first, hour) * 3600))
+        run('docker', 'run', '--rm', '--pull=never', '--network=none', '--read-only',
+            '--user', 'nginx', '--entrypoint', '/bin/sh', '--mount',
+            f'type=bind,source={inbox},target={LOG_TARGET}', target, '-ec',
+            'test -f "$1" && test ! -L "$1" && test -w "$1"', '_',
+            f'{LOG_TARGET}/{detail.name}/{key}', timeout=8, stderr=subprocess.STDOUT)
+        return dict(type='bind', source=str(inbox), target=LOG_TARGET, bind={'create_host_path': False})
+    except (OSError, ValueError, OverflowError, subprocess.SubprocessError):
+        print('WARNING: llms observation unavailable, switching without capture', file=sys.stderr)
+        return None
+
+
+def observation_mount_error(output, source):
+    # Ignore warnings before the final daemon error and similarly named binds.
+    reason = output.strip().rsplit('\n', 1)[-1]
+    if 'mount' not in reason.lower() and 'bind source' not in reason.lower():
+        return False
+    return any(re.search(re.escape(path) + r"""(?=["',:\s]|$)""", reason)
+               for path in (source, LOG_TARGET))
+
+
+class PromotionHeld(ValueError):
+    """A hold interrupted a Compose change. Inspect the prior service before returning."""
+
+
+def switch(site, root, target, *, rollback=False):
     # Resolve by immutable local ID. Never pull an image or rebuild at promotion.
     require(run('docker', 'image', 'inspect', '-f', '{{.Id}}', target) == target, 'image unavailable')
     tag = 'luta-reading:release-' + target.split(':')[1]
     run('docker', 'tag', target, tag)
     override = root / 'image.json'
-    save(override, {'services': {'app': {'image': tag}}})
-    run('docker', 'compose', '-p', 'luta-loadingpage-filing', '-f', 'docker-compose.yml',
-        '-f', str(override), 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
-        '--wait', '--wait-timeout', '75', 'app', cwd=site, timeout=120)
+    mount = observation_mount(target)
+
+    def replace(volume, *, retry=False):
+        app = {'image': tag}
+        if volume:
+            app['volumes'] = [volume]
+        save(override, {'services': {'app': app}})
+        # A hold can arrive during image tagging, the probe or a failed bind.
+        if not rollback and (root / 'hold').exists():
+            if retry:
+                raise PromotionHeld('hold before mount retry')
+            raise ValueError('hold before compose')
+        run('docker', 'compose', '-p', 'luta-loadingpage-filing', '-f', 'docker-compose.yml',
+            '-f', str(override), 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
+            '--wait', '--wait-timeout', '75', 'app', cwd=site, timeout=120,
+            stderr=subprocess.STDOUT if volume else None)
+
+    try:
+        replace(mount)
+    except subprocess.CalledProcessError as exc:
+        # The bind may disappear between the probe and Compose. Never retry
+        # timeouts, health failures or unrelated mounts as logging failures.
+        error = exc.output or ''
+        if not mount or not observation_mount_error(error, mount['source']):
+            if mount:
+                print(error, file=sys.stderr)
+            raise
+        print('WARNING: llms mount failed at switch', file=sys.stderr)
+        replace(None, retry=True)
     require(image() == target, 'compose image changed')
 
 
@@ -217,6 +293,18 @@ class Host:
 
     def promote(self, target):
         switch(self.site, self.root, target)
+
+    def rollback(self, previous, candidate):
+        # A rejected bind can leave the old app healthy, stopped or absent.
+        # A daemon error or a third image is never evidence of an absent app.
+        present = run('docker', 'ps', '-a', '--filter', 'name=^/applanding$', '--format', '{{.Names}}')
+        if present:
+            current = self.check()
+            require(current in (previous, candidate), 'unexpected image during rollback')
+            if current == previous and run('docker', 'inspect', '-f',
+                    '{{.State.Running}} {{.State.Health.Status}}', 'applanding') == 'true healthy':
+                return
+        switch(self.site, self.root, previous, rollback=True)
 
     def confirm(self, count):
         require(run('docker', 'inspect', '-f', '{{.State.Health.Status}}', 'applanding') == 'healthy', 'unhealthy app')
@@ -355,7 +443,12 @@ def tick(root, items, host, clock=now):
         data['pending'] = at.isoformat()
         save(state, data)  # write ahead of the only change to the public site
         require(host.check() == current and not (root / 'hold').exists(), 'state changed')
-        host.promote(data['prepared'])
+        try:
+            host.promote(data['prepared'])
+        except PromotionHeld:
+            host.rollback(data['live'], data['prepared'])
+            host.confirm(count)
+            raise
     actual = host.check()
     require(actual == data['prepared'], 'interrupted switch; inspect before retry')
     try:
@@ -365,10 +458,11 @@ def tick(root, items, host, clock=now):
         save(state, data)
         if data['failures'] >= 3 and host.check() == actual:
             (root / 'hold').write_text('verification failed; inspect rollback')
-            host.promote(data['live'])
+            host.rollback(data['live'], actual)
             host.confirm(count)
         raise
     require(host.check() == actual, 'changed during verification')
+    require(not (root / 'hold').exists(), 'hold during verification; reconcile pending switch')
     receipts.append(dict(plan=row['plan'], slot=row['slot'], version=row['book']['version'],
                          urls=[PUBLIC + u for u in row['baselines']], started=data['pending'],
                          verified=clock().isoformat(), previous=data['live'], image=actual))

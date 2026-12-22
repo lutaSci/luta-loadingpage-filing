@@ -1,0 +1,10 @@
+[Unit]
+Description=Isolated five-minute llms.txt observation and expiry
+
+[Timer]
+OnCalendar=*-*-* *:02/5:00 UTC
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

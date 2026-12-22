@@ -24,6 +24,10 @@ class Fake:
         self.live = image
         self.switches.append(image)
 
+    def rollback(self, previous, candidate):
+        assert self.live == candidate
+        self.promote(previous)
+
     def confirm(self, count):
         if count and self.fail:
             raise RuntimeError('public smoke failed')
@@ -89,6 +93,16 @@ class Scheduled(unittest.TestCase):
         self.assertEqual(self.host.switches, ['image1', 'previous'])
         self.assertTrue((self.root / 'hold').exists())
         self.assertFalse(load(self.file)['receipts'])
+
+    def test_hold_during_confirmation_leaves_pending_without_receipt(self):
+        self.step(-15)
+        self.host.confirm = lambda count: (self.root / 'hold').touch()
+        with self.assertRaisesRegex(ValueError, 'hold'):
+            self.step()
+        self.step(1)
+        self.assertEqual(self.host.switches, ['image1'])
+        self.assertIn('pending', load(self.file))
+        self.assertEqual(load(self.file)['receipts'], [])
 
     def test_manual_change_or_hold(self):
         self.step(-1)
