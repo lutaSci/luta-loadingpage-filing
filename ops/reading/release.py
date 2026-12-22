@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from datetime import datetime, timedelta
@@ -22,6 +23,8 @@ from materialize import (
 )
 
 ROOT = Path('/var/lib/luta-reading')
+OBSERVATION = Path('/var/lib/luta-llms')
+LOG_TARGET = '/var/log/luta-llms'
 SITE = Path('/home/luta-loadingpage-filing')
 PUBLIC = 'https://lutaai.com'
 LOCAL = 'http://127.0.0.1:8000'
@@ -32,8 +35,8 @@ def now():
     return datetime.now(BEIJING)
 
 
-def run(*args, cwd=None, timeout=90):
-    return subprocess.check_output(args, cwd=cwd, timeout=timeout, text=True).strip()
+def run(*args, cwd=None, timeout=90, stderr=None):
+    return subprocess.check_output(args, cwd=cwd, timeout=timeout, text=True, stderr=stderr).strip()
 
 
 def load(file):
@@ -187,16 +190,80 @@ def wait_ready(endpoint):
     raise RuntimeError('not healthy')
 
 
+def observation_mount(target):
+    # Test the immutable image and actual worker permissions before replacing
+    # the running container. No writes, networking or host path creation.
+    start = OBSERVATION / 'start'
+    inbox = OBSERVATION / 'inbox'
+    opened = inbox / 'open'
+    try:
+        if not start.is_file():
+            return None
+        if start.stat().st_size > 16 or any(p.is_symlink() for p in (OBSERVATION, start, inbox, opened)):
+            raise ValueError('unsafe observation path')
+        for path in (OBSERVATION, start, inbox, opened):
+            info = path.stat()
+            if info.st_uid != os.geteuid() or info.st_mode & 0o022:
+                raise ValueError('untrusted observation path')
+        hour = int(time.time()) // 3600
+        first = int(start.read_text())
+        if hour >= first + 28 * 24:
+            return None
+        key = time.strftime('%Y-%m-%dT%H', time.gmtime(max(first, hour) * 3600))
+        run('docker', 'run', '--rm', '--pull=never', '--network=none', '--read-only',
+            '--user', 'nginx', '--entrypoint', '/bin/sh', '--mount',
+            f'type=bind,source={inbox},target={LOG_TARGET}', target, '-ec',
+            'test -f "$1" && test ! -L "$1" && test -w "$1"', '_',
+            f'{LOG_TARGET}/open/{key}', timeout=8, stderr=subprocess.STDOUT)
+        return dict(type='bind', source=str(inbox), target=LOG_TARGET, bind={'create_host_path': False})
+    except (OSError, ValueError, OverflowError, subprocess.SubprocessError):
+        print('WARNING: llms observation unavailable, switching without capture', file=sys.stderr)
+        return None
+
+
+def observation_mount_error(output, source):
+    # Ignore warnings before the final daemon error and similarly named binds.
+    reason = output.strip().rsplit('\n', 1)[-1]
+    if 'mount' not in reason.lower() and 'bind source' not in reason.lower():
+        return False
+    return any(re.search(re.escape(path) + r"""(?=["',:\s]|$)""", reason)
+               for path in (source, LOG_TARGET))
+
+
 def switch(site, root, target):
     # Resolve by immutable local ID. Never pull an image or rebuild at promotion.
     require(run('docker', 'image', 'inspect', '-f', '{{.Id}}', target) == target, 'image unavailable')
     tag = 'luta-reading:release-' + target.split(':')[1]
     run('docker', 'tag', target, tag)
     override = root / 'image.json'
-    save(override, {'services': {'app': {'image': tag}}})
-    run('docker', 'compose', '-p', 'luta-loadingpage-filing', '-f', 'docker-compose.yml',
-        '-f', str(override), 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
-        '--wait', '--wait-timeout', '75', 'app', cwd=site, timeout=120)
+    # Automatic rollback already holds the queue. A new hold during the
+    # optional probe must stop a pending promotion before it touches Compose.
+    held = (root / 'hold').exists()
+    mount = observation_mount(target)
+    require(held or not (root / 'hold').exists(), 'hold during mount probe')
+
+    def replace(volume):
+        app = {'image': tag}
+        if volume:
+            app['volumes'] = [volume]
+        save(override, {'services': {'app': app}})
+        run('docker', 'compose', '-p', 'luta-loadingpage-filing', '-f', 'docker-compose.yml',
+            '-f', str(override), 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
+            '--wait', '--wait-timeout', '75', 'app', cwd=site, timeout=120,
+            stderr=subprocess.STDOUT if volume else None)
+
+    try:
+        replace(mount)
+    except subprocess.CalledProcessError as exc:
+        # The bind may disappear between the probe and Compose. Never retry
+        # timeouts, health failures or unrelated mounts as logging failures.
+        error = exc.output or ''
+        if not mount or not observation_mount_error(error, mount['source']):
+            if mount:
+                print(error, file=sys.stderr)
+            raise
+        print('WARNING: llms mount failed at switch, retrying without capture', file=sys.stderr)
+        replace(None)
     require(image() == target, 'compose image changed')
 
 
