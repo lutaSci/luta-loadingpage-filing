@@ -161,3 +161,92 @@ class OptionalObservation(unittest.TestCase):
         self.promote()
         self.assertFalse(self.probes)
         self.assertNotIn('volumes', self.switches[-1])
+
+    def test_hold_during_tag_blocks_first_compose(self):
+        def run(*args, **kwargs):
+            if args[1] == 'tag':
+                (self.temp / 'hold').touch()
+            return self.run_docker(*args, **kwargs)
+        with patch.object(release, 'run', run), self.assertRaisesRegex(ValueError, 'hold'):
+            self.promote()
+        self.assertFalse(self.switches)
+
+    def test_hold_on_bind_error_never_retries_the_new_catalogue(self):
+        self.arm()
+        for state in ('healthy', 'stopped', 'absent', 'candidate', 'unrelated', 'inspect-error'):
+            with self.subTest(state=state):
+                self.held_switch(state)
+
+    def held_switch(self, state):
+        previous = 'sha256:' + 'b'*64
+        live = previous
+        hold = self.temp / 'hold'
+        hold.unlink(missing_ok=True)
+        ledger = self.temp / 'state.json'
+        release.save(ledger, dict(live=previous, receipts=[]))
+        now = release.now()
+        rows = [dict(plan='P', slot=now.isoformat(), book={'version': 'fixture'}, baselines={})]
+        host = release.Host(self.site, self.temp, {}, rows)
+        host.stage = lambda count: self.target
+        host.check = lambda: live
+        confirmed = []
+        host.confirm = confirmed.append
+        self.switches.clear()
+
+        def run(*cmd, **kwargs):
+            nonlocal live
+            if cmd[1] == 'image':
+                return cmd[-1]
+            if cmd[1] == 'ps':
+                if state == 'inspect-error':
+                    raise subprocess.CalledProcessError(1, 'ps')
+                return '' if state == 'absent' else 'applanding'
+            if cmd[1] == 'inspect':
+                if cmd[3] == '{{.Image}}':
+                    return live
+                return 'false unhealthy' if state == 'stopped' else 'true healthy'
+            result = self.run_docker(*cmd, **kwargs)
+            if cmd[1] == 'compose':
+                if len(self.switches) == 1:
+                    hold.touch()
+                    live = {'candidate': self.target, 'unrelated': 'other', 'absent': None}.get(state, previous)
+                    raise subprocess.CalledProcessError(1, 'compose', output='mount /var/log/luta-llms: invalid')
+                live = 'sha256:' + self.switches[-1]['image'].split('release-')[1]
+            return result
+
+        with patch.object(release, 'run', run):
+            release.tick(self.temp, rows, host, lambda: now)
+            with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+                release.tick(self.temp, rows, host, lambda: now)
+            release.tick(self.temp, rows, host, lambda: now)
+        self.assertTrue(hold.exists())
+        self.assertIn('pending', release.load(ledger))
+        self.assertEqual(release.load(ledger)['receipts'], [])
+        expected = [self.target] + ([previous] if state in ('stopped', 'absent', 'candidate') else [])
+        self.assertEqual([a['image'] for a in self.switches],
+                         ['luta-reading:release-' + v[7:] for v in expected])
+        self.assertEqual(confirmed, [] if state in ('unrelated', 'inspect-error') else [0])
+
+    def test_explicit_rollback_can_retry_the_previous_image_under_hold(self):
+        self.arm()
+        (self.temp / 'hold').touch()
+        self.error = subprocess.CalledProcessError(1, 'compose', output='mount /var/log/luta-llms: invalid')
+        release.switch(self.site, self.temp, self.target, rollback=True)
+        self.assertEqual([bool(v.get('volumes')) for v in self.switches], [True, False])
+        self.assertEqual(len({v['image'] for v in self.switches}), 1)
+
+    def test_auto_paused_inbox_can_be_mounted_without_reopening(self):
+        self.arm()
+        inbox = self.logs / 'inbox'
+        (inbox / 'open').rename(inbox / 'capacity-paused')
+        self.promote()
+        self.assertIn('/capacity-paused/', self.probes[-1][-1])
+        self.assertEqual(self.switches[-1]['volumes'][0]['source'], str(inbox))
+        self.assertFalse((inbox / 'open').exists())
+        (inbox / 'open').mkdir()
+        self.promote()
+        self.assertNotIn('volumes', self.switches[-1])
+        (inbox / 'open').rmdir()
+        (inbox / 'paused').mkdir()
+        self.promote()
+        self.assertNotIn('volumes', self.switches[-1])

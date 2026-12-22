@@ -167,15 +167,70 @@ class Observation(unittest.TestCase):
                 o.rollup(self.root, START, START+2)
         self.assertTrue(self.first.exists())
 
-    def test_capacity_pauses_without_purge(self):
+    @patch.object(o, 'MAX_BYTES', len(VISIT))
+    def test_capacity_pauses_then_recovers_only_after_verified_expiry(self):
+        self.first.write_bytes(VISIT * 2)  # a burst can exceed the threshold between ticks
+        paused = self.raw.parent / 'capacity-paused'
+        for offset in (0, o.DETAIL):
+            with self.assertRaisesRegex(ValueError, 'capacity'):
+                o.tick(self.root, (START+offset)*3600, lambda: self.fail('paused probe'))
+            self.assertFalse(self.raw.exists())
+            self.assertEqual((paused / self.first.name).read_bytes(), VISIT * 2)
+        self.assertEqual(o.verified(self.root, START)['sha256'], hashlib.sha256(VISIT*2).hexdigest())
+        h = START + o.DETAIL + 1
+        def resume():
+            (self.raw / o.name(h)).write_bytes(PROBE)
+            return DIGEST
+        o.tick(self.root, h*3600, lambda: self.fail('paused probe'))
+        o.tick(self.root, h*3600+300, resume)
+        self.assertTrue(self.raw.is_dir())
+        self.assertFalse(self.first.exists())
+        self.assertTrue((self.raw / o.name(START+1)).exists())
+        self.assertEqual(o.read(self.root / 'checks' / o.name(h)), {'1': [VERSION, DIGEST]})
+        self.assertEqual((self.root / 'start').read_text(), str(START))
+
+    def test_capacity_pause_through_cutoff_and_cleanup(self):
         self.first.write_bytes(VISIT)
-        with patch.object(o, 'MAX_BYTES', len(VISIT)):
+        paused = self.raw.parent / 'capacity-paused'
+        with patch.object(o, 'capacity_ok', return_value=False):
             with self.assertRaisesRegex(ValueError, 'capacity'):
                 o.tick(self.root, START*3600)
+            never = lambda: self.fail('probe outside window')
+            o.tick(self.root, (START+672)*3600, never)
+            final = (self.root / 'report.md').read_bytes()
+            self.assertIn(b'0/672', final)
+            self.assertEqual(len(list(paused.iterdir())), o.DETAIL)
+            o.tick(self.root, (START+672+o.SUMMARY)*3600, never)
+        self.assertTrue((self.root / 'finished').exists())
+        self.assertEqual((self.root / 'report.md').read_bytes(), final)
         self.assertFalse(self.raw.exists())
-        self.assertEqual((self.raw.parent / 'paused' / self.first.name).read_bytes(), VISIT)
+        self.assertEqual(list(paused.iterdir()), [])
+
+    def test_paused_corruption_blocks_entire_expiry(self):
+        self.first.write_bytes(VISIT)
+        (self.raw / o.name(START+1)).write_bytes(b'corrupt\n')
+        with patch.object(o, 'capacity_ok', return_value=False), self.assertRaisesRegex(ValueError, 'malformed'):
+            o.tick(self.root, (START+170)*3600)
+        paused = self.raw.parent / 'capacity-paused'
+        self.assertEqual((paused / self.first.name).read_bytes(), VISIT)
+
+    def test_no_automatic_restart_or_deletion_for_manual_or_ambiguous_pause(self):
+        manual = self.raw.parent / 'paused'
+        self.raw.rename(manual)
         with self.assertRaisesRegex(ValueError, 'paused'):
             o.tick(self.root, (START+672)*3600)
+        self.assertTrue((manual / self.first.name).is_file())
+        manual.rename(self.raw)
+        auto = self.raw.parent / 'capacity-paused'
+        auto.mkdir()
+        with self.assertRaises(ValueError):
+            o.tick(self.root, (START+672)*3600)
+        auto.rmdir()
+        auto.symlink_to(self.raw)
+        with self.assertRaises(ValueError):
+            o.tick(self.root, (START+672)*3600)
+        self.assertTrue(self.first.exists())
+        self.assertFalse((self.root / 'report.md').exists())
 
     def test_unrelated_symlink_is_not_followed(self):
         outside = self.root / 'outside'

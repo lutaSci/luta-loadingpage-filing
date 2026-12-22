@@ -17,6 +17,7 @@ from pathlib import Path
 
 HOURS, DETAIL, SUMMARY = 28 * 24, 7 * 24, 35 * 24
 MAX_BYTES = 16 * 1024**2
+VOLUME_LIMIT = 64 * 1024**2
 MIN_FREE = 3584 * 1024**2
 LINE = re.compile(rb'(GET|HEAD|other) [1-5][0-9]{2} (body|empty) (text|other) '
                   rb'((?:openai|perplexity|claude)_(?:search|user|training)|googlebot|unknown|test|script|audit|probe) ([a-f0-9]{12}|unknown)\n')
@@ -61,13 +62,17 @@ def regular(path):
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    result = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(65536), b''):
+            result.update(chunk)
+    return result.hexdigest()
 
 
 def capacity_ok(root, arming=False):
     # A kernel-enforced ceiling also covers bursts or a stopped timer.
     volume = shutil.disk_usage(root)
-    return (volume.total <= 64 * 1024**2 and volume.free >= (32 if arming else 8) * 1024**2
+    return (volume.total <= VOLUME_LIMIT and volume.free >= (32 if arming else 8) * 1024**2
             and all(shutil.disk_usage(p).free >= MIN_FREE for p in ('/', '/var/lib/luta-reading')))
 
 
@@ -143,7 +148,7 @@ def check(root, hour, slot, fetch):
     raise ValueError('probe not captured')
 
 
-def summarize(data, checks):
+def summarize(stream, checks):
     counts = Counter()
     versions = {}
     for instance, digest in checks.values():
@@ -151,7 +156,11 @@ def summarize(data, checks):
             raise ValueError('invalid probe')
         if versions.setdefault(instance, digest) != digest:
             raise ValueError('directory changed within instance')
-    for line in data.splitlines(keepends=True):
+    # A burst between ticks may exceed the soft limit. Bound each read even
+    # for a corrupt record without a newline, under the service memory cap.
+    checksum = hashlib.sha256()
+    for line in iter(lambda: stream.readline(128), b''):
+        checksum.update(line)
         if not LINE.fullmatch(line):
             raise ValueError('malformed record')
         counts[line.decode().strip()] += 1
@@ -161,22 +170,23 @@ def summarize(data, checks):
     complete = (set(checks) == {str(i) for i in range(12)} and logged
                 and instances == set(versions))
     return dict(counts=counts, versions=versions, checks=len(checks), complete=complete,
-                sha256=hashlib.sha256(data).hexdigest())
+                sha256=checksum.hexdigest())
 
 
-def rollup(root, hour, now):
+def rollup(root, hour, now, inbox=None):
     if now <= hour:
         raise ValueError('open hour')
-    raw = root / 'inbox/open' / name(hour)
+    raw = (inbox if inbox is not None else root / 'inbox/open') / name(hour)
     marker = root / 'checks' / name(hour)
     dest = root / 'hours' / name(hour)
     seal = root / 'seals' / name(hour)
     if not regular(raw):
         raise ValueError('missing detail')
-    if raw.stat().st_size > MAX_BYTES:
+    if raw.stat().st_size > VOLUME_LIMIT:
         raise ValueError('oversize hour')
     has_marker = regular(marker)
-    result = summarize(raw.read_bytes(), read(marker) if has_marker else {})
+    with raw.open('rb') as stream:
+        result = summarize(stream, read(marker) if has_marker else {})
     result['marker'] = digest(marker) if has_marker else None
     result['hour'] = name(hour)
     if regular(dest):
@@ -238,9 +248,9 @@ def report(root, start, now):
     return '\n'.join(lines) + '\n'
 
 
-def reconcile(root, h, hour, remove, closing):
+def reconcile(root, h, hour, remove, closing, inbox):
     key = name(h)
-    raw = root / 'inbox/open' / key
+    raw = inbox / key
     marker = root / 'checks' / key
     summary = root / 'hours' / key
     seal = root / 'seals' / key
@@ -249,14 +259,14 @@ def reconcile(root, h, hour, remove, closing):
         if not has_raw:
             raise ValueError('missing detail')
         if closing or not regular(summary) or not regular(seal):
-            rollup(root, h, hour)
+            rollup(root, h, hour, inbox)
         return
 
     if not has_raw and not regular(summary) and hour > h + SUMMARY:
         if has_marker or regular(seal):
             raise ValueError('orphan evidence')
         return
-    row = rollup(root, h, hour) if has_raw else verified(root, h)
+    row = rollup(root, h, hour, inbox) if has_raw else verified(root, h)
     if has_raw:
         remove.append((raw, row['sha256']))
     if has_marker:
@@ -282,26 +292,34 @@ def finish(root, start, end):
         raise ValueError('report changed: expiry paused')
 
 
+def can_record(root, inbox):
+    return capacity_ok(root) and sum(f.lstat().st_size for f in inbox.iterdir()) < MAX_BYTES
+
+
 def tick(root, now, fetch=probe):
-    inbox = root / 'inbox/open'
-    if any(path.is_symlink() for path in (root, inbox.parent, inbox, root / 'hours',
-                                          root / 'checks', root / 'seals', root / 'start')):
+    opened = root / 'inbox/open'
+    paused = root / 'inbox/capacity-paused'
+    manual = root / 'inbox/paused'
+    if any(path.is_symlink() for path in (root, opened.parent, opened, paused, manual,
+                                          root / 'hours', root / 'checks', root / 'seals', root / 'start')):
         raise ValueError('unsafe observation directory')
     start = int((root / 'start').read_text())
     hour, slot = now // 3600, now % 3600 // 300
     end = start + HOURS
     if hour < start:
         return
-    if not inbox.is_dir():
-        raise ValueError('inbox missing or paused')
-    if hour < end and (not capacity_ok(root) or inbox.stat().st_dev != root.stat().st_dev or
-                       sum(f.lstat().st_size for f in inbox.iterdir()) >= MAX_BYTES):
-        inbox.rename(root / 'inbox/paused')
-        raise ValueError('capacity guard: recording paused')
+    if manual.exists() or opened.exists() == paused.exists():
+        raise ValueError('inbox missing, ambiguous or manually paused')
+    inbox = opened if opened.exists() else paused
+    if not inbox.is_dir() or inbox.stat().st_dev != root.stat().st_dev:
+        raise ValueError('unsafe observation volume')
+    if hour < end and inbox == opened and not can_record(root, inbox):
+        inbox.rename(paused)
+        inbox = paused
 
-    # A failed probe or damaged hour blocks all expiry, not healthy rollups.
+    # Capacity stops writes, not verification, expiry or final reporting.
     failure = None
-    if hour < end:
+    if hour < end and inbox == opened:
         try:
             check(root, hour, slot, fetch)
         except (ValueError, OSError, http.client.HTTPException) as exc:
@@ -310,7 +328,7 @@ def tick(root, now, fetch=probe):
     remove = []
     for h in range(start, min(hour, end)):
         try:
-            reconcile(root, h, hour, remove, closing)
+            reconcile(root, h, hour, remove, closing, inbox)
         except (ValueError, OSError, TypeError, AttributeError, KeyError) as exc:
             if failure is None:
                 failure = exc
@@ -328,6 +346,12 @@ def tick(root, now, fetch=probe):
         if not regular(path) or digest(path) != expected:
             raise ValueError('expiry target changed')
         path.unlink()
+    if hour < end and inbox == paused:
+        if not can_record(root, paused):
+            raise ValueError('capacity guard: recording paused')
+        paused.rename(opened)
+        # The next scheduled probe proves recovery. Never backfill the paused slot.
+        print('Recording reopened, awaiting next probe', file=sys.stderr)
     if hour >= end + SUMMARY:
         if regular(root / 'finished'):
             raise ValueError('unexpected completion marker')

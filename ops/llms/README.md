@@ -14,7 +14,10 @@ run `python3 -B ops/llms/smoke.py` with Docker and a cached nginx:1.27-alpine
 image. It creates only local fixtures and disposable containers without external
 network access. The Python clock fixtures cover 672 hours, expiry and failures.
 The smoke test also fills a 1 MiB disposable tmpfs and checks the directory,
-sutra route and health endpoint independently of capture.
+sutra route and health endpoint independently of capture. It also starts
+Nginx during a capacity pause and verifies recovery on the same container.
+The Website environments PR workflow runs both suites and this smoke check
+for changes including ops/llms, ops/reading, nginx.conf and docker-compose.yml.
 
 ## Operating contract
 
@@ -89,12 +92,21 @@ sutra route and health endpoint independently of capture.
 With a valid start marker, the runner tries the immutable target image as the
 Nginx worker without network access. It checks the first or current UTC file
 without appending. The probe is limited to eight seconds. An absent, expired,
-paused or unsafe directory or failed probe leaves the mount out. A new queue
-hold during the check stops promotion. Docker must not create a missing bind
-source. On a recognized failure of this specific bind during replacement,
-Compose gets one retry with the same image and no capture. Check the actual
-image, health and catalogue after switching. Unrelated errors, timeouts and a
-failed retry follow normal release error handling.
+manually paused or unsafe directory or failed probe leaves the mount out.
+During a capacity pause, probe the parked file and mount only the same parent.
+Nginx cannot log until the observer reopens the directory. Docker must not
+create a missing bind source.
+
+Before every forward Compose attempt, check the queue hold. Only a recognized
+failure of this specific bind allows one retry with the same image and no
+capture. If a hold blocks that retry, leave a healthy prior service untouched.
+Restore only the ledger's prior image if the old service stopped, disappeared
+or was replaced by the candidate. Refuse an unknown image or a failed status
+lookup. Verify the previous catalogue and keep the hold and pending intent for
+reconciliation. A hold cannot cancel a Compose command already in flight.
+Recheck the hold before writing a successful receipt. Explicit rollback after
+three failed verifications still works with the queue held. Unrelated errors,
+timeouts and a failed retry follow normal release error handling.
 
 Check the release journal for llms warnings and the observer for missing
 receipts. Treat uncovered intervals as unknown, including gaps between probes.
@@ -118,11 +130,23 @@ a full report from surviving hours alone.
 
 At 16 MiB of inbox detail, below 8 MiB free on the observer volume, or below
 3.5 GiB free on either the host root or release filesystem during observation,
-the check renames open to paused. This stops further
-recording and automatic deletion. For an emergency pause, stop this timer only,
-wait for any running check and rename the dedicated open directory to paused
-inside the inbox. Preserve all evidence. Stopping only the timer leaves the
-hourly files active. After authorized reconciliation and relief of pressure,
-restore the original open directory and timer without shifting the window.
-A gap remains a gap. Roll back the website only under the same-catalogue
-maintenance procedure if the website itself is affected.
+the check renames open to capacity-paused. This stops recording and probes.
+The same timer keeps verifying closed hours, expiring evidence on the original
+schedule and sealing the final report, even if capacity never recovers. It
+reports an error while pressure persists during the window. Never delete
+unexpired evidence for space. If the volume fills completely, a failed summary
+write blocks expiry. Restore safe headroom and rerun verification without
+discarding evidence.
+
+During the original window only, after successful verification and expiry,
+the observer reopens the directory when all three thresholds are safe. Check
+the next scheduled probe receipt and directory digest before claiming recovery.
+The paused slots remain gaps. After the cutoff, recording cannot restart.
+
+For an emergency pause, stop this timer only, wait for any running check and
+rename the dedicated open or capacity-paused directory to paused inside the
+inbox. This blocks automatic reopening and expiry. Stopping only the timer
+leaves open files active. After authorized reconciliation and relief of
+pressure, restore the directory to capacity-paused and restart the timer for
+verification without shifting the window. Roll back the website only under
+the same-catalogue maintenance procedure if the website itself is affected.

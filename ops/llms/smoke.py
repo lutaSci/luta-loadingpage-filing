@@ -37,10 +37,23 @@ def exercise(folder, mode, current):
                           '_', request)
 
         for _ in range(30):
-            if '200 OK' in get('/healthz'):
-                break
+            try:
+                if '200 OK' in get('/healthz'):
+                    break
+            except subprocess.CalledProcessError:
+                pass  # docker exec can succeed before Nginx starts listening.
             time.sleep(.1)
-        assert '200 OK' in get('/healthz')
+        else:
+            raise RuntimeError('Nginx did not become healthy')
+        if mode == 'capacity-paused':
+            assert '200 OK' in get() and current.read_bytes() == before
+            assert 'sutra fixture' in get('/global/zh-cn/sutras/example')
+            opened = current.parent.rename(current.parent.with_name('open'))
+            assert '200 OK' in get()
+            assert (opened / current.name).read_bytes() == before + (
+                f'GET 200 body text openai_search {cid[:12]}\n'.encode())
+            print('automatic pause and recovery without container replacement ok')
+            return
         if mode == 'full':
             docker('exec', cid, 'sh', '-ec',
                    'cd /var/log/luta-llms && mkdir open && touch open/$1 && chmod 622 open/$1; '
@@ -100,9 +113,11 @@ def main():
         directory = web / 'llms.txt'
         directory.write_text('fixture')
         directory.chmod(0o644)
+        # Keep the active fixture within one UTC hour on unattended CI runs.
+        remaining = 3600 - time.time() % 3600
+        if remaining < 90:
+            time.sleep(remaining + 1)
         hour = int(time.time()) // 3600
-        if time.time() % 3600 > 3510:
-            raise RuntimeError('rerun after the UTC hour boundary')
         (folder / 'capture').mkdir()
         observe.setup(folder / 'capture', hour, None)
         current = folder / 'capture/inbox/open' / observe.name(hour)
@@ -114,9 +129,11 @@ def main():
             if mode == 'missing':
                 directory.unlink()
             exercise(folder, mode, current)
-        current.rename(current.with_suffix('.closed'))
         directory.write_text('fixture')
         directory.chmod(0o644)
+        paused = current.parent.rename(current.parent.with_name('capacity-paused'))
+        exercise(folder, 'capacity-paused', paused / current.name)
+        current.rename(current.with_suffix('.closed'))
         exercise(folder, 'expired', current.with_suffix('.closed'))
 
 
