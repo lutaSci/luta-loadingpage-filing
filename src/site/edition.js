@@ -32,7 +32,7 @@ export const sutra = {
   seo: {
     title: '心經全文、白話與朗讀｜玄奘譯《般若波羅蜜多心經》｜汝塔',
     description:
-      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文，逐段看白話、聽朗讀、切換繁簡。點選經句可核對 CBETA T0251 行號，進度儲存在這個瀏覽器。',
+      '免費閱讀唐玄奘譯《般若波羅蜜多心經》全文，逐段看白話、切換繁簡。免登入即可聽全文朗讀，約 1 分 36 秒。點選經句可核對 CBETA T0251 行號，進度儲存在這個瀏覽器。',
   },
   outline: [
     ['text', '經文'],
@@ -60,10 +60,11 @@ const cnSutra = {
   topics: [['five-aggregates', '五蕴指什么？'], ['verse-source', '「色即是空」出自哪里？']],
   seo: {
     title: '心经全文、白话与朗读｜玄奘译《般若波罗蜜多心经》｜汝塔',
-    description: '免费阅读唐玄奘译《般若波罗蜜多心经》全文，逐段看白话、听朗读、切换繁简。点选经句可核对 CBETA T0251 行号，进度保存在当前浏览器。',
+    description: '免费阅读唐玄奘译《般若波罗蜜多心经》全文，逐段看白话、切换繁简。无需登录即可听全文朗读，约 1 分 36 秒。点选经句可核对 CBETA T0251 行号，进度保存在当前浏览器。',
   },
 }
 const bookFiles = {
+
   'amitabha-sutra': () => import('./books/amitabha-sutra.json', { with: { type: 'json' } }),
   'medicine-buddha-sutra': () => import('./books/medicine-buddha-sutra.json', { with: { type: 'json' } }),
   'great-compassion-dharani': () => import('./books/great-compassion-dharani.json', { with: { type: 'json' } }),
@@ -91,6 +92,10 @@ export function loadEdition(pathname) {
       // Both scripts share the same passages and media. A script change needs no further network request.
       for (const summary of editions.filter(item => item.pageId === book.pageId)) {
         if (loadedEditions.has(summary.path)) continue
+        if (summary.contentKind === 'guide') {
+          loadedEditions.set(summary.path, { ...summary, guide: data[summary.locale] })
+          continue
+        }
         loadedEditions.set(summary.path, {
           ...summary, sourceNote: data.sourceNote, outline: data.outline, questions: data.questions, notes: data.notes,
           ...data.localized[summary.locale], paragraphs: data.paragraphs,
@@ -103,14 +108,21 @@ export function loadEdition(pathname) {
   }
   return pendingBooks.get(pathname)
 }
-export const readingAlternates = (path) => ['zh-TW', 'zh-CN'].map(hreflang => ({
-  hreflang, href: MARKETING_ORIGIN + readingPathFor(path, hreflang.toLowerCase()),
+export const readingAlternates = (path) => ['zh-TW', 'zh-CN', 'x-default'].map(hreflang => ({
+  hreflang, href: MARKETING_ORIGIN + readingPathFor(path, hreflang === 'x-default' ? 'zh-tw' : hreflang.toLowerCase()),
 }))
 export const quoteId = (paragraph, index) => paragraph.phrases[index]?.id || paragraph.id + '-s' + (index + 1)
 export const textSource = (line, edition = sutra) =>
   'https://cbetaonline.dila.edu.tw/zh/' + edition.teiId + '_p' + line
 
 export function bookSchema(edition) {
+  if (edition.contentKind === 'guide') return {
+    '@context': 'https://schema.org', '@type': 'Article', headline: edition.title, identifier: edition.pageId,
+    inLanguage: edition.locale === 'zh-cn' ? 'zh-Hans' : 'zh-Hant', url: MARKETING_ORIGIN + edition.path,
+    description: edition.seo.description, isAccessibleForFree: true,
+  }
+  const audio = edition.resources?.audio
+  const hasAudio = audio?.src && Number.isFinite(audio.duration) && audio.duration > 0
   return {
     '@context': 'https://schema.org',
     '@type': 'Book',
@@ -118,10 +130,16 @@ export function bookSchema(edition) {
     alternateName: edition.alternateName,
     inLanguage: edition.locale === 'zh-cn' ? 'zh-Hans' : 'zh-Hant',
     translator: { '@type': 'Person', name: edition.translatorName },
-    identifier: 'CBETA ' + edition.teiId,
+    identifier: edition.sourceParts?.map(part => 'CBETA ' + part.teiId) || 'CBETA ' + edition.teiId,
     url: MARKETING_ORIGIN + edition.path,
     isAccessibleForFree: true,
-    isBasedOn: textSource(edition.sourceRange?.start || edition.paragraphs[0].line, edition),
+    ...(hasAudio && { audio: {
+      '@type': 'AudioObject',
+      name: edition.title,
+      contentUrl: new URL(audio.src, MARKETING_ORIGIN).href,
+      duration: 'PT' + audio.duration + 'S',
+    } }),
+    isBasedOn: edition.sourceParts?.map(part => textSource(part.start, part)) || textSource(edition.sourceRange?.start || edition.paragraphs[0].line, edition),
     ...(edition.motherTitle && { isPartOf: { '@type': 'Book', name: edition.motherTitle, identifier: 'CBETA ' + edition.teiId } }),
   }
 }

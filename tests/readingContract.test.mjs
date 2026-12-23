@@ -38,6 +38,13 @@ test('reading progress survives script/description versions and stays isolated p
   t.after(() => descriptor ? Object.defineProperty(globalThis, 'localStorage', descriptor) : delete globalThis.localStorage)
   for (const summary of editions.filter(edition => edition.locale === 'zh-tw' && edition.pageId)) {
     const edition = await loadEdition(summary.path)
+    if (edition.contentKind === 'guide') {
+      assert.ok(edition.guide.excerpts.length)
+      writeProgress(edition, 'no-reader-paragraph')
+      assert.equal(readProgress(edition), null)
+      assert.equal(storage['luta.read.' + edition.pageId], undefined)
+      continue
+    }
     const id = edition.paragraphs[Math.floor(edition.paragraphs.length / 2)].id
     writeProgress(edition, id)
     assert.equal(readProgress({ ...edition, locale: 'zh-cn', version: 'description-only-change' }), id)

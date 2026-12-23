@@ -88,6 +88,7 @@ export default function PassageTools({ edition, picked, close, script, play, pla
   const { p, i } = picked
   const id = quoteId(p, i)
   const phrase = p.phrases[i]
+  const source = edition.sourceParts?.find(part => part.teiId === phrase.teiId) || edition
   const material = edition.resources?.paragraphs?.[p.id]
   const plain = material?.plain?.[script]
   const quote = picked.quote || (script === 'hans' && material?.simplified?.[i]) || phrase.text
@@ -200,8 +201,8 @@ export default function PassageTools({ edition, picked, close, script, play, pla
       )}
       {detail === 'source' && (
         <p className="passage-source">
-          {edition.translator} · {edition.volumeLabel} · {edition.id}{' '}
-          <a href={textSource(phrase.line, edition)} target="_blank" rel="noreferrer">
+          {source.translator} · {source.volumeLabel} · {source.id}{' '}
+          <a href={textSource(phrase.line, source)} target="_blank" rel="noreferrer">
             CBETA {phrase.line} <ExternalLink size={13} />
           </a>
         </p>

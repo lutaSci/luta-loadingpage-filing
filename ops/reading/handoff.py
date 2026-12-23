@@ -43,6 +43,12 @@ def extend(root, notices, previous, candidate, activate=False, clock=now):
             validate(old, receipts, changes, load(recovery) if recovery.exists() else {}) == state['live'],
             'unexpected live image',
         )
+        if changes or 'reading_revisions' in pin:
+            require(changes and changes[-1].get('reading_revisions') == pin.get('reading_revisions'),
+                    'maintenance revisions changed')
+        if 'reading_revisions' in pin:
+            from revisions import revision_set
+            revision_set(root / 'reading-revisions', pin, rows)
         if changes:
             require(changes[-1]['commit'] == pin['commit'], 'stale website base')
 

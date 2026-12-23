@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { featuredEditions } from '../../src/site/librarySearch.js'
 import { editions, loadEdition, quoteId } from '../../src/site/edition.js'
 
 const books = await Promise.all(editions.filter(e => e.locale === 'zh-tw').map(e => loadEdition(e.path)))
+const featured = featuredEditions(books)
 const ready = page => page.locator('.reader-toolbar-slot[style]').waitFor()
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 
@@ -34,7 +36,8 @@ async function switchState(page, id) {
   return page.evaluate(id => {
     const audio = document.querySelector('audio')
     return {
-      document: performance.timeOrigin,
+      // WebKit can round the time origin differently on consecutive reads.
+      document: window.__readingDocumentId ??= crypto.randomUUID(),
       id: document.querySelector('.sutra-text [aria-pressed="true"]')?.id,
       top: document.getElementById(id).getBoundingClientRect().top,
       plain: document.querySelectorAll('.plain-text:not([hidden])').length,
@@ -53,7 +56,30 @@ function checkSwitch(before, after) {
   assert.ok(after.time >= before.time && after.time < before.time + 8, 'Audio restarted/jumped')
 }
 
-for (const { path } of editions) {
+for (const { path, contentKind } of editions) {
+  if (contentKind === 'guide') {
+    test('guide excerpts, script and source: ' + path, async ({ page }) => {
+      const { guide, locale } = await loadEdition(path)
+      await page.goto(path)
+      await page.getByRole('button', { name: locale === 'zh-tw' ? '僅必要' : '仅必要', exact: true }).click()
+      await expect(page.locator('.reading-guide > .site-daylight')).toHaveCSS('z-index', '-1')
+      for (const question of guide.questions) {
+        const quote = guide.excerpts.find(item => item.id === question.target).quote
+        await page.locator('#' + question.id + ' a').click()
+        const mark = page.locator('.guide-excerpt:target mark')
+        await expect(mark).toBeInViewport()
+        await expect(mark).toHaveText(quote)
+        await expect(mark).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+        await page.reload()
+        await expect(mark).toHaveText(quote)
+        await expect(mark).toBeInViewport()
+      }
+      await page.locator('.script-switch').click()
+      await expect(page.locator('.guide-excerpt:target mark')).toBeInViewport()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
+    continue
+  }
   test(`exact citation ranges: ${path}`, async ({ page }) => {
     const edition = await loadEdition(path)
     await page.goto(path)
@@ -63,8 +89,9 @@ for (const { path } of editions) {
     await expect(links).toHaveCount(edition.questions?.length || 2)
     for (const link of await links.all()) {
       const quote = await link.evaluate(el => {
-        const block = el.parentElement.previousElementSibling.previousElementSibling
-        return block.matches('blockquote') ? block.textContent : el.textContent.match(/「(.*?)」/)[1]
+        let block = el.parentElement.previousElementSibling
+        while (block && !block.matches('blockquote, h2')) block = block.previousElementSibling
+        return block?.matches('blockquote') ? block.textContent : el.textContent.match(/「(.*?)」/)[1]
       })
       await link.click()
       if (await link.getAttribute('href') === '#edition-title') {
@@ -75,7 +102,9 @@ for (const { path } of editions) {
       const marked = page.locator('#text [data-cited]')
       const verifyRange = async () => {
         await expect(marked.first()).toBeInViewport()
-        expect((await marked.allTextContents()).join('')).toBe(quote.replaceAll('　', ''))
+        const original = edition.paragraphs.map(p => edition.locale === 'zh-cn'
+          ? edition.resources.paragraphs[p.id].simplified.join('') : p.text).join('')
+        expect((await marked.allTextContents()).join('')).toBe(original.includes(quote) ? quote : quote.replaceAll('　', ''))
         const fills = await marked.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))
         expect(fills).not.toContain('rgba(0, 0, 0, 0)')
       }
@@ -90,7 +119,7 @@ for (const { path } of editions) {
 for (const book of books) {
   const slug = book.path.split('/').at(-1)
   // Text-only readings have their own interaction tests.
-  if (slug === 'rebirth-dharani') continue
+  if (slug === 'rebirth-dharani' || book.contentKind === 'guide') continue
   if (slug === 'great-compassion-dharani') {
     for (const locale of ['zh-tw', 'zh-cn']) {
       test(`${slug} ${locale}: search, source and shared text-only passages`, async ({ page }) => {
@@ -100,8 +129,7 @@ for (const book of books) {
         await page.goto(library)
         await page.getByRole('button', { name: cn ? '仅必要' : '僅必要', exact: true }).click()
         await page.getByRole('searchbox').fill('大悲咒')
-        await page.getByRole('combobox').click()
-        await page.getByRole('option', { name: '咒文' }).click()
+        await page.getByRole('button', { name: /^咒文/ }).click()
         const card = page.locator('.library-window')
         await expect(card).toHaveCount(1)
         await expect(card.locator('.catalog-cover img')).toHaveAttribute('src', '/reading-media/great-compassion-dharani-cover-r1.jpg')
@@ -129,7 +157,29 @@ for (const book of books) {
     }
     continue
   }
-  if (book.paragraphs.some(paragraph => paragraph.chapterHeading)) {
+  if (!book.resources.audio?.src && Object.values(book.resources.paragraphs).every(p => !p.plain)) {
+    for (const locale of ['zh-tw', 'zh-cn']) {
+      test(`${slug} ${locale}: original-only reading, selection and script switch`, async ({ page }) => {
+        const path = book.path.replace('zh-tw', locale)
+        const id = quoteId(book.paragraphs[0], 0)
+        await page.goto(path)
+        await ready(page)
+        await page.getByRole('button', { name: locale === 'zh-tw' ? '僅必要' : '仅必要', exact: true }).click()
+        await page.goto(path + '#' + id)
+        await page.reload()
+        await ready(page)
+        await expect(page.locator('#' + id)).toBeInViewport()
+        await expect(page.locator('#' + id)).toHaveAttribute('aria-pressed', 'true')
+        await expect(page.locator('#listen, audio, .plain-intro, .citation-plain')).toHaveCount(0)
+        await expect(page.getByRole('button', { name: /白[話话]|[聽听][這这]段/ })).toHaveCount(0)
+        await page.locator('.script-switch').click()
+        await expect(page).toHaveURL(path.replace(locale, locale === 'zh-tw' ? 'zh-cn' : 'zh-tw') + '#' + id)
+        await expect(page.locator('#' + id)).toHaveAttribute('aria-pressed', 'true')
+      })
+    }
+    continue
+  }
+  if (book.paragraphs.some(paragraph => paragraph.chapterHeading && book.resources.paragraphs[paragraph.id]?.audio)) {
     test(`${slug}: every chapter opens from the shared contents and keeps audio highlighting`, async ({ page }, info) => {
       const chapters = book.paragraphs.filter(paragraph => paragraph.chapterHeading)
       const audioRequests = []
@@ -158,7 +208,8 @@ for (const book of books) {
         await lastLink.scrollIntoViewIfNeeded()
         await expect(lastLink).toBeInViewport()
       }
-      const chapter = chapters[6]
+      const chapter = chapters[6] && book.resources.paragraphs[chapters[6].id]?.audio
+        ? chapters[6] : chapters.find(p => book.resources.paragraphs[p.id]?.audio)
       await page.goto(book.path + '#' + chapter.id)
       await ready(page)
       const paragraph = page.locator(`[id="${chapter.id}"] > p`).first()
@@ -172,6 +223,46 @@ for (const book of books) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     })
   }
+  const paragraphs = book.resources.paragraphs
+  const translated = book.paragraphs.filter(p => paragraphs[p.id]?.plain)
+  const timed = book.paragraphs.filter(p => paragraphs[p.id]?.audio)
+  if (translated.length !== book.paragraphs.length || timed.length !== book.paragraphs.length) {
+    test(slug + ': partial editions expose only matching materials', async ({ page }) => {
+      await page.goto(book.path)
+      await ready(page)
+      await page.getByRole('button', { name: '僅必要', exact: true }).click()
+      const button = page.getByRole('button', { name: '白話', exact: true })
+      if (translated.length) {
+        await button.click()
+        await expect(page.locator('.plain-text:visible')).toHaveCount(translated.length)
+        await button.click()
+      } else await expect(button).toHaveCount(0)
+      if (book.resources.audio?.format === 'annotated-full' || timed.length === book.paragraphs.length) {
+        await page.locator('#listen').click()
+        await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime > 0 && !a.paused)).toBe(true)
+        await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
+      } else {
+        await expect(page.locator('#listen')).toHaveCount(0)
+        if (timed.length) {
+          await page.locator('#' + quoteId(timed[0], 0)).click()
+          await page.getByRole('button', { name: '聽這段', exact: true }).click()
+          await expect(page.locator('#' + timed[0].id)).toHaveAttribute('data-playing', 'true')
+          await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
+        } else await expect(page.locator('audio')).toHaveCount(0)
+      }
+      for (const p of new Set([timed[0], translated[0], book.paragraphs.find(p => !paragraphs[p.id].audio || !paragraphs[p.id].plain)])) {
+        if (!p) continue
+        const id = quoteId(p, 0)
+        await page.goto(book.path + '#' + id)
+        await ready(page)
+        await expect(page.locator('#' + id)).toHaveAttribute('aria-pressed', 'true')
+        await expect(page.getByRole('button', { name: '聽這段', exact: true })).toHaveCount(paragraphs[p.id].audio ? 1 : 0)
+        await expect(page.locator('#' + p.id + ' .plain-text')).toHaveCount(paragraphs[p.id].plain ? 1 : 0)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
+    continue
+  }
   test(`${slug}: entrances, reading state, audio, script, sharing and notes`, async ({ page, context }, info) => {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -179,14 +270,15 @@ for (const book of books) {
     await page.getByRole('button', { name: '僅必要', exact: true }).click()
     if (info.project.use.viewport.width === 390) {
       await page.getByRole('button', { name: '開啟選單', exact: true }).click()
-      await expect(page.locator('.site-mobile-book')).toHaveCount(books.length)
-      await page.locator(`.site-mobile-book[href="${book.path}"]`).click()
+      await expect(page.locator('.site-mobile-book')).toHaveCount(featured.length)
+      if (featured.includes(book)) await page.locator('.site-mobile-book[href="' + book.path + '"]').click()
+      else await page.locator('.site-mobile-menu .all-readings').click()
     } else {
       // Keyboard activation avoids hover opening the menu immediately before a click toggles it closed.
       await page.getByRole('button', { name: '經書選單', exact: true }).focus()
       await page.keyboard.press('Enter')
       await expect(page.locator('#site-book-links')).toHaveCount(1)
-      await expect(page.locator('#site-book-links a')).toHaveCount(books.length)
+      await expect(page.locator('#site-book-links a')).toHaveCount(featured.length + 1)
       await expect(page.locator('#site-book-links')).not.toHaveCSS('box-shadow', 'none')
       expect(await page.locator('#site-book-links a').evaluateAll(links =>
         links.every(link => getComputedStyle(link).boxShadow === 'none'))).toBe(true)
@@ -199,8 +291,10 @@ for (const book of books) {
       await page.getByRole('button', { name: '經書選單', exact: true }).focus()
       await page.keyboard.press('Enter')
       // Mixed keyboard/pointer navigation must not close before WebKit dispatches click.
-      await page.locator(`#site-book-links a[href="${book.path}"]`).click()
+      if (featured.includes(book)) await page.locator('#site-book-links a[href="' + book.path + '"]').click()
+      else await page.locator('#site-book-links .all-readings').click()
     }
+    if (!featured.includes(book)) await page.locator('.library-photo[href="' + book.path + '"]').click()
     await ready(page)
     await expect(page.locator('#listen')).toBeVisible()
     await page.getByRole('button', { name: '白話', exact: true }).click()

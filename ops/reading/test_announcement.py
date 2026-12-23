@@ -22,6 +22,26 @@ def fixture():
 
 
 class Cards(unittest.TestCase):
+    def test_guide_in_schedule_card_and_history(self):
+        items, receipts = fixture()
+        book = items[1]['book']
+        book['contentKind'] = 'guide'
+        del book['localized']['zh-cn']['scopeLabel']
+        for index in (0, 1, 2):
+            parts = card(items, receipts[:index+1], index)['body']['elements']
+            self.assertIn('《测试｜P09》', parts[{0: 5, 1: 0, 2: 2}[index]]['content'])
+            if index == 1:
+                for label in ('专题导览', '简体导览', '繁体导览'):
+                    self.assertIn(label, parts[0]['content'])
+                self.assertNotIn('原文', parts[0]['content'])
+
+    def test_selection_title_keeps_a_single_suffix(self):
+        items, receipts = fixture()
+        items[1]['book']['localized']['zh-cn']['title'] = '示例｜前二门选读'
+        text = card(items, receipts[:2], 1)['body']['elements'][0]['content']
+        self.assertIn('《示例｜前二门选读》', text)
+        self.assertNotIn('》选读', text)
+
     def test_all_slots(self):
         items, receipts = fixture()
         for i in range(len(items)):

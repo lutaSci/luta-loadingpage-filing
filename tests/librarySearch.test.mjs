@@ -20,5 +20,5 @@ test('clearing restores the published catalog, including older entries without a
   assert.deepEqual(results('此書目不存在'), [])
   assert.equal(libraryBookType(published.find(book => book.pageId === 'rebirth-dharani')), 'dharani')
   assert.equal(libraryBookType(published.find(book => book.id === 'T0251')), 'full')
-  assert.equal(libraryBookType({ isExcerpt: true, motherTitle: '母經' }), 'selection')
+  assert.equal(libraryBookType({ isExcerpt: true, motherTitle: '母經' }), 'chapter')
 })

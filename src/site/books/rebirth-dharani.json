@@ -74,7 +74,15 @@
           "href": "https://cbetaonline.dila.edu.tw/zh/T0368",
           "linkLabel": "核對本讀本"
         }
-      ]
+      ],
+      "extra": {
+        "title": "《往生咒》和《阿彌陀經》有什麼關係？",
+        "description": "鳩摩羅什譯《阿彌陀經》（T0366）正文至「歡喜信受，作禮而去」結束。汝塔另收的《往生咒》採求那跋陀羅重譯本（T0368）。其附文〈阿彌陀經不思議神力傳〉記載了經、咒一同持誦的故事。",
+        "link": {
+          "href": "/global/zh-tw/sutras/amitabha-sutra",
+          "label": "另讀《阿彌陀經》｜T0366"
+        }
+      }
     },
     "firstReading": {
       "title": "第一次讀，從哪裡開始？",
@@ -172,7 +180,15 @@
               "href": "https://cbetaonline.dila.edu.tw/zh/T0368",
               "linkLabel": "核对本读本"
             }
-          ]
+          ],
+          "extra": {
+            "title": "《往生咒》和《阿弥陀经》有什么关系？",
+            "description": "鸠摩罗什译《阿弥陀经》（T0366）正文至「欢喜信受，作礼而去」结束。汝塔另收的《往生咒》采用求那跋陀罗重译本（T0368）。其附文〈阿弥陀经不思议神力传〉记载了经、咒一同持诵的故事。",
+            "link": {
+              "href": "/global/zh-cn/sutras/amitabha-sutra",
+              "label": "另读《阿弥陀经》｜T0366"
+            }
+          }
         },
         "firstReading": {
           "title": "第一次读，从哪里开始？",

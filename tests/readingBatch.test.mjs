@@ -80,6 +80,7 @@ test('extension pack checks queue, reviewed preview, scoped gaps and prior snaps
         'import sys; from materialize import schedule, Path; print(len(schedule(Path(sys.argv[1]),sys.argv[2])))',
         out,digest(fs.readFileSync(dest))],{cwd:path.join(site,'ops/reading'),encoding:'utf8'})
       assert.equal(validated.stdout.trim(),String(23 + count),validated.stderr)
+      return JSON.parse(fs.readFileSync(dest)).items[0]
     }
   }
   run(true)
@@ -131,6 +132,30 @@ test('extension pack checks queue, reviewed preview, scoped gaps and prior snaps
   run(false,separate,2)
   put('approval.json',batch)
   put('reading-production-automation.md',line)
+  // A newly introduced contentVersion precedes the hydrated guide in both scripts.
+  const summary = {pageId:slug, path:book.path, locale:'zh-tw', version:book.version,
+    reviewStatus:'draft', contentKind:'guide', localized:{'zh-cn':{title:'示例'}}}
+  const guide = {sourceNote:'CBETA',excerpts:[{id:'example', title:'甲', heading:'乙',
+    quote:'丙', extent:'一卷', translator:'丁', line:'0848c05', teiId:'T08n0251'}],
+    questions:['first','second'].map(id=>({id,title:'甲',target:'example'}))}
+  const hashes = {}
+  for (const page of pages) {
+    const locale = page.path.split('/')[2]
+    const item = {...summary,...summary.localized[locale],locale,path:page.path,guide}
+    editions[page.path] = item
+    hashes[locale] = page.editionHash = editionDigest(item)
+  }
+  put('src/site/books/catalog.json',[summary])
+  put('src/site/books/'+slug+'.json',{'zh-tw':guide,'zh-cn':guide})
+  put('src/site/edition.js','export const loadEdition = url => ('+JSON.stringify(editions)+')[url]')
+  put('approval.json',{...batch,pages:[{...row,editionHashes:hashes,assetHashes:{},exceptions:[]}]})
+  put(file,{...receipt,pages,assetHashes:{},exceptions:[]})
+  const packed = run(true)
+  for (const page of pages) {
+    const locale = page.path.split('/')[2]
+    const item = {...packed.book,...summary.localized[locale],locale,path:page.path,guide}
+    assert.equal(editionDigest(item),packed.baselines[page.path].editionSha256)
+  }
   put('base/'+digest('prior'),'changed')
   run()
 })

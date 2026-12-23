@@ -2,16 +2,43 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { validateGuide } from '../src/site/guide.js'
+import { featuredEditions } from '../src/site/librarySearch.js'
 import { editions, loadEdition, quoteId } from '../src/site/edition.js'
 
 export const digest = value => createHash('sha256').update(value).digest('hex')
 export const editionDigest = edition => digest(JSON.stringify(edition))
-export const publicAssets = edition => [edition.resources?.audio?.src, edition.resources?.catalog?.cover, edition.sourceDownload].filter(Boolean)
+export const publicAssets = edition => [edition.resources?.audio?.src, edition.resources?.catalog?.cover,
+  ...(edition.sourceParts?.map(part => part.sourceDownload) || [edition.sourceDownload])].filter(Boolean)
 export const baselines = JSON.parse(await readFile(new URL('../tests/fixtures/reading-baselines.json', import.meta.url)))
 
 export function validateEdition(edition, baseline) {
   const label = edition.path
   assert.ok(baseline, `${label}: no reviewed baseline; do not publish a new catalogue entry without page review`)
+  if (edition.contentKind === 'guide') {
+    const ids = validateGuide(edition.guide)
+    assert.equal(baseline.contentKind, 'guide')
+    assert.equal(edition.guide.excerpts.length, baseline.excerptCount)
+    assert.equal(editionDigest(edition), baseline.editionSha256, label + ': guide changed')
+    return ids
+  }
+  if (edition.sourceParts) {
+    const sources = new Map(edition.sourceParts.map(part => [part.teiId, part]))
+    assert.equal(sources.size, edition.sourceParts.length, label + ': duplicate source')
+    for (const part of sources.values()) {
+      assert.ok(part.start && part.end && part.sourceDownload && part.sourceSha256, label + ': missing source range')
+      assert.equal(baseline.assets[part.sourceDownload], part.sourceSha256, label + ': source digest mismatch')
+    }
+    const lines = new Map()
+    for (const p of edition.paragraphs) {
+      for (const phrase of p.phrases) {
+        const source = sources.get(phrase.teiId)
+        assert.ok(source && phrase.line >= source.start && phrase.line <= source.end, label + ': phrase outside source')
+        lines.set(phrase.id, source.teiId)
+      }
+    }
+    for (const q of edition.questions) assert.equal(lines.get(q.target), q.teiId, label + ': citation source mismatch')
+  }
   const deferred = baseline.deferredMaterials || []
   assert.ok(deferred.every(key => ['audio', 'plain', 'cover'].includes(key)), `${label}: unknown material deferral`)
   if (deferred.length) assert.ok(baseline.materialDecision?.trim(), `${label}: deferred materials need a scoped review decision`)
@@ -67,9 +94,18 @@ export function validateCoverage(paths, records) {
 
 export function validateEntrances(document, pagePath) {
   assert.equal((document.match(/id="site-book-links"/g) || []).length, 1, 'one shared dropdown')
-  for (const region of [document.slice(document.indexOf('<header'), document.indexOf('</header>')), document.slice(document.indexOf('<footer'))]) {
-    assert.ok(region.includes(`href="${pagePath}"`), `${pagePath}: missing header/footer entry`)
-  }
+  const library = pagePath.slice(0, pagePath.lastIndexOf('/'))
+  const books = editions.filter(book => book.path.startsWith(library + '/'))
+  const header = document.slice(document.indexOf('<header'), document.indexOf('</header>'))
+  const footer = document.slice(document.indexOf('<footer'), document.indexOf('</footer>'))
+  const menu = header.slice(header.indexOf('id="site-book-links"'))
+  assert.ok(menu.includes('class="all-readings" href="' + library + '"'), 'missing all readings entry')
+  const featured = featuredEditions(books).map(book => book.path)
+  const hrefs = region => [...region.matchAll(/href="(\/global\/zh-(?:cn|tw)\/sutras\/[a-z0-9-]+)"/g)].map(m => m[1])
+  assert.deepEqual(hrefs(header), [...featured, ...featured], 'missing header/footer entry or unexpected featured book')
+  const allowed = new Set(editions.map(book => book.path))
+  assert.ok(hrefs(footer).every(path => allowed.has(path)), 'missing header/footer entry or unpublished book')
+  assert.deepEqual(hrefs(footer.slice(0, footer.indexOf('</div>'))), books.map(book => book.path), 'missing header/footer entry or unpublished book')
 }
 
 export async function checkReadings() {

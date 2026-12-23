@@ -17,6 +17,7 @@ import { observeDownloadOption } from './downloadOptionVisibility.js'
 import { trackStoreClick, trackStoreOption } from '../components/marketing/useStoreActionAdapter.js'
 import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { trackReaderUse } from '../lib/analytics.js'
+import { featuredEditions } from './librarySearch.js'
 import { editions, readingEntryTitle, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
 import { SiteContext, useHydrating, useSite } from './SiteContext.js'
 import useMenu from './useMenu.js'
@@ -73,30 +74,48 @@ function Wordmark() {
 }
 
 function ReadingBookLinks({ mobile = false, onNavigate }) {
-  const { tx, locale } = useSite()
+  const { tx, locale, libraryPath } = useSite()
   const currentPath = useLocation().pathname.replace(/\/+$/, '')
-  return editions.filter(book => book.locale === locale).map(book => (
-    <a key={book.path} href={book.path} className={mobile ? 'site-mobile-book' : undefined}
-      aria-current={currentPath === book.path ? 'page' : undefined} onClick={onNavigate}>
-      <BookOpen size={mobile ? 16 : 17} />
-      {tx('讀', '读')}{readingEntryTitle(book)}
-      {!mobile && <ArrowRight size={14} />}
-    </a>
-  ))
+  const books = featuredEditions(editions.filter(book => book.locale === locale))
+  return (
+    <>
+      <span className="featured-heading">{tx('精選常讀經咒', '精选常读经咒')}</span>
+      <div className="featured-books">
+        {books.map(book => (
+          <a key={book.path} href={book.path} className={mobile ? 'site-mobile-book' : undefined}
+            aria-current={currentPath === book.path ? 'page' : undefined} onClick={onNavigate}>
+            <BookOpen size={16} />{book.alternateName}
+          </a>
+        ))}
+      </div>
+      <a className="all-readings" href={libraryPath} onClick={onNavigate}>
+        {tx('查看全部經咒與專題', '查看全部经咒与专题')} <ArrowRight size={15} />
+      </a>
+    </>
+  )
 }
 
 function ReadingMenu({ page }) {
   const { tx, libraryPath } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
+  const closeTimer = useRef(null)
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
   return (
     <div
       ref={container}
       className="site-reading-menu"
       onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') setOpen(true)
+        if (e.pointerType !== 'mouse') return
+        clearTimeout(closeTimer.current)
+        setOpen(true)
       }}
       onPointerLeave={(e) => {
-        if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) setOpen(false)
+        if (e.pointerType !== 'mouse') return
+        // Allow a short diagonal detour without interrupting keyboard navigation.
+        closeTimer.current = setTimeout(() => {
+          if (!container.current?.contains(document.activeElement)) setOpen(false)
+        }, 200)
       }}
       onBlur={(e) => {
         // WebKit may blur the trigger without focusing the clicked link.
@@ -329,7 +348,8 @@ function SiteFooter() {
           <h2>{tx('經典閱讀', '经典阅读')}</h2>
           <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
           {editions.filter(book => book.locale === locale).map(book =>
-            <a key={book.path} href={book.path}>{readingEntryTitle(book)}{book.isExcerpt ? tx('選讀', '选读') : '全文'}</a>
+            <a key={book.path} href={book.path}>{book.contentKind === 'guide' ? book.title
+                : readingEntryTitle(book) + (book.isExcerpt ? tx('選讀', '选读') : '全文')}</a>
           )}
           <ActionLink chooseStore id="download-options" className="text-link">
             {tx('選擇 App 下載方式', '选择 App 下载方式')}

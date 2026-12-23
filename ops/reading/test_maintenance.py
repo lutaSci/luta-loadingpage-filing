@@ -35,6 +35,20 @@ class Maintenance(unittest.TestCase):
         self.assertEqual(self.notices, ['P08', 'P09'])
         self.notices.clear()
 
+    def test_revision_pin_must_follow_the_last_maintenance(self):
+        self.change(self.updated)
+        self.host.pin['reading_revisions'] = 'e' * 64
+        with self.assertRaisesRegex(ValueError, 'maintenance revisions changed'):
+            release.tick(self.root, self.items, self.host, lambda: self.due)
+
+    def test_missing_revision_pin_does_not_revert_the_catalogue(self):
+        self.change(self.updated)
+        state = release.load(self.file)
+        state['maintenance'][-1]['reading_revisions'] = 'e' * 64
+        release.save(self.file, state)
+        with self.assertRaisesRegex(ValueError, 'maintenance revisions changed'):
+            release.tick(self.root, self.items, self.host, lambda: self.due)
+
     def notify(self):
         def send(payload, plan):
             self.notices.append(plan)
