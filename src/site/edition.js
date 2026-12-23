@@ -73,14 +73,85 @@ const bookFiles = {
   'diamond-sutra': () => import('./books/diamond-sutra.json', { with: { type: 'json' } }),
   'lotus-universal-gate': () => import('./books/lotus-universal-gate.json', { with: { type: 'json' } }),
 }
-export const editions = [sutra, cnSutra, ...catalog.flatMap(book => [
-  book, { ...book, ...book.localized['zh-cn'], locale: 'zh-cn', path: readingPathFor(book.path, 'zh-cn') },
-])]
+let runtimeBookLoader = null
+let activeCatalog = [...catalog]
+let activeCatalogJson = JSON.stringify(activeCatalog)
+let catalogVersion = 0
+
+function expandEditions(entries) {
+  return [sutra, cnSutra, ...entries.flatMap(book => [
+    book, { ...book, ...book.localized['zh-cn'], locale: 'zh-cn', path: readingPathFor(book.path, 'zh-cn') },
+  ])]
+}
+
+export const editions = expandEditions(activeCatalog)
 const loadedEditions = new Map([[sutra.path, sutra], [cnSutra.path, cnSutra]])
 const pendingBooks = new Map()
+let catalogLoadPromise = null
+
+function syncReadingPages(list) {
+  for (const key of Object.keys(readingPages)) {
+    if (key !== libraryPath && key !== readingPathFor(libraryPath, 'zh-cn')) delete readingPages[key]
+  }
+  for (const edition of list) readingPages[edition.path] = edition.seo
+}
+
+export function getCatalogEntries() {
+  return activeCatalog
+}
+
+export function setRuntimeBookLoader(loader) {
+  runtimeBookLoader = loader || null
+  catalogVersion += 1
+  loadedEditions.clear()
+  loadedEditions.set(sutra.path, sutra)
+  loadedEditions.set(cnSutra.path, cnSutra)
+  pendingBooks.clear()
+}
+
+export function applyRuntimeCatalog(entries) {
+  if (!Array.isArray(entries)) return editions
+  catalogVersion += 1
+  activeCatalog = [...entries]
+  activeCatalogJson = JSON.stringify(activeCatalog)
+  const expanded = expandEditions(activeCatalog)
+  editions.length = 0
+  editions.push(...expanded)
+  loadedEditions.clear()
+  loadedEditions.set(sutra.path, sutra)
+  loadedEditions.set(cnSutra.path, cnSutra)
+  pendingBooks.clear()
+  syncReadingPages(editions)
+  return editions
+}
+
+export async function loadCatalog(url = '/reading-data/catalog.json') {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return editions
+  if (!catalogLoadPromise) {
+    catalogLoadPromise = fetch(url, { cache: 'no-cache' })
+      .then(async (response) => {
+        if (!response.ok) return editions
+        const entries = await response.json()
+        if (!Array.isArray(entries)) return editions
+        if (JSON.stringify(entries) === activeCatalogJson) return editions
+        return applyRuntimeCatalog(entries)
+      })
+      .catch(() => editions)
+  }
+  return catalogLoadPromise
+}
 
 export function loadedEdition(pathname) {
   return loadedEditions.get(pathname)
+}
+
+async function fetchBookPayload(pageId) {
+  if (runtimeBookLoader) return runtimeBookLoader(pageId)
+  if (bookFiles[pageId]) return (await bookFiles[pageId]()).default
+  if (typeof fetch !== 'function') throw new Error(`Book payload unavailable: ${pageId}`)
+  const response = await fetch(`/reading-data/books/${encodeURIComponent(pageId)}.json`, { cache: 'no-cache' })
+  if (!response.ok) throw new Error(`Failed to fetch book ${pageId}: HTTP ${response.status}`)
+  return response.json()
 }
 
 export function loadEdition(pathname) {
@@ -88,7 +159,9 @@ export function loadEdition(pathname) {
   const book = editions.find(item => item.path === pathname)
   if (!book) return Promise.resolve(null)
   if (!pendingBooks.has(pathname)) {
-    const pending = bookFiles[book.pageId]().then(({ default: data }) => {
+    const version = catalogVersion
+    const pending = fetchBookPayload(book.pageId).then((data) => {
+      if (version !== catalogVersion) return loadEdition(pathname)
       // Both scripts share the same passages and media. A script change needs no further network request.
       for (const summary of editions.filter(item => item.pageId === book.pageId)) {
         if (loadedEditions.has(summary.path)) continue
@@ -103,7 +176,9 @@ export function loadEdition(pathname) {
         })
       }
       return loadedEditions.get(pathname)
-    }).finally(() => pendingBooks.delete(pathname))
+    }).finally(() => {
+      if (pendingBooks.get(pathname) === pending) pendingBooks.delete(pathname)
+    })
     pendingBooks.set(pathname, pending)
   }
   return pendingBooks.get(pathname)

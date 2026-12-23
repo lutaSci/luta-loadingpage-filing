@@ -56,8 +56,9 @@ COPY ops/qa/nginx.conf /tmp/nginx-qa.conf
 # retain the production proxy by omitting a second independent build argument.
 RUN cp /tmp/nginx-${VITE_DEPLOYMENT_ENV}.conf /etc/nginx/conf.d/default.conf && nginx -t
 
-# Copy build output
+# Copy build output and prepare decoupled content-store mountpoint
 COPY --from=builder /app/dist /usr/share/nginx/html
+RUN mkdir -p /usr/share/nginx/content-store
 
 EXPOSE 80
 

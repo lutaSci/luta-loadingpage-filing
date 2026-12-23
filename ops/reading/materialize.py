@@ -107,6 +107,10 @@ def materialize(site, root, items, *, revisions=None):
             records['pages'][url] = spec
             xml = xml.replace('</urlset>', f'  <url><loc>https://lutaai.com{url}</loc></url>\n</urlset>')
             for name, digest in spec['assets'].items():
+                if name.startswith(('http://', 'https://')):
+                    from media_oss import validate_external_url
+                    validate_external_url(name, digest)
+                    continue
                 require(re.fullmatch(r'/reading-(media|sources)/[\w.-]+\.(jpg|png|mp3|xml)', name), 'bad asset path')
                 dest = site / ('public' + name)
                 data = verified(root, digest)

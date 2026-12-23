@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { linkSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { MARKETING_ORIGIN as origin } from '../src/lib/marketingSeo.js'
 import { editions } from '../src/site/edition.js'
 import { descriptions, intro, shortcuts } from './llms-copy.mjs'
@@ -157,5 +158,11 @@ function generate(source, stage, books) {
   assert.equal(readFileSync(join(stage, 'llms.txt'), 'utf8'), text)
 }
 
-generate('dist', process.argv[2], editions)
-process.stdout.write('ready')
+export function generateLlmsDirectory(source, stage, books) {
+  generate(source, stage, books)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  generate('dist', process.argv[2], editions)
+  process.stdout.write('ready')
+}

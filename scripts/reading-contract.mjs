@@ -8,6 +8,16 @@ import { editions, loadEdition, quoteId } from '../src/site/edition.js'
 
 export const digest = value => createHash('sha256').update(value).digest('hex')
 export const editionDigest = edition => digest(JSON.stringify(edition))
+export const EXTERNAL_MEDIA_ORIGIN = 'https://static.lutaai.co'
+export const EXTERNAL_ASSET_PATTERN = /^https:\/\/static\.lutaai\.co\/website-reading\/(media|sources)\/([a-f0-9]{64})\.(mp3|png|jpg|xml)$/
+export const isExternalAsset = asset => typeof asset === 'string' && /^https?:\/\//.test(asset)
+export function validateExternalAssetUrl(asset, expectedDigest, label = asset) {
+  assert.ok(!/aliyuncs\.com/i.test(asset), `${label}: raw Aliyun OSS URL forces attachment downloads; use ${EXTERNAL_MEDIA_ORIGIN}`)
+  const match = EXTERNAL_ASSET_PATTERN.exec(asset)
+  assert.ok(match, `${label}: external reading asset must be content-addressed under ${EXTERNAL_MEDIA_ORIGIN}/website-reading/`)
+  assert.equal(match[2], expectedDigest, `${label}: external asset URL digest does not match expected SHA-256`)
+  return { kind: match[1], digest: match[2], ext: match[3] }
+}
 export const publicAssets = edition => [edition.resources?.audio?.src, edition.resources?.catalog?.cover,
   ...(edition.sourceParts?.map(part => part.sourceDownload) || [edition.sourceDownload])].filter(Boolean)
 export const baselines = JSON.parse(await readFile(new URL('../tests/fixtures/reading-baselines.json', import.meta.url)))
@@ -116,7 +126,11 @@ export async function checkReadings() {
     validateEdition(edition, baseline)
     assert.deepEqual(publicAssets(edition).sort(), Object.keys(baseline.assets).sort(), `${edition.path}: asset coverage changed`)
     for (const [asset, expected] of Object.entries(baseline.assets)) {
-      assert.equal(digest(await readFile(new URL('../public' + asset, import.meta.url))), expected, `${edition.path}: source/audio/App cover changed: ${asset}`)
+      if (isExternalAsset(asset)) {
+        validateExternalAssetUrl(asset, expected, `${edition.path}: ${asset}`)
+      } else {
+        assert.equal(digest(await readFile(new URL('../public' + asset, import.meta.url))), expected, `${edition.path}: source/audio/App cover changed: ${asset}`)
+      }
     }
   }
   return editions.length
