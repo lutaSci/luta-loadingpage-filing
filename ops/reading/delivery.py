@@ -67,6 +67,9 @@ def process(directory, send, root=ROOT):
             pin = load(root / 'install.json')
             items = schedule(approved_dir(root, pin), pin['manifest'])
             require(items[-1].get('_parent') == pin.get('parent'), 'wrong batch parent')
+            if 'content' in pin:
+                from release import SITE, scheduled_host
+                scheduled_host(SITE, root, pin, items).verify_receipts(state['receipts'])
             recovery_file = root / 'recovery-receipts.json'
             recoveries = load(recovery_file) if recovery_file.exists() else {}
             dispatch(directory, items, state, send, now, recoveries)

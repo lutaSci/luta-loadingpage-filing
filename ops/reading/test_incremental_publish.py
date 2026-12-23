@@ -31,6 +31,9 @@ class _FakeBucket:
     def head_object(self, key: str) -> _FakeHead:
         return _FakeHead(len(self.objects[key][0]))
 
+    def get_object(self, key):
+        return io.BytesIO(self.objects[key][0])
+
     def put_object(self, key: str, data: bytes, headers: dict[str, str] | None = None) -> None:
         self.put_calls += 1
         self.objects[key] = (bytes(data), dict(headers or {}))

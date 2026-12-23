@@ -18,6 +18,53 @@ To avoid O(N^2) Docker image duplication and narrow ECS egress bottlenecks when 
 2. **Decouple website program from sutra content (`src/site/edition.js`, `nginx.conf`)**: the `applanding` container carries only the website program shell (~55–60 MB) and mounts the host content store read-only at `/usr/share/nginx/content-store:ro`. Nginx reads `/usr/share/nginx/content-store/current` (falling back cleanly to bundled `/usr/share/nginx/html` in standalone/CI containers).
 3. **Incremental atomic release (`ops/reading/incremental_publish.py` + `scripts/incremental-reading.mjs`)**: publishing a new sutra stores its `book.json` once under `editions/<slug>/<sha256>/`, hard-links all published books into `releases/<rev>/reading-data/books/`, renders HTML/sitemap/ARD/`llms.txt` using the pinned SSR bundle (no `vite build`, no `docker build`), atomically swaps the relative symlink `current -> releases/<rev>`, and retains only the newest `keep_releases` snapshots (default `5`). Program upgrades re-render the live catalog with `rebuild-shell`; rollbacks swap `current` back atomically via `rollback`.
 
+### Scheduled content handover
+
+Keep the original queue and service installed until the final old receipt and its
+notice have been reconciled. The scheduled path uses the same timer, release
+lock, state, notification service and approved manifest chain. Never invoke a
+second publisher. Keep standalone stores separate from scheduled stores.
+
+1. Use `content_inputs.prepare` off-host with the verified original batch,
+   the reviewed corrections and the actual public base. Keep its inventory
+   private. Compare both scripts with the reviewed pages after normalizing only
+   the media addresses. Include the Heart Sutra audio, cover and source. Build
+   one reviewed shell without local reading media. Bind its actual Docker
+   configuration ID independently of its website file digests.
+2. Render each due prefix with `incremental_publish.publish_release` in an
+   isolated builder store using external media and the pinned shell. Include
+   approved card snapshots in the per-edition cache. Reject unapproved rows,
+   incorrect alternates, changed passage data and early links. Only transport
+   the verified output for each prefix, excluding private `release-meta.json`.
+   Keep staged trees outside all HTTP roots. Check each first-use media object
+   at its authorized time. A local map or successful upload alone is insufficient.
+3. The private `content-inputs/<plan digest>` JSON binds `scope`
+   (`scheduled-content-v1`), `commit`, `shell`, `manifest`, `parent` and ordered
+   `prefixes`. Each entry binds the exact plan and slot, `tree_hash` digest and
+   `newMedia` URL-to-SHA256 map. Start with the maintained last prefix, then
+   append one entry per approved slot. Store the immutable trees alongside the
+   plan under their separate digests. The independently authorized review must
+   include the plan digest as `content`, the program hashes, shell ID,
+   maintenance targets, expiry and new queue. A rehearsal is never a permit.
+4. After approval, verify the exact host, storage, old jobs, media, rehearsal
+   and rollback evidence. Only the designated operator can provision a fresh
+   store with a readable `scheduled` marker containing the plan digest. The
+   web server must be able to traverse the parent. Keep credentials, approval
+   records, unpublished inputs and the original ledger outside the mount.
+   The original OCI-only activation script is incompatible with this handover.
+   Use the content adapter `ShellUpgrade` under `conditional.transition` after
+   the separately reviewed installation checks. No production installer,
+   scheduled job, credential or approval is supplied by merging this code.
+5. The generated Compose override mounts the parent read-only for the shell
+   and preserves the independent observation bind. The original image is kept
+   for maintenance rollback. Each scheduled receipt identifies the composite
+   version in the historical `image` field, and records `shell`, `content` and
+   `contentPlan` independently. Never use a composite version as a Docker ID.
+   The release ledger and relative pointer are authoritative in this mode.
+   Confirm both origins, the exact prefix and notification acceptance after
+   every slot. Reconcile an interrupted handover or uncertain notification
+   before resuming. Never replace a missing live catalogue with the base seven.
+
 ## Appending a private batch after the last verified slot
 
 Keep the original P08–P30 snapshot and its timer unchanged through completion. The four-argument packer remains for reproducing that exact historical queue. Later batches use the same seven public books plus the Heart Sutra as their starting catalogue. The previous private prefixes are carried forward in full. A change to the public base catalogue requires a separately reviewed migration.

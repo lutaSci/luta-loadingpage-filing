@@ -134,9 +134,14 @@ def upload_blob(bucket: Any, key: str, data: bytes, content_type: str) -> dict[s
     if bucket.object_exists(key):
         head = bucket.head_object(key)
         if getattr(head, 'content_length', None) == len(data):
+            validate_external_url(f'{CDN_BASE_URL}/{key}', sha256_bytes(data))
+            require(bucket.get_object(key).read() == data,
+                    'existing OSS content mismatch')
             return {'key': key, 'status': 'exists', 'bytes': len(data)}
         raise ValueError(f'existing OSS object size mismatch for immutable key: {key}')
+    validate_external_url(f'{CDN_BASE_URL}/{key}', sha256_bytes(data))
     headers = {
+        'x-oss-forbid-overwrite': 'true',
         'Content-Type': content_type,
         'Cache-Control': IMMUTABLE_CACHE_CONTROL,
     }
@@ -182,6 +187,25 @@ def verify_cdn_asset(
             'bytes': content_length,
             'sha256_verified': full_download,
         }
+
+
+def verify_playable(url: str, expected_digest: str, *, opener: Any = None) -> dict[str, Any]:
+    """Probe the actual transport, including a nonzero MP3 seek, before promotion."""
+    receipt = verify_cdn_asset(url, expected_digest, full_download=True, opener=opener)
+    if url.endswith('.mp3'):
+        length = receipt['bytes']
+        first = length // 2
+        last = min(first + 255, length - 1)
+        req = urllib.request.Request(url, headers={'User-Agent': 'Luta-ReadingMediaCheck/1.0',
+                                                   'Range': f'bytes={first}-{last}'})
+        with (opener or urllib.request.urlopen)(req, timeout=20) as response:
+            headers = {k.lower(): v for k, v in response.headers.items()}
+            require(response.status == 206
+                    and headers.get('content-range') == f'bytes {first}-{last}/{length}'
+                    and 'attachment' not in headers.get('content-disposition', '').lower()
+                    and len(response.read()) == last - first + 1, 'invalid partial MP3 response')
+            receipt['range'] = 206
+    return receipt
 
 
 def collect_bundle_assets(bundle_dir: Path) -> list[dict[str, Any]]:

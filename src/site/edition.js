@@ -75,7 +75,7 @@ const bookFiles = {
 }
 let runtimeBookLoader = null
 let activeCatalog = [...catalog]
-let activeCatalogJson = JSON.stringify(activeCatalog)
+let mountedCatalog = false
 let catalogVersion = 0
 
 function expandEditions(entries) {
@@ -113,7 +113,6 @@ export function applyRuntimeCatalog(entries) {
   if (!Array.isArray(entries)) return editions
   catalogVersion += 1
   activeCatalog = [...entries]
-  activeCatalogJson = JSON.stringify(activeCatalog)
   const expanded = expandEditions(activeCatalog)
   editions.length = 0
   editions.push(...expanded)
@@ -133,7 +132,8 @@ export async function loadCatalog(url = '/reading-data/catalog.json') {
         if (!response.ok) return editions
         const entries = await response.json()
         if (!Array.isArray(entries)) return editions
-        if (JSON.stringify(entries) === activeCatalogJson) return editions
+        // A maintenance release can change only a book, leaving the catalogue identical.
+        mountedCatalog = true
         return applyRuntimeCatalog(entries)
       })
       .catch(() => editions)
@@ -147,7 +147,7 @@ export function loadedEdition(pathname) {
 
 async function fetchBookPayload(pageId) {
   if (runtimeBookLoader) return runtimeBookLoader(pageId)
-  if (bookFiles[pageId]) return (await bookFiles[pageId]()).default
+  if (!mountedCatalog && bookFiles[pageId]) return (await bookFiles[pageId]()).default
   if (typeof fetch !== 'function') throw new Error(`Book payload unavailable: ${pageId}`)
   const response = await fetch(`/reading-data/books/${encodeURIComponent(pageId)}.json`, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`Failed to fetch book ${pageId}: HTTP ${response.status}`)

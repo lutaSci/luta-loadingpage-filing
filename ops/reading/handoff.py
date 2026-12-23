@@ -89,7 +89,11 @@ def extend(root, notices, previous, candidate, activate=False, clock=now):
                 'oversize notification, split the proposed batch',
             )
             require(not (notices / (row['plan'] + '.json')).exists(), 'notice collision')
-        host = Host(SITE, root, pin, old)
+        if 'content' in pin:
+            from release import scheduled_host
+            host = scheduled_host(SITE, root, new_pin, rows)
+        else:
+            host = Host(SITE, root, pin, old)
         require(host.check() == state['live'], 'live image changed')
         host.confirm(len(old))
         require(host.check() == state['live'] and schedule(directory, candidate) == rows, 'candidate changed')
