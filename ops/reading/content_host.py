@@ -90,7 +90,13 @@ class ContentHost:
                 and self.plan['commit'] == pin['commit'] and self.plan['shell'] == pin['shell']
                 and re.fullmatch('sha256:[0-9a-f]{64}', pin['shell']), 'content pin mismatch')
         self.entries = self.plan['prefixes']
+        self.automatic_media = self.plan.get('mediaMode') == 'oss-versioned-v1'
+        require(self.plan.get('mediaMode') in (None, 'oss-versioned-v1')
+                and self.automatic_media == ('mediaPermit' in pin), 'media mode mismatch')
         require(self.start and len(self.entries) == len(items) - self.start + 1, 'wrong prefix count')
+        if self.automatic_media:
+            from scheduled_media import validate_inventory
+            validate_inventory(self)
         self.by_id = {}
         for index, entry in enumerate(self.entries, self.start):
             row = items[index-1]
@@ -112,6 +118,9 @@ class ContentHost:
                     and receipt.get('shell') == self.pin['shell']
                     and receipt.get('content') == self.entry(count)['digest']
                     and receipt.get('image') == self.version(count), 'invalid content receipt binding')
+            if 'mediaPermit' in self.pin and self.entry(count)['newMedia']:
+                from scheduled_media import verify_proof
+                verify_proof(self, count, receipt.get('media'))
 
     def check_shell(self):
         require(self.plan.get('scope') == 'scheduled-content-v1', 'not a reviewed production plan')
@@ -152,11 +161,26 @@ class ContentHost:
                 require(slot <= release.now() < slot + timedelta(minutes=30), 'outside slot')
             atomic_switch_current(self.store, digest)
 
+    def prepare_media(self, count, clock):
+        if self.automatic_media and self.entry(count)['newMedia']:
+            from scheduled_media import ensure_media
+            digest = self.entry(count)['digest']
+            require(tree_hash(self.store / 'releases' / digest) == digest, 'target changed')
+            self.ready_media = ensure_media(self, count, clock)
+            return self.ready_media
+
     def promote(self, target):
         count = self.by_id[target]
         # Do not request private future objects during the preparation window.
-        for url, digest in self.entry(count)['newMedia'].items():
-            verify_playable(url, digest)
+        if self.automatic_media and self.entry(count)['newMedia']:
+            require(getattr(self, 'ready_media', None) and self.ready_media['plan'] == self.entry(count)['plan'],
+                    'unverified scheduled media')
+            from scheduled_media import verify_proof
+            verify_proof(self, count, self.ready_media)
+            self.ready_media = None
+        else:
+            for url, digest in self.entry(count)['newMedia'].items():
+                verify_playable(url, digest)
         self.switch(count, self.version(count - 1))
 
     def rollback(self, previous, candidate):
@@ -198,6 +222,8 @@ def require_content_upgrade(pin, review):
             and re.fullmatch('[a-f0-9]{64}', pin.get('content', ''))
             and pin['content'] == review.get('content')
             and pin.get('shell') == review.get('shell')
+            and pin.get('mediaPermit') == review.get('mediaPermit')
+            and ('mediaPermit' not in pin or re.fullmatch('[a-f0-9]{64}', pin['mediaPermit']))
             and re.fullmatch('sha256:[a-f0-9]{64}', pin.get('shell', '')),
             'unbound content maintenance')
 

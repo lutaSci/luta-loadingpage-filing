@@ -65,6 +65,43 @@ second publisher. Keep standalone stores separate from scheduled stores.
    every slot. Reconcile an interrupted handover or uncertain notification
    before resuming. Never replace a missing live catalogue with the base seven.
 
+### Slot-bound media supply (explicit opt-in)
+
+By default the content adapter only checks existing CDN objects. Enabling
+uploads requires a separately reviewed plan with `mediaMode` set to
+`oss-versioned-v1` and the same `mediaPermit` SHA-256 in the installation pin
+and the handover review. Keep the previous prefix's complete, verified media
+inventory in the first entry. Later entries must contain exactly the first-use
+objects derived from the approved bilingual rows. Verify the maintained
+prefix's OSS and CDN inventory before the handover.
+
+* Keep the private, owner-only `media-permits/<mediaPermit>` file outside
+  the served store. It binds `scope` (the mode above), `status` (approved),
+  `content` (plan digest), `bucket` (luta-public), `prefix` (website-reading/),
+  `role`, timezone-aware `issued` and `expires`, and `exclusiveWriterEvidence`
+  (digest of the operator's policy verification in the same directory).
+* An independent cloud administrator must check exclusive write access to
+  those keys. A local lock and the forbid-overwrite header cannot enforce this
+  on a versioned bucket. Require enabled versioning, bucket versioning read,
+  scoped version enumeration and read/write on the approved keys only. Do
+  not grant delete, bucket modification or broader write access. Keep uploads
+  off if the policy or effective permissions have not been confirmed.
+* The release service uses the ECS instance role via IMDSv2. Verify its
+  Python environment offline before enabling the runner. Tested with
+  `oss2==2.19.1` and `alibabacloud-credentials==1.0.13`. No account key,
+  dependency install, grant or job is provisioned by this change.
+
+The existing tick holds the release lock. Preparation is private. Only in the
+approved slot may a new object become public, before its page. The runner
+records intent before each PUT, reuses byte-identical single versions, checks
+OSS and CDN bytes, metadata and a nonzero MP3 seek, and binds the journal
+digest into the page receipt. Keep these journals with the ledger. Transient
+errors allow at most five media checks inside the slot, separate from page
+switch attempts. Stop for conflicting history, unresolved writes or missing
+evidence. Reconcile against the object versions and the previous live page
+before resuming. Never delete an object, clear intent, skip a slot or resend
+a notice to resolve an uncertain outcome.
+
 ## Appending a private batch after the last verified slot
 
 Keep the original P08–P30 snapshot and its timer unchanged through completion. The four-argument packer remains for reproducing that exact historical queue. Later batches use the same seven public books plus the Heart Sutra as their starting catalogue. The previous private prefixes are carried forward in full. A change to the public base catalogue requires a separately reviewed migration.
