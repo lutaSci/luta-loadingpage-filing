@@ -130,7 +130,7 @@ for (const { slot, plan, task, filename } of rows) {
   const baselines = {}
   for (const locale of ['zh-cn', 'zh-tw']) {
     const url = '/global/' + locale + '/sutras/' + slug
-    const edition = await loadEdition(url)
+    let edition = await loadEdition(url)
     const hash = editionDigest(edition)
     assert.equal(hash, editionHashes[locale], plan + ' ' + locale)
     assert.equal(hash, receipt.pages.find(row => row.path === url).editionHash)
@@ -141,7 +141,17 @@ for (const { slot, plan, task, filename } of rows) {
       assert.equal(digest(fs.readFileSync(path.join(preview, 'dist/documents', url + '.html'))),
         receipt.pages.find(row => row.path === url).htmlSha256)
     }
-    Object.assign(edition, release)
+    // Recreate the loader's order. A guide without contentVersion gets it on
+    // the catalogue summary, before hydration appends the guide payload.
+    if (edition.contentKind === 'guide') {
+      const summary = { ...book, ...release }
+      const localized = locale === 'zh-cn' ? summary.localized[locale] : {}
+      const assembled = { ...summary, ...localized, locale, path: url, guide: edition.guide }
+      assert.deepEqual(assembled, { ...edition, ...release })
+      edition = assembled
+    } else {
+      edition = { ...edition, ...release }
+    }
     const baseline = {
       editionSha256: editionDigest(edition), reviewedPreviewSha256: hash,
       reviewEvidence: mode ? batch.batch + ' ' + plan + ' ' + approval.artifactSha256 : 'REQ-015 ' + plan + ' approved 2026-12-' + day,

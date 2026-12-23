@@ -298,6 +298,9 @@ class Host:
 
     def stage(self, count):
         rows = self.items[:count]
+        if 'archive' in self.pin:
+            from reading_archive import stage
+            return stage(self, count, approved_dir(self.root, self.pin), probe)
         candidate = prepare(self.site, self.root, self.pin, rows)
         probe(candidate, rows, self.items)
         return candidate
