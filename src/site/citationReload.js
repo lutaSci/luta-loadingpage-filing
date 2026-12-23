@@ -25,7 +25,7 @@ export function keepReloadedQuoteVisible() {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(align)
   }
-  const timer = setTimeout(stop, 1800)
+  const timer = setTimeout(stop, 4000)
   function stop() {
     clearTimeout(timer)
     cancelAnimationFrame(frame)
