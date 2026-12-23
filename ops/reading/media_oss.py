@@ -154,6 +154,7 @@ def verify_cdn_asset(
     expected_digest: str,
     *,
     full_download: bool = False,
+    capture_seek: bool = False,
     timeout: int = 20,
     opener: Any = None,
 ) -> dict[str, Any]:
@@ -178,7 +179,7 @@ def verify_cdn_asset(
             actual = sha256_bytes(body)
             require(actual == expected_digest, f'CDN SHA-256 mismatch for {url}: got {actual}')
             content_length = len(body)
-        return {
+        result = {
             'url': url,
             'status': status,
             'content_type': headers.get('content-type', ''),
@@ -187,11 +188,15 @@ def verify_cdn_asset(
             'bytes': content_length,
             'sha256_verified': full_download,
         }
+        if full_download and capture_seek and ext == '.mp3':
+            first = len(body) // 2
+            result['seek_bytes'] = body[first:first + 256]
+        return result
 
 
 def verify_playable(url: str, expected_digest: str, *, opener: Any = None) -> dict[str, Any]:
     """Probe the actual transport, including a nonzero MP3 seek, before promotion."""
-    receipt = verify_cdn_asset(url, expected_digest, full_download=True, opener=opener)
+    receipt = verify_cdn_asset(url, expected_digest, full_download=True, capture_seek=True, opener=opener)
     if url.endswith('.mp3'):
         length = receipt['bytes']
         first = length // 2
@@ -203,7 +208,8 @@ def verify_playable(url: str, expected_digest: str, *, opener: Any = None) -> di
             require(response.status == 206
                     and headers.get('content-range') == f'bytes {first}-{last}/{length}'
                     and 'attachment' not in headers.get('content-disposition', '').lower()
-                    and len(response.read()) == last - first + 1, 'invalid partial MP3 response')
+                    and first > 0 and response.read(257) == receipt.pop('seek_bytes'),
+                    'invalid partial MP3 response')
             receipt['range'] = 206
     return receipt
 

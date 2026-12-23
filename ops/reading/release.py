@@ -468,6 +468,14 @@ def tick(root, items, host, clock=now):
             return
         if at < due:
             return
+        if 'content' in getattr(host, 'pin', {}):
+            # OSS/CDN propagation has a separate retry budget. Do not consume
+            # a switch attempt or persist a switch intent until media is ready.
+            proof = host.prepare_media(count + 1, clock)
+            if proof:
+                data['media'] = proof
+                at = clock()
+                require(due <= at < due + timedelta(minutes=30), 'slot ended during media verification')
         data['attempts'] = data.get('attempts', 0) + 1
         data['pending'] = at.isoformat()
         save(state, data)  # write ahead of the only change to the public site
@@ -498,6 +506,9 @@ def tick(root, items, host, clock=now):
     if 'content' in host.pin:
         receipts[-1].update(content=host.entry(count + 1)['digest'], shell=host.pin['shell'],
                             contentPlan=host.pin['content'])
+        if 'media' in data:
+            receipts[-1]['media'] = data['media']
+        host.verify_receipts(receipts)
     updated = dict(live=actual, receipts=receipts)
     if changes:
         updated['maintenance'] = changes
