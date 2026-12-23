@@ -10,6 +10,14 @@ For maintenance, stop the timer, take the release lock and inspect the active im
 
 The public checkout alone is incomplete after the first private release. Plain deploy.sh refuses deployment while the installation record exists. Before a website update, preserve and rebuild the already released prefix from the same verified manifest on the reviewed new base. Test locally and on loopback, confirm the public catalogue cannot shrink, then reconcile pins and image under lock. After the last release, reconcile all published sources through normal review before retiring this guard. Keep the approved archive private throughout.
 
+## Decoupled content & OSS/CDN incremental publishing (Round 2+ target architecture)
+
+To avoid O(N^2) Docker image duplication and narrow ECS egress bottlenecks when scaling to 60+ sutras:
+
+1. **Externalize reading media to shared OSS + CDN (`ops/reading/media_oss.py`)**: upload immutable MP3 audio, covers and CBETA XML snapshots under content-addressed keys `website-reading/{media|sources}/{sha256}.{ext}` in `luta-public` OSS, served exclusively through `https://static.lutaai.co/...` (Cloudflare CDN, `Accept-Ranges: bytes`, immutable cache, no forced-download header). Never point browser media directly at `*.aliyuncs.com` default endpoints.
+2. **Decouple website program from sutra content (`src/site/edition.js`, `nginx.conf`)**: the `applanding` container carries only the website program shell (~55–60 MB) and mounts the host content store read-only at `/usr/share/nginx/content-store:ro`. Nginx reads `/usr/share/nginx/content-store/current` (falling back cleanly to bundled `/usr/share/nginx/html` in standalone/CI containers).
+3. **Incremental atomic release (`ops/reading/incremental_publish.py` + `scripts/incremental-reading.mjs`)**: publishing a new sutra stores its `book.json` once under `editions/<slug>/<sha256>/`, hard-links all published books into `releases/<rev>/reading-data/books/`, renders HTML/sitemap/ARD/`llms.txt` using the pinned SSR bundle (no `vite build`, no `docker build`), atomically swaps the relative symlink `current -> releases/<rev>`, and retains only the newest `keep_releases` snapshots (default `5`). Program upgrades re-render the live catalog with `rebuild-shell`; rollbacks swap `current` back atomically via `rollback`.
+
 ## Appending a private batch after the last verified slot
 
 Keep the original P08–P30 snapshot and its timer unchanged through completion. The four-argument packer remains for reproducing that exact historical queue. Later batches use the same seven public books plus the Heart Sutra as their starting catalogue. The previous private prefixes are carried forward in full. A change to the public base catalogue requires a separately reviewed migration.

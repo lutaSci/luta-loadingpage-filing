@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { editions, loadEdition, quoteId, readingPages } from '../src/site/edition.js'
-import { baselines, validateEdition, validateCoverage, validateEntrances, digest } from '../scripts/reading-contract.mjs'
+import { baselines, validateEdition, validateCoverage, validateEntrances, validateExternalAssetUrl, isExternalAsset, digest } from '../scripts/reading-contract.mjs'
 import { validateRenderedReading } from './rendered-reading.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
@@ -101,7 +101,7 @@ test('all catalogue pages have complete indexable reading structures and discove
     if (audio?.src) {
       assert.equal(schema.audio['@type'], 'AudioObject')
       assert.equal(schema.audio.name, edition.title)
-      assert.equal(schema.audio.contentUrl, origin + audio.src)
+      assert.equal(schema.audio.contentUrl, new URL(audio.src, origin).href)
       assert.equal(schema.audio.duration, 'PT' + audio.duration + 'S')
     } else assert.equal(schema.audio, undefined)
     const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(match => match[1]))
@@ -128,7 +128,11 @@ test('all catalogue pages have complete indexable reading structures and discove
     }
     assert.ok(library.includes(`class="library-photo" href="${edition.path}"`) || library.includes(`href="${edition.path}" class="library-photo"`), `${edition.path}: missing library card`)
     for (const [asset, expected] of Object.entries(baseline.assets)) {
-      assert.equal(digest(await readFile(new URL('.' + asset, dist))), expected, `${edition.path}: built asset ${asset}`)
+      if (isExternalAsset(asset)) {
+        validateExternalAssetUrl(asset, expected, `${edition.path}: built external asset ${asset}`)
+      } else {
+        assert.equal(digest(await readFile(new URL('.' + asset, dist))), expected, `${edition.path}: built asset ${asset}`)
+      }
     }
     for (const p of edition.paragraphs) p.phrases.forEach((_, i) => assert.ok(ids.has(quoteId(p, i))))
   }

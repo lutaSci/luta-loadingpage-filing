@@ -3,7 +3,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
-import { editions, libraryPath, loadEdition, readingPathFor } from './site/edition.js'
+import { editions, libraryPath, loadCatalog, loadEdition, readingPathFor } from './site/edition.js'
 import { BrowserOnly } from './site/SiteContext.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
@@ -25,6 +25,9 @@ async function attachClient() {
   let RootHomepage = lazy(loadRootHomepage)
   let MarketingLanding = lazy(loadPublicSite)
 
+  // Load the decoupled reading catalog before hydration so incrementally published
+  // sutras hydrate cleanly without requiring a website JS bundle rebuild.
+  await loadCatalog()
   // Keep the readable document in the browser while the interactive route arrives.
   const prerendered = Boolean(mount.querySelector('.luta-site'))
   if (prerendered) {
@@ -57,6 +60,8 @@ async function attachClient() {
                 <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
                 {['zh-tw', 'zh-cn'].map(locale => <Route key={locale} path={readingPathFor(libraryPath, locale)} element={<MarketingLanding locale={locale} page="library" />} />)}
                 {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale={edition.locale} page="reader" />} />)}
+                <Route path="/global/zh-tw/sutras/:slug" element={<MarketingLanding locale="zh-tw" page="reader" />} />
+                <Route path="/global/zh-cn/sutras/:slug" element={<MarketingLanding locale="zh-cn" page="reader" />} />
                 <Route path="/global/en" element={<RetiredMarketingLocaleRedirect />} />
                 <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
                 <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />

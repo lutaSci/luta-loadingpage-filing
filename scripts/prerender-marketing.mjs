@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { renderMarketing, renderDocument, bookSchema, editions, loadEdition, readingPages, readingAlternates, fetchEditionCards } from '../dist-ssr/render-marketing.js'
+import { renderMarketing, renderDocument, bookSchema, editions, getCatalogEntries, loadEdition, readingPages, readingAlternates, fetchEditionCards } from '../dist-ssr/render-marketing.js'
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
@@ -99,6 +99,21 @@ const catalog = {
 const discoveryDirectory = path.join(distDirectory, '.well-known')
 await mkdir(discoveryDirectory, { recursive: true })
 await writeFile(path.join(discoveryDirectory, 'ard.json'), JSON.stringify(catalog))
+
+// Emit decoupled runtime catalog and book JSON files so browser hydration and
+// client-side navigation do not depend on Vite bundling every book payload.
+const readingDataDir = path.join(distDirectory, 'reading-data')
+const readingBooksDir = path.join(readingDataDir, 'books')
+await mkdir(readingBooksDir, { recursive: true })
+const catalogEntries = getCatalogEntries()
+await writeFile(path.join(readingDataDir, 'catalog.json'), JSON.stringify(catalogEntries))
+for (const entry of catalogEntries) {
+    if (!entry.pageId) continue
+    await copyFile(
+        path.join(projectRoot, 'src/site/books', `${entry.pageId}.json`),
+        path.join(readingBooksDir, `${entry.pageId}.json`),
+    )
+}
 
 // Client routes such as /install must never inherit the homepage's body.
 await writeFile(path.join(distDirectory, 'app-shell.html'), builtIndex)

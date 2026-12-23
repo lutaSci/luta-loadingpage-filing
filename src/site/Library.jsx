@@ -9,8 +9,6 @@ import LibraryTypeFilter from './LibraryTypeFilter.jsx'
 import { catalogSearchIndex, libraryBookType, libraryResults, parentTitle } from './librarySearch.js'
 import './reading.css'
 
-const searchIndex = catalogSearchIndex(bookEditions)
-
 function LibraryBook({ edition: sutra, onParent }) {
   const { tx } = useSite()
   const simplified = sutra.locale === 'zh-cn'
@@ -122,6 +120,7 @@ export default function Library() {
     if (input?.value) setQuery(input.value)
   }, [])
   const editions = bookEditions.filter(edition => edition.locale === locale)
+  const searchIndex = catalogSearchIndex(bookEditions)
   useEffect(() => {
     if (window.location.hash === '#guides' && bookEditions.some(book => book.locale === locale && book.contentKind === 'guide')) {
       setType('guide')
