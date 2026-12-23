@@ -160,6 +160,9 @@ def transition(lab, root, notices, plan, clock, guard, upgrade, arm):
                 ready()
                 require(before == checked(root/'state.json') and old == checked(root/'install.json'), 'late writer')
                 host = upgrade()
+                if 'content' in plan or 'content' in host.pin:
+                    from content_host import require_content_upgrade
+                    require_content_upgrade(host.pin, plan)
                 require(host.check() == previous and host.pin['commit'] == plan['commit']
                         and host.pin['manifest'] == plan['previous']
                         and host.pin.get('reading_revisions') == plan['revisions'], 'wrong upgrade')

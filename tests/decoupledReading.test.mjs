@@ -99,3 +99,32 @@ test('nginx.conf routes decoupled content-store with bundled fallback and caches
   assert.match(nginx, /location \^~ \/reading-sources\/ \{[\s\S]*?immutable/)
   assert.match(nginx, /woff2\?\|mp3\)\$/)
 })
+
+test('a mounted edition replaces a loaded built-in book even when the catalogue is unchanged', async t => {
+  const runtime = await import('../src/site/edition.js?mounted')
+  const list = runtime.getCatalogEntries()
+  const book = list.find(item => item.pageId === 'diamond-sutra')
+  const original = await runtime.loadEdition(book.path)
+  const updated = JSON.parse(readFileSync(new URL('../src/site/books/diamond-sutra.json', import.meta.url)))
+  updated.questions = []
+  const prior = globalThis.window
+  t.after(() => { if (prior === undefined) delete globalThis.window
+    else globalThis.window = prior })
+  globalThis.window = {}
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url === '/reading-data/catalog.json') return Response.json(list)
+    assert.equal(url, '/reading-data/books/diamond-sutra.json')
+    return Response.json(updated)
+  })
+  await runtime.loadCatalog()
+  assert.notDeepEqual(original.questions, updated.questions)
+  assert.deepEqual((await runtime.loadEdition(book.path)).questions, [])
+})
+
+test('scheduled deployments never serve the legacy catalogue on a failed pointer lookup', () => {
+  const config = readFileSync(new URL('../nginx.conf', import.meta.url), 'utf8')
+  for (const fallback of ['html', 'reading_data', 'root', 'ard', 'sitemap']) {
+    const block = config.split('location @bundled_' + fallback + ' {')[1].split('\n    }')[0]
+    assert.ok(block.includes('content-store/scheduled'), fallback)
+  }
+})

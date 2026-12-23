@@ -53,12 +53,13 @@ def save_json_atomic(path: Path, payload: Any) -> None:
 
 
 @contextlib.contextmanager
-def store_lock(content_store: Path) -> Iterator[None]:
+def store_lock(content_store: Path, *, scheduled: bool = False) -> Iterator[None]:
     content_store.mkdir(parents=True, exist_ok=True)
     lock_file = content_store / 'publish.lock'
     with lock_file.open('a', encoding='utf-8') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
+            require((content_store / "scheduled").exists() == scheduled, "wrong scheduled store mode")
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)

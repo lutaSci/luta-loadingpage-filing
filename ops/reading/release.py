@@ -249,7 +249,7 @@ class PromotionHeld(ValueError):
     """A hold interrupted a Compose change. Inspect the prior service before returning."""
 
 
-def switch(site, root, target, *, rollback=False):
+def switch(site, root, target, *, rollback=False, content_store=False):
     # Resolve by immutable local ID. Never pull an image or rebuild at promotion.
     require(run('docker', 'image', 'inspect', '-f', '{{.Id}}', target) == target, 'image unavailable')
     tag = 'luta-reading:release-' + target.split(':')[1]
@@ -261,6 +261,12 @@ def switch(site, root, target, *, rollback=False):
         app = {'image': tag}
         if volume:
             app['volumes'] = [volume]
+        if content_store:
+            from content_host import MOUNT
+            app.setdefault('volumes', []).append({
+                'type': 'bind', 'source': str(root.parent / 'luta-web-content'),
+                'target': MOUNT, 'read_only': True, 'bind': {'create_host_path': False},
+            })
         save(override, {'services': {'app': app}})
         # A hold can arrive during image tagging, the probe or a failed bind.
         if not rollback and (root / 'hold').exists():
@@ -413,6 +419,8 @@ def tick(root, items, host, clock=now):
     data = load(state)
     receipts = data['receipts']
     count = len(receipts)
+    if 'content' in getattr(host, 'pin', {}):
+        host.verify_receipts(receipts)
     require([r['plan'] for r in receipts] == [r['plan'] for r in items[:count]], 'invalid sequence')
     changes = data.get('maintenance', [])
     if items and items[-1].get('_batch'):
@@ -487,6 +495,9 @@ def tick(root, items, host, clock=now):
     receipts.append(dict(plan=row['plan'], slot=row['slot'], version=row['book']['version'],
                          urls=[PUBLIC + u for u in row['baselines']], started=data['pending'],
                          verified=clock().isoformat(), previous=data['live'], image=actual))
+    if 'content' in host.pin:
+        receipts[-1].update(content=host.entry(count + 1)['digest'], shell=host.pin['shell'],
+                            contentPlan=host.pin['content'])
     updated = dict(live=actual, receipts=receipts)
     if changes:
         updated['maintenance'] = changes
@@ -494,6 +505,23 @@ def tick(root, items, host, clock=now):
     if (root / 'failure.json').exists():
         (root / 'failure.json').rename(root / (row['plan'] + '-recovered.json'))
     print('verified', row['plan'], flush=True)
+    if 'content' in host.pin:
+        host.retain()
+
+
+def scheduled_host(site, root, pin, items):
+    if 'content' in pin:
+        require('archive' not in pin, 'mixed delivery modes')
+        from content_host import ContentHost
+        return ContentHost(site, root, pin, items)
+    if items and items[-1].get('_batch'):
+        # An already completed legacy queue can still validate history and disarm.
+        state = root / 'state.json'
+        require(state.is_file() and len(load(state)['receipts']) == len(items),
+                'extension requires reviewed content plan')
+    require(not (root.parent / 'luta-web-content' / 'scheduled').exists(),
+            'scheduled content requires a pinned adapter')
+    return Host(site, root, pin, items)
 
 
 def main():
@@ -503,7 +531,7 @@ def main():
         pin = load(ROOT / 'install.json')
         try:
             items = schedule(approved_dir(ROOT, pin), pin['manifest'])
-            host = Host(SITE, ROOT, pin, items)
+            host = scheduled_host(SITE, ROOT, pin, items)
             tick(ROOT, items, host)
             if len(load(ROOT / 'state.json')['receipts']) == len(items):
                 run('systemctl', 'disable', '--now', 'luta-reading.timer')
