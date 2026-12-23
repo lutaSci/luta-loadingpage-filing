@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from materialize import BEIJING, schedule, verified
 from release import load, save, tick
@@ -31,6 +32,28 @@ class Fake:
     def confirm(self, count):
         if count and self.fail:
             raise RuntimeError('public smoke failed')
+
+
+class GuideVerification(unittest.TestCase):
+    def test_guide_needs_every_excerpt_source_and_the_share_anchor(self):
+        from release import PUBLIC, verify
+
+        path = '/global/zh-tw/sutras/example'
+        lock = dict(contentKind='guide', excerptCount=2, anchor='passage-1', assets={})
+        rows = [dict(baselines={path: lock})]
+        excerpt = ('<article id="passage-1" class="guide-excerpt">'
+                   '<a href="https://cbetaonline.dila.edu.tw/zh/T09n0262_p0024c21">CBETA</a></article>')
+        start = f'<link rel="canonical" href="{PUBLIC}{path}"><main id="text"><section id="verse-source">'
+        pages = {'/healthz': 'ok', '/sitemap.xml': '/sutras/' * 17 + PUBLIC + path + '</loc>',
+                 '/global/zh-tw/sutras': f'<a href="{path}">', '/global/zh-tw': f'<a href="{path}">'}
+        with patch('release.get', side_effect=lambda _, url: pages[url].encode()):
+            pages[path] = start + excerpt + excerpt.replace('passage-1', 'passage-2')
+            verify('local', rows, rows)
+            for broken in (start + excerpt, pages[path].replace('passage-1', 'missing'),
+                           pages[path].replace('cbetaonline.dila.edu.tw', 'invalid.example', 1)):
+                pages[path] = broken
+                with self.assertRaises(ValueError):
+                    verify('local', rows, rows)
 
 
 class Scheduled(unittest.TestCase):

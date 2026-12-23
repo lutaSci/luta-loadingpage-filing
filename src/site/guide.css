@@ -1,0 +1,38 @@
+.reading-guide > .site-daylight { z-index: -1; }
+.reading-guide {
+  position: relative;
+  isolation: isolate;
+  width: min(1060px, 92%);
+  margin-inline: auto;
+  padding: 140px 0 88px;
+  line-height: 1.8;
+}
+.reading-guide .reader-heading p { max-width: 680px; margin: 18px auto; text-wrap: balance; }
+.reading-guide .script-switch { color: var(--brand-ink); display: inline-flex; gap: 6px; align-items: center; }
+.guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 32px 0 46px; }
+.guide-grid article, .guide-excerpt, .reading-guide aside, .reading-guide #verse-source {
+  background: var(--glass);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--drop);
+}
+.guide-art { display: grid; place-items: center; min-height: 164px; border-radius: 16px; background: var(--practice-surface); }
+.guide-art .catalog-cover { width: 92px; }
+.guide-grid small { color: var(--muted); display: block; margin: 10px 0; }
+.guide-grid h2, .guide-excerpt h3, .reading-guide #verse-source h3 { font-size: 21px; margin: 10px 0; }
+.guide-grid p, .reading-guide .book-credit { color: var(--muted); margin: 12px 0; }
+.guide-grid .site-action { margin-left: 14px; }
+.guide-grid article div > a:first-of-type, .guide-excerpt a, .reading-guide #verse-source a { color: var(--brand-ink); }
+.guide-excerpt, .reading-guide aside, .reading-guide #verse-source { margin: 18px 0; scroll-margin-top: 106px; }
+.guide-excerpt blockquote { font-size: 21px; margin: 14px 0; white-space: pre-line; }
+.guide-excerpt mark { color: inherit; background: transparent; }
+.guide-excerpt:target mark { background: #cef1df; color: #105a3b; }
+.reading-guide #verse-source div + div { margin-top: 20px; }
+@media (max-width: 760px) {
+  .reading-guide { padding-top: 96px; }
+  .guide-grid { grid-template-columns: 1fr; gap: 14px; }
+  .guide-grid article { display: grid; grid-template-columns: 30% 1fr; align-items: center; gap: 12px; padding: 12px; }
+  .guide-grid h2, .guide-excerpt blockquote { font-size: 18px; }
+  .guide-grid .site-action { padding: 9px 12px; }
+  .guide-art .catalog-cover { width: 78%; }
+}

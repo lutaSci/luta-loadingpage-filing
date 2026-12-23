@@ -16,11 +16,19 @@ def beijing(value):
     return stamp.astimezone(BEIJING)
 
 
+def scope_label(item):
+    book = item['book']
+    if book.get('contentKind') == 'guide':
+        return '专题导览'
+    return book['localized']['zh-cn']['scopeLabel']
+
+
 def name(item):
     text = item['book']['localized']['zh-cn']
     title = text['title']
     require(not any(c in title for c in '|\r\n[]<>'), 'invalid table title')
-    excerpt = '选读' in text['scopeLabel'] or '选段' in text['scopeLabel']
+    scope = scope_label(item)
+    excerpt = ('选读' in scope or '选段' in scope) and not title.endswith(('选读', '选段'))
     return f'《{title}》' + ('选读' if excerpt else '')
 
 
@@ -52,12 +60,14 @@ def card(items, receipts, index, maintenance=(), recoveries=None):
 
 def render(items, index, completed, started, published):
     item = items[index]
-    scope = item['book']['localized']['zh-cn']['scopeLabel']
+    scope = scope_label(item)
+    guide = item['book'].get('contentKind') == 'guide'
     slot = beijing(item['slot'])
     if started >= slot + timedelta(minutes=30):
         scope += f'（补发，原定 {slot:%m/%d %H:%M}）'
-    links = ' ｜ '.join(f'[{label}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
-                       for locale, label in [('zh-cn', '简体原文'), ('zh-tw', '繁体原文')])
+    target = '导览' if guide else '原文'
+    links = ' ｜ '.join(f'[{label}{target}]({ORIGIN}/global/{locale}/sutras/{item["slug"]})'
+                       for locale, label in [('zh-cn', '简体'), ('zh-tw', '繁体')])
     elements = []
 
     def markdown(content):
@@ -93,5 +103,5 @@ def render(items, index, completed, started, published):
     else:
         markdown('本期经文已全部发布。')
     return {'schema': '2.0', 'config': {'enable_forward': False},
-            'header': {'template': 'green', 'title': {'tag': 'plain_text', 'content': '✅ 汝塔官网 · 经文已发布'}},
+            'header': {'template': 'green', 'title': {'tag': 'plain_text', 'content': '✅ 汝塔官网 · 专题已发布' if guide else '✅ 汝塔官网 · 经文已发布'}},
             'body': {'elements': elements}}

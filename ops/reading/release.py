@@ -138,7 +138,10 @@ def prepare(site, root, pin, rows):
             subprocess.run(['git', 'archive', pin['commit']], cwd=site, stdout=archive, check=True)
             archive.seek(0)
             subprocess.run(['tar', '-xf', '-', '-C', tmp], stdin=archive, check=True)
-        materialize(Path(tmp), approved_dir(root, pin), rows)
+        from revisions import revision_set
+        directory = root / 'reading-revisions'
+        changes = revision_set(directory, pin, rows)
+        materialize(Path(tmp), approved_dir(root, pin), rows, revisions=(directory, changes))
         subprocess.run(['bash', 'deploy.sh', '--reading-build', tmp, tag], cwd=site, check=True, timeout=1200)
     return run('docker', 'image', 'inspect', '-f', '{{.Id}}', tag)
 
@@ -158,8 +161,16 @@ def verify(base, rows, all_rows):
     for url, baseline in latest['baselines'].items():
         text = get(base, url).decode()
         require('rel="canonical" href="' + PUBLIC + url + '"' in text and 'name="robots" content="noindex' not in text, 'indexing')
-        require(text.count('data-sutra-paragraph=') == baseline['paragraphCount'], 'paragraphs')
-        require('cbeta.org' in text and 'id="text"' in text and 'id="verse-source"' in text, 'source')
+        require('id="text"' in text and 'id="verse-source"' in text, 'source')
+        if baseline.get('contentKind') == 'guide':
+            excerpts = text.split('class="guide-excerpt"')[1:]
+            require(len(excerpts) == baseline['excerptCount'] > 0, 'excerpts')
+            for excerpt in excerpts:
+                body, end, _ = excerpt.partition('</article>')
+                require(end and 'href="https://cbetaonline.dila.edu.tw/zh/' in body, 'excerpt source')
+        else:
+            require(text.count('data-sutra-paragraph=') == baseline['paragraphCount'], 'paragraphs')
+            require('cbeta.org' in text, 'source')
         require('id="' + baseline['anchor'] + '"' in text, 'sharing anchor')
         library = url.rsplit('/', 1)[0]
         for page in [library, library.rsplit('/', 1)[0]]:
@@ -382,6 +393,10 @@ def record_maintenance(root, host, previous, target, sitemap_digest, clock=now):
         changes.append(dict(after=receipts[-1]['plan'], previous=previous, image=target,
                             verified=clock().isoformat(), commit=host.pin['commit'],
                             manifest=host.pin['manifest'], sitemap=sitemap_digest))
+        if 'reading_revisions' in host.pin:
+            from revisions import revision_set
+            revision_set(root / 'reading-revisions', host.pin, host.items[:len(receipts)])
+            changes[-1]['reading_revisions'] = host.pin['reading_revisions']
         data['live'] = history_tip(receipts, changes, host.items)
         save(path, data)
 
@@ -408,6 +423,9 @@ def tick(root, items, host, clock=now):
     if changes:
         require(receipts and changes[-1]['commit'] == host.pin['commit']
                 and (items[-1].get('_batch') or changes[-1]['manifest'] == host.pin['manifest']), 'maintenance pin mismatch')
+    if changes or 'reading_revisions' in getattr(host, 'pin', {}):
+        require(changes and changes[-1].get('reading_revisions') == host.pin.get('reading_revisions'),
+                'maintenance revisions changed')
     if count == len(items) or (root / 'hold').exists():
         return
     row = items[count]

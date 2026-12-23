@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
+import { keepReloadedQuoteVisible } from './citationReload.js'
 import { useSite } from './SiteContext.js'
 import { Daylight } from './SiteFrame.jsx'
 import ReadingAudio from './ReadingAudio.jsx'
@@ -20,7 +21,6 @@ import PassageTools from './PassageTools.jsx'
 import DailyWisdom from './DailyWisdom.jsx'
 import { useBookCards } from './useBookCards.js'
 import {
-  bookSchema,
   readingPathFor,
   readProgress,
   quoteId,
@@ -29,6 +29,7 @@ import {
   writeProgress,
   writeSize,
 } from './edition.js'
+import { PlainIntro } from './PlainReading.jsx'
 import { citationRanges, citesEditionTitle } from './citationRanges.js'
 import './reading.css'
 
@@ -329,6 +330,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
       }
     }
   }, [locale])
+  const plainButton = useRef(null)
   const [showPlain, setShowPlain] = useState(false)
   const audio = useRef(null)
   const [listening, setListening] = useState(null)
@@ -361,6 +363,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
     setSize(readSize())
   }, [])
   useReadingPosition(readingPositionEdition.current, setPicked, setCurrent, scriptScrollY)
+  useEffect(keepReloadedQuoteVisible, [])
   useEffect(() => {
     const sections = outline.map(([id]) => document.getElementById(id))
     let timer = 0
@@ -399,10 +402,12 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
           {sutra.scopeLabel && <p className="reader-scope">{sutra.scopeLabel}</p>}
           <p>
             {simplified?.translator || sutra.translator} <span>·</span>{' '}
-            <a href={textSource(sutra.titleLine, sutra)}>
+            {sutra.sourceParts ? sutra.sourceParts.map(part => (
+              <a key={part.teiId} href={textSource(part.start, part)}>CBETA {part.id} </a>
+            )) : <a href={textSource(sutra.titleLine, sutra)}>
               CBETA {sutra.id}
               <ExternalLink size={13} />
-            </a>
+            </a>}
           </p>
         </div>
         <div className="reader-window">
@@ -438,6 +443,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                 )}
                 {hasPlain && (
                   <button
+                    ref={plainButton}
                     aria-pressed={showPlain}
                     onClick={() => {
                       if (!showPlain) trackReaderUse('plain_opened', sutra.id)
@@ -464,6 +470,7 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
                 )}
               </ReaderTools>
             </ReaderToolbar>
+            {hasPlain && <PlainIntro trigger={plainButton} expanded={showPlain} />}
             <div className="sutra-text" id="text" lang={lang} style={{ '--reader-scale': sizes[size] }}>
               {sutra.paragraphs.map((p) => (
                 <div
@@ -542,7 +549,6 @@ export default function Reader({ edition: sutra, Notes, initialCards }) {
           ],
         })}
       </script>
-      <script type="application/ld+json">{JSON.stringify(bookSchema(sutra))}</script>
     </article>
   )
 }

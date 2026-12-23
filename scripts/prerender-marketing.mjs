@@ -84,12 +84,12 @@ await mkdir(outputDirectory, { recursive: true })
 // Publish only the same public book descriptions readers see on each edition page.
 const catalog = {
     entries: editions.filter(edition => edition.locale === 'zh-tw').map(edition => ({
-        identifier: `urn:air:lutaai.com:sutras:${edition.sourceLocator || edition.teiId}`,
+        identifier: `urn:air:lutaai.com:sutras:${edition.contentKind === 'guide' ? edition.pageId : edition.sourceLocator || edition.teiId}`,
         displayName: edition.title,
         description: edition.seo.description,
         type: 'application/ld+json',
         data: bookSchema(edition),
-        representativeQueries: [
+        representativeQueries: edition.contentKind === 'guide' ? edition.topics.map(([, question]) => question) : [
             `哪裡可以讀《${edition.alternateName}》全文？`,
             `如何核對${edition.translatorName}譯《${edition.title}》的 CBETA 行號？`,
             ...(edition.topics || []).slice(0, 3).map(([, question]) => question),
@@ -149,9 +149,12 @@ for (const [pathname, seo] of Object.entries(readingPages)) {
     const cardScript = cards?.items.length
         ? '<script type="application/json" id="book-card-summaries">' + JSON.stringify(cards).replaceAll('<', '\\u003c') + '</script>'
         : ''
+    const schema = edition
+        ? '<script type="application/ld+json" id="reading-schema">' + JSON.stringify(bookSchema(edition)).replaceAll('<', '\\u003c') + '</script>'
+        : ''
     const html = builtIndex.replace(/<html lang="[^"]+">/, `<html lang="${content.locale}">`)
         .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo))
-        .replace('</head>', styleLinks + '\n</head>')
+        .replace('</head>', () => styleLinks + schema + '\n</head>')
         .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page, cards) + '</div>' + cardScript)
     const destination = path.join(distDirectory, 'documents', pathname + '.html')
     await mkdir(path.dirname(destination), { recursive: true })

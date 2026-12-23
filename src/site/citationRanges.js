@@ -61,3 +61,20 @@ export function citationRanges(edition) {
       anchor: 'cite-' + question.id, quote: question.quote }]
   })
 }
+
+// Only explicitly reviewed questions can show plain text. A partial
+// translation would make a multi-paragraph quotation misleading.
+export function citationPlain(edition, question, ranges) {
+  if (!question.showPlain) return null
+  const range = ranges.find(item => item.anchor === 'cite-' + question.id)
+  if (!range || range.quote !== question.quote) return null
+  const script = edition.locale === 'zh-cn' ? 'hans' : 'hant'
+  const lines = []
+  for (const paragraph of edition.paragraphs) {
+    if (!paragraph.phrases.some((_, index) => range.pieces.has(quoteId(paragraph, index)))) continue
+    const text = edition.resources?.paragraphs?.[paragraph.id]?.plain?.[script]
+    if (!text?.trim()) return null
+    lines.push(text)
+  }
+  return lines.length ? lines.join('\n') : null
+}

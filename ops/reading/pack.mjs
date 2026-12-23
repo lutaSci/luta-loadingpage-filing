@@ -145,24 +145,35 @@ for (const { slot, plan, task, filename } of rows) {
     const baseline = {
       editionSha256: editionDigest(edition), reviewedPreviewSha256: hash,
       reviewEvidence: mode ? batch.batch + ' ' + plan + ' ' + approval.artifactSha256 : 'REQ-015 ' + plan + ' approved 2026-12-' + day,
-      anchor: edition.paragraphs[0].id, paragraphCount: edition.paragraphs.length, assets: assetHashes,
-      reviewedGaps: {}, deferredMaterials: [], materialDecision: 'Keep approved same-edition coverage only',
+      assets: assetHashes,
     }
-    if (edition.resources.catalog.coverOrigin === 'generated') {
-      baseline.coverOrigin = 'generated'
-      baseline.coverDecision = 'Individual cover approved with page'
-    }
-    for (const key of ['plain', 'audio']) {
-      const missing = edition.paragraphs.filter(p => !edition.resources.paragraphs[p.id][key]).map(p => p.id)
-      baseline.reviewedGaps[key] = missing
-      if (missing.length === edition.paragraphs.length && !(key === 'audio' && edition.resources.audio?.src)) {
-        baseline.deferredMaterials.push(key)
+    if (edition.contentKind === 'guide') {
+      assert.ok(mode, 'Guides require a verified review snapshot')
+      assert.deepEqual(approval.exceptions, [], 'Unexpected guide exception')
+      baseline.contentKind = 'guide'
+      baseline.excerptCount = edition.guide.excerpts.length
+      baseline.anchor = edition.guide.excerpts[0].id
+    } else {
+      Object.assign(baseline, {
+        anchor: edition.paragraphs[0].id, paragraphCount: edition.paragraphs.length,
+        reviewedGaps: {}, deferredMaterials: [], materialDecision: 'Keep approved same-edition coverage only',
+      })
+      if (edition.resources.catalog.coverOrigin === 'generated') {
+        baseline.coverOrigin = 'generated'
+        baseline.coverDecision = 'Individual cover approved with page'
       }
-    }
-    if (mode) {
-      const gaps = ['plain', 'audio'].filter(key => baseline.reviewedGaps[key].length)
-      if (baseline.coverOrigin === 'generated') gaps.push('cover')
-      assert.deepEqual(gaps.sort(), [...approval.exceptions].sort(), 'material exception not approved')
+      for (const key of ['plain', 'audio']) {
+        const missing = edition.paragraphs.filter(p => !edition.resources.paragraphs[p.id][key]).map(p => p.id)
+        baseline.reviewedGaps[key] = missing
+        if (missing.length === edition.paragraphs.length && !(key === 'audio' && edition.resources.audio?.src)) {
+          baseline.deferredMaterials.push(key)
+        }
+      }
+      if (mode) {
+        const gaps = ['plain', 'audio'].filter(key => baseline.reviewedGaps[key].length)
+        if (baseline.coverOrigin === 'generated') gaps.push('cover')
+        assert.deepEqual(gaps.sort(), [...approval.exceptions].sort(), 'material exception not approved')
+      }
     }
     validateEdition(edition, baseline)
     baselines[url] = baseline

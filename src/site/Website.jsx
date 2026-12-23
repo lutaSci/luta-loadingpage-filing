@@ -7,7 +7,7 @@ import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { applyMarketingMetadata, MARKETING_ORIGIN, updateMarketingAlternates } from '../lib/marketingSeo.js'
 import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
-import { loadEdition, loadedEdition, readingPages, readingAlternates } from './edition.js'
+import { bookSchema, loadEdition, loadedEdition, readingPages, readingAlternates } from './edition.js'
 import SiteFrame from './SiteFrame.jsx'
 import { useHydrating } from './SiteContext.js'
 import { useWebsiteDownloadRegion } from './useWebsiteDownloadRegion.js'
@@ -15,6 +15,7 @@ import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
 import HeartSutraNotes from './HeartSutraNotes.jsx'
+import Guide from './Guide.jsx'
 import EditionNotes from './EditionNotes.jsx'
 import { embeddedBookCards } from './reflectionArchive.js'
 
@@ -25,11 +26,22 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
   const { pathname } = useLocation()
   const path = pathname.replace(/\/+$/, '')
   const edition = page === 'reader' ? loadedEdition(path) || use(loadEdition(path)) : null
+  useEffect(() => {
+    if (!edition) return
+    const schema = document.getElementById('reading-schema') || document.createElement('script')
+    schema.type = 'application/ld+json'
+    schema.id = 'reading-schema'
+    schema.textContent = JSON.stringify(bookSchema(edition))
+    if (!schema.isConnected) document.head.appendChild(schema)
+    return () => schema.remove()
+  }, [edition])
   const Notes = edition?.notes ? EditionNotes : edition && bookNotes[edition.id]
   return (
     <SiteFrame locale={locale} page={page} quickDownload={quickDownload} downloadRegion={downloadRegion} editionId={edition?.id}>
       {recovery && <SmartLinkRecoveryNotice copy={getMarketingContent(locale).recovery} />}
-      {page === 'reader' && edition ? (
+      {edition?.contentKind === 'guide' ? (
+        <Guide edition={edition} />
+      ) : page === 'reader' && edition ? (
         <Reader key={edition.pageId || edition.id} edition={edition} Notes={Notes}
           initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID, getMarketingContent(locale).locale)} />
       ) : page === 'library' ? (

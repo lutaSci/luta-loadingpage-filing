@@ -50,6 +50,7 @@ test('reading sitemap and language pairs match the published catalogue exactly',
       assert.ok(paths.includes(other), other)
       return [lang, origin + other]
     })
+    expected.unshift(['x-default', origin + path.replace('/zh-cn/', '/zh-tw/')])
     assert.deepEqual(alternates.map(link => [link.hreflang, link.href]).sort(), expected, path)
   }
 })
@@ -77,7 +78,32 @@ test('all catalogue pages have complete indexable reading structures and discove
     const baseline = baselines.pages[edition.path]
     const expectedIds = validateEdition(edition, baseline)
     const html = await load('documents' + edition.path + '.html')
+    if (edition.contentKind === 'guide') {
+      for (const id of expectedIds) assert.ok(html.includes('id="' + id + '"'))
+      assert.ok(html.includes('class="script-switch"') && html.includes('id="verse-source"'))
+      assert.ok(html.includes('"@type":"Article"') && !html.includes('"@type":"AudioObject"'))
+      const library = await load('documents/global/' + edition.locale + '/sutras.html')
+      for (const document of [html, library, await load('global/' + edition.locale + '.html')]) {
+        validateEntrances(document, edition.path)
+      }
+      assert.ok(library.includes('class="library-photo" href="' + edition.path + '"'))
+      for (const item of edition.guide.excerpts) {
+        assert.ok(html.includes(item.teiId + '_p' + item.line))
+        assert.ok(html.includes('<mark>' + attribute(item.quote).replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</mark>'))
+      }
+      continue
+    }
     validateRenderedReading(html, edition)
+    const schema = [...html.split('</head>')[0].matchAll(/<script type="application\/ld\+json" id="reading-schema">([\s\S]+?)<\/script>/g)]
+      .map(m => JSON.parse(m[1])).find(item => item['@type'] === 'Book')
+    assert.ok(schema)
+    const audio = edition.resources.audio
+    if (audio?.src) {
+      assert.equal(schema.audio['@type'], 'AudioObject')
+      assert.equal(schema.audio.name, edition.title)
+      assert.equal(schema.audio.contentUrl, origin + audio.src)
+      assert.equal(schema.audio.duration, 'PT' + audio.duration + 'S')
+    } else assert.equal(schema.audio, undefined)
     const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(match => match[1]))
     for (const id of expectedIds) assert.ok(ids.has(id), `${edition.path}: missing anchor ${id}`)
     for (const [id] of edition.outline) assert.ok(ids.has(id), `${edition.path}: missing outline ${id}`)

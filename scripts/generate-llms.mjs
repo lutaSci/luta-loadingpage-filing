@@ -42,9 +42,14 @@ function collect(books) {
     assert.ok(locales.includes(book.locale))
     assert.equal(book.path, '/global/' + book.locale + '/sutras/' + slug)
     assert.ok(book.reviewStatus === 'approved' || (legacy.has(slug) && book.reviewStatus === undefined), 'Unapproved edition')
-    assert.match(field(book.teiId), /^T\d+n\d+[a-z]?$/)
-    for (const key of ['version', 'title', 'translatorName']) field(book[key])
-    if (slug !== 'heart-sutra') field(book.scopeLabel)
+    if (book.contentKind === 'guide') {
+      for (const key of ['version', 'title', 'introduction']) field(book[key])
+      assert.equal(book.pageId, slug)
+    } else {
+      assert.match(field(book.teiId), /^T\d+n\d+[a-z]?$/)
+      for (const key of ['version', 'title', 'translatorName']) field(book[key])
+      if (slug !== 'heart-sutra') field(book.scopeLabel)
+    }
     if (!pairs.has(slug)) pairs.set(slug, {})
     const pair = pairs.get(slug)
     assert.ok(!pair[book.locale], 'Duplicate edition')
@@ -53,7 +58,7 @@ function collect(books) {
   assert.ok(pairs.size)
   for (const pair of pairs.values()) {
     const tw = pair['zh-tw'], cn = pair['zh-cn']
-    assert.ok(tw && cn && tw.teiId === cn.teiId && tw.version === cn.version, 'Unpaired edition')
+    assert.ok(tw && cn && tw.contentKind === cn.contentKind && tw.teiId === cn.teiId && tw.version === cn.version, 'Unpaired edition')
   }
   return pairs
 }
@@ -87,7 +92,7 @@ function generate(source, stage, books) {
   assert.deepEqual(mapped.sort(), books.map(book => origin + book.path).sort(), 'Sitemap mismatch')
   const ard = JSON.parse(read('.well-known/ard.json')).entries.map(({ data }) => [data.url, data.identifier])
   assert.deepEqual(ard.sort(), books.filter(b => b.locale === 'zh-tw')
-    .map(b => [origin + b.path, 'CBETA ' + b.teiId]).sort(), 'ARD mismatch')
+    .map(b => [origin + b.path, b.contentKind === 'guide' ? b.pageId : 'CBETA ' + b.teiId]).sort(), 'ARD mismatch')
 
   const pages = new Map()
   function page(file, path, locale) {
@@ -114,6 +119,11 @@ function generate(source, stage, books) {
       if (!pairs.has(slug)) continue
       const book = pairs.get(slug)[locale]
       const html = page('documents' + book.path + '.html', book.path, locale)
+      if (book.contentKind === 'guide') {
+        assert.ok(html.includes('id="text"') && html.includes('id="verse-source"'), 'Incomplete guide')
+        links.push(entry(book, book.title, book.introduction))
+        continue
+      }
       const copy = descriptions[slug]
       const current = copy && copy.version === book.version && copy.teiId === book.teiId
       const [label, note] = current ? copy[locale] : genericLabel(book)

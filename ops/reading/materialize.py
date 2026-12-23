@@ -79,7 +79,7 @@ def previous_count(items):
     return sum(row.get('_manifest') != items[-1].get('_manifest') for row in items)
 
 
-def materialize(site, root, items):
+def materialize(site, root, items, *, revisions=None):
     books = site / 'src/site/books'
     catalog = books / 'catalog.json'
     index = books.parent / 'edition.js'
@@ -94,7 +94,11 @@ def materialize(site, root, items):
         slug = row['slug']
         book = books / (slug + '.json')
         require(not book.exists(), 'book already present')
-        book.write_bytes(verified(root, row['contents']))
+        data = verified(root, row['contents'])
+        if revisions and row['plan'] in revisions[1]:
+            from revisions import apply_revision
+            row, data = apply_revision(row, data, revisions[0], revisions[1][row['plan']])
+        book.write_bytes(data)
         titles.append(row['book'])
         loader = "  '%s': () => import('./books/%s.json', { with: { type: 'json' } })," % (slug, slug)
         mapping = mapping.replace('const bookFiles = {', 'const bookFiles = {\n' + loader)

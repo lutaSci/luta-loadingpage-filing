@@ -217,6 +217,8 @@
   color: #080909;
 }
 .site-reading-menu {
+  --menu-gap: 8px;
+  --featured-width: 340px;
   display: flex;
   align-items: center;
   position: relative;
@@ -238,7 +240,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--menu-gap));
   left: 50%;
   transform: translateX(-50%);
   min-width: 190px;
@@ -246,13 +248,33 @@
   border-radius: 22px;
   background: rgb(255 255 255 / 0.97);
   box-shadow: var(--drop);
-  animation: reveal-menu 0.3s var(--ease);
+  animation: reveal-menu 0.15s var(--ease);
 }
-.site-book-links::before {
+.featured-heading { display: block; padding: 12px 16px 8px; color: var(--muted); font-size: 13px; }
+.featured-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-nav .featured-books { width: var(--featured-width); }
+.site-nav .featured-books a { justify-content: flex-start; white-space: normal; }
+.site-nav .featured-books svg { flex-shrink: 0; }
+.site-nav .site-book-links .all-readings, .site-mobile-menu .all-readings {
+  display: flex;
+  gap: 8px;
+  color: var(--brand-ink);
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgb(28 32 33 / .1);
+  border-radius: 0;
+  margin: 4px 10px 0;
+  padding-inline: 8px;
+}
+/* The scrollable panel clips anything outside it. Bridge the gap from its parent. */
+.site-reading-menu:has(> button[aria-expanded='true'])::before {
   content: '';
   position: absolute;
-  inset: -8px 0 auto;
-  height: 8px;
+  top: 100%;
+  left: 50%;
+  width: var(--featured-width);
+  height: var(--menu-gap);
+  transform: translateX(-50%);
 }
 .site-nav .site-book-links a {
   display: flex;
@@ -271,10 +293,7 @@
   color: var(--brand-ink);
 }
 @keyframes reveal-menu {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+  from { opacity: 0; }
 }
 .site-header-end {
   justify-self: end;
@@ -750,8 +769,8 @@ html:has(.download-fallback:is(:target:not([data-opening]), [data-opening="true"
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-left: 18px;
-    padding: 10px;
+    margin-left: 0;
+    padding: 10px 4px;
     color: var(--brand-ink);
   }
   .site-mobile-menu .site-action {
