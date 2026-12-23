@@ -75,6 +75,8 @@ const bookFiles = {
 }
 let runtimeBookLoader = null
 let activeCatalog = [...catalog]
+let activeCatalogJson = JSON.stringify(activeCatalog)
+let catalogVersion = 0
 
 function expandEditions(entries) {
   return [sutra, cnSutra, ...entries.flatMap(book => [
@@ -100,11 +102,18 @@ export function getCatalogEntries() {
 
 export function setRuntimeBookLoader(loader) {
   runtimeBookLoader = loader || null
+  catalogVersion += 1
+  loadedEditions.clear()
+  loadedEditions.set(sutra.path, sutra)
+  loadedEditions.set(cnSutra.path, cnSutra)
+  pendingBooks.clear()
 }
 
 export function applyRuntimeCatalog(entries) {
   if (!Array.isArray(entries)) return editions
+  catalogVersion += 1
   activeCatalog = [...entries]
+  activeCatalogJson = JSON.stringify(activeCatalog)
   const expanded = expandEditions(activeCatalog)
   editions.length = 0
   editions.push(...expanded)
@@ -123,7 +132,9 @@ export async function loadCatalog(url = '/reading-data/catalog.json') {
       .then(async (response) => {
         if (!response.ok) return editions
         const entries = await response.json()
-        return Array.isArray(entries) ? applyRuntimeCatalog(entries) : editions
+        if (!Array.isArray(entries)) return editions
+        if (JSON.stringify(entries) === activeCatalogJson) return editions
+        return applyRuntimeCatalog(entries)
       })
       .catch(() => editions)
   }
@@ -148,7 +159,9 @@ export function loadEdition(pathname) {
   const book = editions.find(item => item.path === pathname)
   if (!book) return Promise.resolve(null)
   if (!pendingBooks.has(pathname)) {
+    const version = catalogVersion
     const pending = fetchBookPayload(book.pageId).then((data) => {
+      if (version !== catalogVersion) return loadEdition(pathname)
       // Both scripts share the same passages and media. A script change needs no further network request.
       for (const summary of editions.filter(item => item.pageId === book.pageId)) {
         if (loadedEditions.has(summary.path)) continue
@@ -163,7 +176,9 @@ export function loadEdition(pathname) {
         })
       }
       return loadedEditions.get(pathname)
-    }).finally(() => pendingBooks.delete(pathname))
+    }).finally(() => {
+      if (pendingBooks.get(pathname) === pending) pendingBooks.delete(pathname)
+    })
     pendingBooks.set(pathname, pending)
   }
   return pendingBooks.get(pathname)

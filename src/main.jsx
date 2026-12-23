@@ -25,17 +25,24 @@ async function attachClient() {
   let RootHomepage = lazy(loadRootHomepage)
   let MarketingLanding = lazy(loadPublicSite)
 
-  // Load the decoupled reading catalog before hydration so incrementally published
-  // sutras hydrate cleanly without requiring a website JS bundle rebuild.
-  await loadCatalog()
+  // Load the decoupled reading catalog in parallel with route chunks so incrementally
+  // published sutras hydrate cleanly without adding a serial pre-hydration waterfall.
+  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/'
+  const catalogReady = loadCatalog()
   // Keep the readable document in the browser while the interactive route arrives.
   const prerendered = Boolean(mount.querySelector('.luta-site'))
   if (prerendered) {
-    if (window.location.pathname === '/') RootHomepage = (await loadRootHomepage()).default
-    else {
-      const [site] = await Promise.all([loadPublicSite(), loadEdition(window.location.pathname.replace(/\/+$/, ''))])
+    if (cleanPath === '/') {
+      const [rootMod] = await Promise.all([loadRootHomepage(), catalogReady])
+      RootHomepage = rootMod.default
+    } else {
+      const initialEdition = editions.some(item => item.path === cleanPath) ? loadEdition(cleanPath) : null
+      const [site] = await Promise.all([loadPublicSite(), catalogReady, initialEdition])
+      await loadEdition(cleanPath)
       MarketingLanding = site.default
     }
+  } else {
+    await catalogReady
   }
 
   const app = (
