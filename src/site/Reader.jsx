@@ -28,7 +28,7 @@ import {
   textSource,
   writeProgress,
   writeSize,
-} from './edition.js'
+} from './editionShared.js'
 import { PlainIntro } from './PlainReading.jsx'
 import { citationRanges, citesEditionTitle } from './citationRanges.js'
 import './reading.css'

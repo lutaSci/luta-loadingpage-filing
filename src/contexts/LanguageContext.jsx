@@ -7,7 +7,7 @@ import {
     MARKETING_LANGUAGE_KEYS,
 } from '../lib/marketingLocales.js';
 import { isStandaloneDocumentPath } from '../lib/marketingSeo.js';
-import { readingPages } from '../site/edition.js';
+import { useReadings } from '../site/SiteContext.js';
 
 // 语言资源（依据 prd.md 调整为 LUTA/汝塔 的本土化表述，并新增繁体中文）
 const translations = {
@@ -594,6 +594,7 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children, initialLanguage }) => {
+    const { readingPages } = useReadings();
     const [currentLanguage, setCurrentLanguage] = useState(() => initialLanguage || detectLanguage());
 
     useEffect(() => {
@@ -623,7 +624,7 @@ export const LanguageProvider = ({ children, initialLanguage }) => {
         if (metaKeywords && !isInstallGate && !isMarketingLanding && !isStandaloneDocument) {
             metaKeywords.setAttribute('content', trans.metaKeywords);
         }
-    }, [currentLanguage]);
+    }, [currentLanguage, readingPages]);
 
     const changeLanguage = useCallback((language, { persist = true } = {}) => {
         if (isActiveMarketingLanguage(language)) {

@@ -4,7 +4,7 @@ import { ActionLink, ArrowLink } from './SiteFrame.jsx'
 import { PlainHelp } from './PlainReading.jsx'
 import { citationPlain, citationQuestions } from './citationRanges.js'
 import CitationLink from './CitationLink.jsx'
-import { textSource } from './edition.js'
+import { textSource } from './editionShared.js'
 
 export default function HeartSutraNotes({ simplified, edition: sutra, citations, onReturn }) {
   const { tx } = useSite()
@@ -87,7 +87,7 @@ export default function HeartSutraNotes({ simplified, edition: sutra, citations,
           </details>
         ))}
         <p className="book-credit">{tx('底本取自財團法人佛教電子佛典基金會（CBETA）《大正新脩大藏經》T08，no. 251。數位檔日期', '底本取自财团法人佛教电子佛典基金会（CBETA）《大正新修大藏经》T08，no. 251。数字文件日期')}{' '}
-          {sutra.version}{tx('，段落依 CBETA 行號定位。', '，段落依 CBETA 行号定位。')}<a href="/site-media/T08n0251.xml" download>{tx('下載底本 XML', '下载底本 XML')}</a>{' '}
+          {sutra.version}{tx('，段落依 CBETA 行號定位。', '，段落依 CBETA 行号定位。')}<a href={sutra.sourceDownload || '/site-media/T08n0251.xml'} download>{tx('下載底本 XML', '下载底本 XML')}</a>{' '}
           · <a href={sutra.source}>{tx('CBETA 檔案紀錄', 'CBETA 文件记录')}</a> · <a href="https://cbeta.org/copyright">{tx('使用說明', '使用说明')}</a>
         </p>
         <p className="book-credit">{tx('白話與朗讀取自汝塔 App 的玄奘譯《心經》（T0251）。白話按正文段落對照，繁體白話與簡體經文經字形轉換。核對引文時可查閱上方 CBETA 底本。', '白话与朗读取自汝塔 App 的玄奘译《心经》（T0251）。白话按正文段落对照，繁体白话与简体经文经字形转换。核对引文时可查阅上方 CBETA 底本。')}</p>

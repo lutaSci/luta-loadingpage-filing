@@ -2,15 +2,16 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react'
 import { keepReloadedQuoteVisible } from './citationReload.js'
-import { useSite } from './SiteContext.js'
+import { useReadings, useSite } from './SiteContext.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import CatalogCover from './CatalogCover.jsx'
-import { editions, readingPathFor, textSource } from './edition.js'
+import { readingPathFor, textSource } from './editionShared.js'
 import { guideTarget } from './guide.js'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
 import './guide.css'
 
 export default function Guide({ edition }) {
+  const { editions } = useReadings()
   const { locale, libraryPath, tx } = useSite()
   const { hash } = useLocation()
   const alternate = locale === 'zh-tw' ? 'zh-cn' : 'zh-tw'

@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { start } from './mock.mjs'
+
+const library = '/global/zh-tw/sutras'
+const heart = library + '/heart-sutra'
+const json = '/reading-data/books/heart-sutra.json'
+const origin = 'https://lutaai.com'
+
+test('SSR, metadata, compatible JSON and discovery use one published revision', async t => {
+  const { get, data, requests } = await start(t)
+  const paths = data.catalog.flatMap(e => [e.path, e.path.replace('zh-tw', 'zh-cn')])
+  for (const path of ['/', '/global/zh-tw', '/global/zh-cn', library, library.replace('tw', 'cn'), heart, heart.replace('tw', 'cn')]) {
+    const response = await get(path)
+    const html = await response.text()
+    assert.equal(response.status, 200, path)
+    assert.ok(html.includes('<meta name="website-revision" content="1"'))
+    assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '"'))
+    assert.ok(html.includes('hreflang="x-default"'))
+    assert.doesNotMatch(html, /<meta[^>]*noindex|<!--\$!-->/)
+    if (path === '/') for (const url of paths) assert.ok(html.includes('href="' + url + '"'))
+    if (path.endsWith('heart-sutra')) {
+      assert.ok(html.includes('<meta name="reading-revision" content="' + 'a'.repeat(64) + '"'))
+      assert.equal((html.match(/data-sutra-paragraph/g) || []).length, 7)
+      assert.ok(html.includes('id="reading-schema"'))
+      assert.ok(html.includes('id="preface-2"'))
+      assert.equal(requests.at(-1), '/api/v1/website/readings/heart-sutra')
+    }
+  }
+  const map = await (await get('/sitemap.xml')).text()
+  const llms = await (await get('/llms.txt')).text()
+  for (const path of paths) {
+    assert.ok(map.includes('<loc>' + origin + path + '</loc>'))
+    assert.ok(llms.includes(path.slice(1)))
+  }
+  assert.ok(map.includes(origin + '/tw/terms'))
+  assert.equal((await (await get('/.well-known/ard.json')).json()).entries.length, data.catalog.length)
+  assert.deepEqual(await (await get('/reading-data/catalog.json')).json(), data.catalog.slice(1))
+  assert.deepEqual(await (await get(json)).json(), data.books['heart-sutra'])
+})
+
+test('withdrawal or API failure wins over a cached document and a matching ETag', async t => {
+  const { get, data } = await start(t)
+  const result = await get(heart)
+  const etag = result.headers.get('etag')
+  assert.ok(etag)
+  const check = p => get(p, { headers: { 'If-None-Match': etag } })
+  assert.equal((await check(heart)).status, 304)
+  for (const failure of [503, 502, 401]) {
+    data.status = failure
+    for (const path of [heart, '/', '/sitemap.xml', json]) {
+      const r = await check(path)
+      assert.equal(r.status, 503)
+      assert.match(r.headers.get('cache-control'), /no-store/)
+    }
+  }
+  data.status = 410
+  assert.equal((await check(heart)).status, 410)
+  assert.equal((await get('/')).status, 503)
+  data.status = null
+  data.timeout = true
+  assert.equal((await check(heart)).status, 503)
+  data.timeout = false
+  data.catalog.shift()
+  data.revision++
+  for (const path of [heart, json, library + '/future', '/documents' + heart + '.html', '/index.html', '/global/zh-tw.html', '/root-zh-tw.html']) {
+    const r = await check(path)
+    assert.equal(r.status, 404)
+    assert.match(r.headers.get('cache-control'), /no-store/)
+  }
+  for (const path of ['/', library, '/sitemap.xml', '/llms.txt', '/.well-known/ard.json']) {
+    const r = await get(path)
+    assert.equal(r.status, 200)
+    assert.doesNotMatch(await r.text(), /\/heart-sutra/)
+  }
+})
+
+test('separate locale, revision and request states, no preview parameters forwarded', async t => {
+  const { get, data, requests } = await start(t)
+  const roots = await Promise.all([get('/', { headers: { 'Accept-Language': 'zh-CN' } }),
+    get('/', { headers: { Cookie: 'luta_language=zh-tw' } }), get('/?locale=zh-cn&state=SECRET&preview=1')])
+  for (const [i, root] of roots.entries()) {
+    assert.match(root.headers.get('cache-control'), /no-store/)
+    assert.match(root.headers.get('vary'), /Accept-Language, Cookie/)
+    const body = await root.text()
+    assert.ok(body.includes('<html lang="' + (i === 1 ? 'zh-TW' : 'zh-CN') + '">'))
+    assert.doesNotMatch(body, /SECRET/)
+  }
+  assert.deepEqual(requests, Array(3).fill('/api/v1/website/readings'))
+  const first = await get(heart)
+  const etag = first.headers.get('etag')
+  data.contentRevision = 'b'.repeat(64)
+  const second = await get(heart, { headers: { 'If-None-Match': etag } })
+  assert.equal(second.status, 200)
+  assert.notEqual(second.headers.get('etag'), etag)
+  data.revision++
+  data.catalog[0].seo.description = '</script><script>INJECTED</script>'
+  const third = await get(heart)
+  assert.equal(third.status, 200)
+  assert.doesNotMatch(await third.text(), /<script>INJECTED/)
+  data.books['heart-sutra'] = null
+  assert.equal((await get(heart)).status, 503)
+  data.catalog.push({ ...data.catalog[1], reviewStatus: 'scheduled' })
+  assert.equal((await get('/')).status, 503)
+})
+
+test('published slugs become discoverable after earlier 404s without rebuilding the template', async t => {
+  const { get, data } = await start(t)
+  const slug = 'new-public-edition'
+  const path = library + '/' + slug
+  const oldPage = await (await get(heart)).text()
+  assert.ok(!oldPage.includes(path))
+  assert.equal((await get(path + '?preview=true')).status, 404)
+  const sample = data.catalog.find(b => b.pageId === 'rebirth-dharani')
+  data.books[slug] = data.books[sample.pageId]
+  data.catalog.push({ ...sample, pageId: slug, path })
+  data.revision++
+  const targets = ['/', library, heart, path, '/sitemap.xml', '/.well-known/ard.json', '/llms.txt']
+  const pages = await Promise.all(targets.map(async url => {
+    const r = await get(url)
+    assert.equal(r.status, 200, url)
+    assert.equal(r.headers.get('x-website-revision'), '2')
+    return r.text()
+  }))
+  assert.ok(pages.every(body => body.includes(path.slice(1))))
+  const page = pages[3]
+  assert.ok(page.includes('data-sutra-paragraph'))
+  assert.ok(page.includes('href="https://lutaai.com' + path.replace('tw', 'cn') + '"'))
+  assert.ok(!oldPage.includes(path))
+})
+
+test('HEAD and readiness check the public service and never accept a missing directory', async t => {
+  const { get, data } = await start(t)
+  const head = await get(heart, { method: 'HEAD' })
+  assert.equal(head.status, 200)
+  assert.ok(Number(head.headers.get('content-length')) > 0)
+  assert.equal(await head.text(), '')
+  assert.equal((await get('/readyz')).status, 200)
+  data.status = 404
+  assert.equal((await get('/readyz')).status, 503)
+  assert.equal((await get('/healthz')).status, 200)
+  assert.equal((await get(heart, { method: 'POST' })).status, 405)
+})

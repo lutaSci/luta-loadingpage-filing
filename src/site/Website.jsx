@@ -7,9 +7,9 @@ import { useSmartLinkJourney } from '../contexts/SmartLinkJourneyContext.jsx'
 import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { applyMarketingMetadata, MARKETING_ORIGIN, updateMarketingAlternates } from '../lib/marketingSeo.js'
 import SmartLinkRecoveryNotice from '../components/SmartLinkRecoveryNotice.jsx'
-import { bookSchema, loadEdition, loadedEdition, readingPages, readingAlternates } from './edition.js'
+import { bookSchema, readingAlternates } from './editionShared.js'
 import SiteFrame from './SiteFrame.jsx'
-import { useHydrating } from './SiteContext.js'
+import { useHydrating, useReadings } from './SiteContext.js'
 import { useWebsiteDownloadRegion } from './useWebsiteDownloadRegion.js'
 import Home from './Home.jsx'
 import Library from './Library.jsx'
@@ -23,6 +23,7 @@ const shortcutContext = { download_path: 'direct' }
 const bookNotes = { T0251: HeartSutraNotes }
 
 export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards }) {
+  const { loadedEdition, loadEdition } = useReadings()
   const { pathname } = useLocation()
   const path = pathname.replace(/\/+$/, '')
   const edition = page === 'reader' ? loadedEdition(path) || use(loadEdition(path)) : null
@@ -54,6 +55,7 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
 }
 
 export default function Website({ locale = 'zh-tw', page = 'home' }) {
+  const { readingPages } = useReadings()
   const hydrating = useHydrating()
   const { pathname, search } = useLocation()
   const { changeLanguage } = useLanguage()
@@ -101,8 +103,10 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
     ]) {
       document.querySelector(selector)?.setAttribute('content', value)
     }
-    updateMarketingAlternates(document, readingAlternates(pathname))
-  }, [changeLanguage, content, pathname, search])
+    document.querySelector('meta[property="og:locale:alternate"]')
+      ?.setAttribute('content', content.localeKey === 'zh-cn' ? 'zh_TW' : 'zh_CN')
+    updateMarketingAlternates(document, readingAlternates(pathname.replace(/\/+$/, '')))
+  }, [changeLanguage, content, pathname, readingPages, search])
   return (
     <WebsiteView
       locale={hydrating && pathname === '/' && typeof document !== 'undefined' ? document.documentElement.lang.toLowerCase() : locale}

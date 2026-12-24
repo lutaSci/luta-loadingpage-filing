@@ -14,3 +14,9 @@ export const SiteContext = createContext(null)
 export function useSite() {
   return useContext(SiteContext)
 }
+
+// Supplied per render. Standalone legal pages have no reading routes.
+export const ReadingContext = createContext({ readingPages: {} })
+export function useReadings() {
+  return useContext(ReadingContext)
+}

@@ -15,7 +15,7 @@ import {
   SquarePlus,
   Wifi,
 } from 'lucide-react'
-import { quoteId, sutra } from './edition.js'
+import { quoteId } from './editionShared.js'
 import { ActionLink } from './SiteFrame.jsx'
 import { useSite } from './SiteContext.js'
 import TimedTabs from './TimedTabs.jsx'
@@ -133,7 +133,7 @@ function PracticeStats({ petals, onSwitch }) {
 }
 
 function BookResult() {
-  const { tx, locale, bookPath } = useSite()
+  const { tx, locale, bookPath, heart: sutra } = useSite()
   const title = tx(sutra.title, sutra.resources?.simplified?.title || sutra.title)
   return (
     <a
@@ -152,7 +152,8 @@ function BookResult() {
   )
 }
 
-function conversations(tx, bookPath, stats) {
+function conversations(tx, bookPath, sutra, stats) {
+  const anchor = sutra.citationAnchor || (sutra.paragraphs ? quoteId(sutra.paragraphs[0], 1) : 'text')
   return [
     {
       name: tx('找經', '找经'),
@@ -174,7 +175,7 @@ function conversations(tx, bookPath, stats) {
         '五蕴指色、受、想、行、识。《心经》先说色与空，接着说“受、想、行、识，亦复如是”。'
       ),
       result: (
-        <a className="demo-citation" href={bookPath + '#' + quoteId(sutra.paragraphs[0], 1)}>
+        <a className="demo-citation" href={bookPath + '#' + anchor}>
           <p lang="zh-Hant">照見五蘊皆空，度一切苦厄。</p>
           <span>
             {tx('回到《心經》原文', '回到《心经》原文')} <ArrowRight size={16} />
@@ -321,11 +322,11 @@ function PromptList({ examples, selected, choose }) {
 }
 
 export default function ProductDemo() {
-  const { tx, motion, bookPath } = useSite()
+  const { tx, motion, bookPath, heart } = useSite()
   const [selected, setSelected] = useState(0)
   const [petals, setPetals] = useState(true)
   const view = useRef(null)
-  const examples = conversations(tx, bookPath, <PracticeStats petals={petals} onSwitch={() => setPetals(!petals)} />)
+  const examples = conversations(tx, bookPath, heart, <PracticeStats petals={petals} onSwitch={() => setPetals(!petals)} />)
   const { name, prompt, reply, result, Icon, intent, quote, action } = examples[selected]
   let delay = 550
   const typed =

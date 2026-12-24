@@ -4,75 +4,12 @@ import { renderMarketing, renderDocument, bookSchema, editions, getCatalogEntrie
 import { fileURLToPath } from 'node:url'
 
 import { MARKETING_CONTENT, MARKETING_LOCALES } from '../src/content/marketingLanding.js'
-import {
-    getMarketingSeoModel, MARKETING_ORIGIN, STANDALONE_DOCUMENT_SEO,
-    MARKETING_HREFLANG_LINKS,
-} from '../src/lib/marketingSeo.js'
+import { STANDALONE_DOCUMENT_SEO } from '../src/lib/marketingSeo.js'
+import { discoveryDirectory, escapeHtml, renderSeoBlock, SEO_BLOCK_PATTERN } from './marketing-seo.mjs'
 
 const projectRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const distDirectory = path.join(projectRoot, 'dist')
 const builtIndexPath = path.join(distDirectory, 'index.html')
-const SEO_BLOCK_PATTERN = /<!-- luta-seo-start -->[\s\S]*?<!-- luta-seo-end -->/
-
-function escapeHtml(value) {
-    return String(value)
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-}
-
-function renderSeoBlock(content, pathname, documentSeo) {
-    const seo = { ...getMarketingSeoModel(content, pathname) }
-    if (documentSeo) {
-        Object.assign(seo, documentSeo, { canonicalUrl: MARKETING_ORIGIN + pathname, ogLocaleAlternates: [] })
-    }
-    const isReading = Boolean(readingPages[pathname])
-    if (isReading) seo.ogLocaleAlternates = [content.localeKey === 'zh-cn' ? 'zh_TW' : 'zh_CN']
-    const alternateLinks = (isReading ? readingAlternates(pathname) : documentSeo ? [] : MARKETING_HREFLANG_LINKS)
-        .map(({ hreflang, href }) => (
-            `    <link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(href)}" />`
-        ))
-        .join('\n')
-    const ogLocaleAlternates = seo.ogLocaleAlternates
-        .map(locale => `    <meta property="og:locale:alternate" content="${escapeHtml(locale)}" />`)
-        .join('\n')
-
-    return `<!-- luta-seo-start -->
-    <link rel="ard" href="/.well-known/ard.json" />
-    <link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />
-${alternateLinks}
-    ${documentSeo ? '' : '<meta name="luta-homepage-experience" content="marketing-v1" />'}
-    <meta name="description" content="${escapeHtml(seo.description)}" />
-    ${documentSeo ? '' : `<meta name="keywords" content="${escapeHtml(seo.keywords)}" />`}
-    <meta name="author" content="LUTA 汝塔" />
-
-    <meta property="og:title" content="${escapeHtml(seo.title)}" />
-    <meta property="og:description" content="${escapeHtml(seo.description)}" />
-    <meta property="og:image" content="${escapeHtml(seo.imageUrl)}" />
-    <meta property="og:image:secure_url" content="${escapeHtml(seo.imageUrl)}" />
-    <meta property="og:image:type" content="${escapeHtml(seo.imageType)}" />
-    <meta property="og:image:width" content="${escapeHtml(seo.imageWidth)}" />
-    <meta property="og:image:height" content="${escapeHtml(seo.imageHeight)}" />
-    <meta property="og:image:alt" content="${escapeHtml(seo.imageAlt)}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="${escapeHtml(seo.canonicalUrl)}" />
-    <meta property="og:site_name" content="LUTA 汝塔" />
-    <meta property="og:locale" content="${escapeHtml(seo.ogLocale)}" />
-${ogLocaleAlternates}
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${escapeHtml(seo.title)}" />
-    <meta name="twitter:description" content="${escapeHtml(seo.description)}" />
-    <meta name="twitter:image" content="${escapeHtml(seo.imageUrl)}" />
-    <meta name="twitter:image:alt" content="${escapeHtml(seo.imageAlt)}" />
-    <meta name="twitter:creator" content="@lutaai" />
-    <meta name="twitter:site" content="@lutaai" />
-
-    <title>${escapeHtml(seo.title)}</title>
-    <!-- luta-seo-end -->`
-}
-
 const builtIndex = await readFile(builtIndexPath, 'utf8')
 if (!SEO_BLOCK_PATTERN.test(builtIndex)) {
     throw new Error('The built index is missing the bounded LUTA SEO block')
@@ -82,23 +19,10 @@ const outputDirectory = path.join(distDirectory, 'global')
 await mkdir(outputDirectory, { recursive: true })
 
 // Publish only the same public book descriptions readers see on each edition page.
-const catalog = {
-    entries: editions.filter(edition => edition.locale === 'zh-tw').map(edition => ({
-        identifier: `urn:air:lutaai.com:sutras:${edition.contentKind === 'guide' ? edition.pageId : edition.sourceLocator || edition.teiId}`,
-        displayName: edition.title,
-        description: edition.seo.description,
-        type: 'application/ld+json',
-        data: bookSchema(edition),
-        representativeQueries: edition.contentKind === 'guide' ? edition.topics.map(([, question]) => question) : [
-            `哪裡可以讀《${edition.alternateName}》全文？`,
-            `如何核對${edition.translatorName}譯《${edition.title}》的 CBETA 行號？`,
-            ...(edition.topics || []).slice(0, 3).map(([, question]) => question),
-        ],
-    })),
-}
-const discoveryDirectory = path.join(distDirectory, '.well-known')
-await mkdir(discoveryDirectory, { recursive: true })
-await writeFile(path.join(discoveryDirectory, 'ard.json'), JSON.stringify(catalog))
+const catalog = discoveryDirectory(editions, bookSchema)
+const discoveryPath = path.join(distDirectory, '.well-known')
+await mkdir(discoveryPath, { recursive: true })
+await writeFile(path.join(discoveryPath, 'ard.json'), JSON.stringify(catalog))
 
 // Emit decoupled runtime catalog and book JSON files so browser hydration and
 // client-side navigation do not depend on Vite bundling every book payload.
@@ -168,7 +92,7 @@ for (const [pathname, seo] of Object.entries(readingPages)) {
         ? '<script type="application/ld+json" id="reading-schema">' + JSON.stringify(bookSchema(edition)).replaceAll('<', '\\u003c') + '</script>'
         : ''
     const html = builtIndex.replace(/<html lang="[^"]+">/, `<html lang="${content.locale}">`)
-        .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo))
+        .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, seo, readingPages, readingAlternates))
         .replace('</head>', () => styleLinks + schema + '\n</head>')
         .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, page, cards) + '</div>' + cardScript)
     const destination = path.join(distDirectory, 'documents', pathname + '.html')

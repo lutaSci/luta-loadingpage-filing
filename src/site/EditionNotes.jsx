@@ -5,7 +5,7 @@ import { useSite } from './SiteContext.js'
 import { PlainHelp } from './PlainReading.jsx'
 import { citesEditionTitle, citationPlain } from './citationRanges.js'
 import CitationLink from './CitationLink.jsx'
-import { textSource } from './edition.js'
+import { textSource } from './editionShared.js'
 
 function PassageLinks({ links }) {
   return links?.length ? (

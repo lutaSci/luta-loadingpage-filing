@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
   resolveDeployment({ ...loadEnv(mode, rootDir, 'VITE_'), ...process.env })
   return {
   build: {
+    copyPublicDir: mode !== 'website',
     // The legacy WebGL homepage is lazy-loaded and currently 863 kB raw / 233 kB gzip.
     // Keep a tight explicit ceiling until that compatibility route is retired.
     chunkSizeWarningLimit: 880,

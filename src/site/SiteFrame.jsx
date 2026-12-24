@@ -18,8 +18,8 @@ import { trackStoreClick, trackStoreOption } from '../components/marketing/useSt
 import { MARKETING_ACTION_KEYS } from '../lib/marketingStoreActions.js'
 import { trackReaderUse } from '../lib/analytics.js'
 import { featuredEditions } from './librarySearch.js'
-import { editions, readingEntryTitle, libraryPath, bookPath, tabaoEntry, sutra, readingPathFor } from './edition.js'
-import { SiteContext, useHydrating, useSite } from './SiteContext.js'
+import { readingEntryTitle, libraryPath, tabaoEntry, readingPathFor } from './editionShared.js'
+import { useReadings, SiteContext, useHydrating, useSite } from './SiteContext.js'
 import useMenu from './useMenu.js'
 import './theme.css'
 
@@ -53,7 +53,7 @@ export function ActionLink({
         e.preventDefault()
         if (intent === 'download' && !chooseStore && quickDownload?.()) return
         if (['ask', 'notes', 'plan', 'sync'].includes(intent))
-          trackReaderUse(intent + '_selected', editionId || (quote ? sutra.id : undefined))
+          trackReaderUse(intent + '_selected', editionId || (quote ? 'T0251' : undefined))
         openApp({ intent, quote, quoteLang, viaTabao })
       }}
     >
@@ -74,6 +74,7 @@ function Wordmark() {
 }
 
 function ReadingBookLinks({ mobile = false, onNavigate }) {
+  const { editions } = useReadings()
   const { tx, locale, libraryPath } = useSite()
   const currentPath = useLocation().pathname.replace(/\/+$/, '')
   const books = featuredEditions(editions.filter(book => book.locale === locale))
@@ -340,6 +341,7 @@ function LanguageMenu() {
 }
 
 function SiteFooter() {
+  const { editions } = useReadings()
   const { tx, languageKey, locale, libraryPath } = useSite()
   return (
     <footer className="site-footer">
@@ -445,6 +447,8 @@ function DownloadFallback({ opening, close, seen, retry }) {
 
 export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownload, downloadRegion, editionId, children }) {
   const hydrating = useHydrating()
+  const { editions } = useReadings()
+  const heart = editions.find(book => book.path === libraryPath + '/heart-sutra')
   const tw = locale !== 'zh-cn'
   const tx = (traditional, simplified) => (tw ? traditional : simplified)
   const location = useLocation()
@@ -508,7 +512,8 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
         locale,
         home: '/global/' + locale,
         libraryPath: readingPathFor(libraryPath, locale),
-        bookPath: readingPathFor(bookPath, locale),
+        heart,
+        bookPath: heart && readingPathFor(heart.path, locale),
         languageKey: tw ? 'zhTW' : 'zh',
       }}
     >

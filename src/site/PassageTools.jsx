@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink } from './SiteFrame.jsx'
-import { quoteId, textSource } from './edition.js'
+import { quoteId, textSource } from './editionShared.js'
 
 // Inline phrases may wrap. Float above the first visible line, or below the last
 // when the navigation or reading controls occupy the space above it.
