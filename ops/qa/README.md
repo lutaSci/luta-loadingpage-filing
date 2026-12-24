@@ -10,7 +10,7 @@
 
 ## 构建与验证
 
-生产继续使用原 `docker-compose.yml` / `deploy.sh`，默认行为不变。QA 使用独立 `docker-compose.qa.yml`，不是生产 compose 的覆盖文件。同一个 `VITE_DEPLOYMENT_ENV` 同时选择前端配置及 Nginx；缺失 QA API/分享配置、尝试启用未发布的自动承接或分析上报时，构建失败。QA 的 `/api/*`、`/share/*` 明确 404，不承接生产兼容代理；CSP 只允许连接 QA API 与本站。
+本页仅用于隔离 QA 环境。生产官网遵循[动态展示说明](../website/README.md)，禁止使用旧 `docker-compose.yml` 或 `deploy.sh` 部署。QA 使用独立的 `docker-compose.qa.yml`。同一个 `VITE_DEPLOYMENT_ENV` 同时选择前端配置及 Nginx；缺失 QA API/分享配置、尝试启用未发布的自动承接或分析上报时，构建失败。QA 的 `/api/*`、`/share/*` 明确 404，不承接生产兼容代理；CSP 只允许连接 QA API 与本站。
 
 ```sh
 npm ci

@@ -4,10 +4,10 @@
 
 ## 当前能力
 
-- `lutaai.com` 官网与 `zh-CN` / `zh-TW` 预渲染营销页面
+- `lutaai.com` 官网与 `zh-CN` / `zh-TW` 服务端渲染的营销页面
 - `/install` Smart Link 安装旅程与失败恢复
 - Open Graph、Twitter Card、canonical、hreflang、sitemap 与 robots 合同
-- Docker + Nginx 应用容器，经共享 Caddy 网络对外服务
+- Node SSR 与 Nginx 网关，经共享 Caddy 网络对外服务
 - 中国 Android 不可变 APK 路径及最小化交付日志读取链
 
 ## 相关入口
@@ -29,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-完整校验：
+本地静态回归检查（产物仅作预览）。线上展示逻辑另见[服务端渲染验证](ops/website/README.md)。
 
 ```bash
 npm run test:attribution
@@ -44,66 +44,26 @@ src/components/marketing/  官网营销页面组件
 src/content/marketing/     简繁中文营销内容
 src/lib/                   Smart Link、安装、SEO 与分析合同
 public/                    公共静态资源和 crawler discovery 文件
-scripts/                   营销页面预渲染
-ops/                       Caddy 与 APK 交付运维资产
+scripts/                   服务端渲染与本机预览
+ops/                       官网网关、经文预览与 APK 交付工具
 tests/                     Node 与 Python 合同测试
 ```
 
-## 🌐 生产部署：Docker + 共享网络 Caddy
+## 经文发布与官网发版
 
-Cloudflare Pages 不是当前生产发布链路。生产拓扑固定为：
+- **发布经文**只通过官网内容管理后台和配套发布服务。排期、撤回和恢复都走同一系统。官网从公开接口读取生效内容，首页、阅读页及站点地图随之更新，无需构建或部署官网。
+- **更新官网界面**按[官网展示与验证](ops/website/README.md)成对构建、更新或回退 `dockerfile.ssr` 的 `ssr` 和 `edge` 镜像。保持接入当前公开接口，不覆盖经文内容。
+- **本地制作与预览**见[经文预览说明](ops/reading/README.md)。旧发布说明只作历史查阅。禁止以 `deploy.sh`、旧 `docker-compose.yml`、经文定时器或静态构建产物上线、补发或回退。仓库 CI 只做验证。
 
-```text
-用户浏览器
-  ├─ https://lutaai.com/*
-  │    → Caddy 容器 :443
-  │    → caddy_default 私有 Docker 网络
-  │    → Docker 容器 applanding / Nginx :80
-  └─ https://api.lutaai.com/api/*
-       → 浏览器直连 Luta API
-```
+团队成员请按公司工作区 `main` 的 [经文发布操作规范](https://github.com/lutaSci/luta-team-workspace/blob/main/.agents/skills/luta-sutra-publish/SKILL.md)和[官网经文自动化说明](https://github.com/lutaSci/luta-team-workspace/blob/main/docs/subsystems/website-and-market/reading-production-automation.md)执行。
+
+## 下载入口与 API 兼容
 
 官网自身不依赖同源 `/api` 代理。`VITE_LUTA_API_BASE` 默认且生产应为 `https://api.lutaai.com`；非 localhost 的 HTTP API 配置会被拒绝并回退到该默认值。因此同一份构建在 Docker 和静态 preview 中都能请求 Smart Link install-context。
 
 根首页按已有语言偏好兼容切换：简体中文与繁体中文使用新版 Marketing Landing，英文、日文和韩文继续使用原五语言首页，直到对应 Marketing 文案与设计完成独立审批。`/global/zh-cn` 与 `/global/zh-tw` 仍保留为可直接访问的明确内容路由；路径只表达语言。官网的下载按钮、弹窗和二维码默认使用海外 App Store 或 Google Play。用户可以在「其他下載方式」选择中国大陆渠道，当前分页会记住选择；专用大陆二维码扫码后也会保留该渠道。
 
 官网不提供宽泛的同源 `/api/*` 网关。Admin 新版本直接请求 `https://api.lutaai.com/api`；为覆盖此前已缓存的旧 bundle，官网临时保留且只保留 `/api/v1/admin/*` 兼容代理。该路由响应带 `X-Luta-Compatibility: admin-api-legacy` 与 `Cache-Control: no-store`，计划在 2026-08-05 后且连续 7 天零命中时移除。新业务与后台新版本不得依赖该兼容通道。
-
-### 发布前提
-
-- 使用已评审、已提交的 release commit，不从 dirty worktree 发布。
-- 宿主机已安装 Docker Compose v2 和 `curl`。
-- Caddy 容器正在管理 `lutaai.com` / `lutaai.co` 的 DNS、TLS 和 80/443。
-- 外部网络 `caddy_default` 已存在；Caddy 通过容器名 `applanding:80` 转发官网流量。
-- `127.0.0.1:8000` 只用于宿主机 smoke check，不对公网直接暴露。
-- `https://api.lutaai.com` 允许官网和 `https://admin.lutaai.com` 的 CORS 请求，且后端已先于网页发布。
-
-### 发布命令
-
-```bash
-# 默认在更新容器后检查 https://lutaai.com
-./deploy.sh
-
-# 隔离的 staging 主机可显式跳过公网 Caddy 检查；生产不应使用
-PUBLIC_SMOKE_BASE_URL='' ./deploy.sh
-```
-
-`deploy.sh` 会：
-
-1. 检查 Compose、curl 和 `caddy_default` 共享网络，并验证 Compose 配置。
-2. 执行 `docker compose up -d --build app`，不先 `down` 整个服务。
-3. 等待容器 `/healthz` 进入 `healthy`。
-4. 验证本机 `/healthz`、根首页 `marketing-v1` 标记和 `/install` SPA 入口。
-5. 验证 Caddy 公网 `/healthz`、根首页 `marketing-v1` 标记和 `/install`。
-6. 直连 Smart Link install-context，验证安全恢复 JSON 和官网 CORS header。
-7. 验证 Admin origin 对规范 API 的预检，并验证限时 `/api/v1/admin/*` 兼容路由返回 API JSON 401，而不是 SPA HTML。
-
-脚本不会修改或 reload 共享 Caddy 容器。如果 `Caddyfile` 有变更，应按服务器配置管理流程同步后，先验证再 reload：
-
-```bash
-docker exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-```
 
 `download.lutaai.com` 的期望生产站点块单独记录在 [`ops/caddy/download.lutaai.com.caddy`](ops/caddy/download.lutaai.com.caddy)。中国 Android 新版本只使用版本 + SHA 不可变路径；该前缀通过 HTTPS 直连 `luta-public` OSS endpoint，同时保留已绑定的 `Host: static.lutaai.co`。受控出站接口签发`/dl/{traffic_purpose}/{download_id}/{artifact_size}/releases/android/china/{version+build}/{sha256}.apk`；Caddy 在回源前移除受控前缀，并仅把用途、不透明`download_id`、`artifact_id`、预期大小、粗粒度机器人标记、版本、构建、HTTP 状态、实际响应`Content-Range`和实际写出字节写入专用滚动日志。请求 URI、IP、User-Agent 原文、请求 Range、完整响应头和其他请求头不得进入该日志。不要把该回源改成 `https://static.lutaai.co`：它会再次经过 Cloudflare，并可能把上传前的 OSS `NoSuchKey` 缓存为长期 404。历史路径继续回源 `luta-app`。
 
@@ -117,18 +77,7 @@ Admin 与公开注销入口的 Caddy 配置及 SHA 发布脚本由 [lutaSci/luta
 
 APK 路由验收除真实对象 200 外，还要用同一个不存在路径连续请求两次：两次响应都应来自 `AliyunOSS`、OSS Request ID 应不同、响应不得出现 `CF-Cache-Status: HIT`。这项测试用于证明 404 没有重新进入 CDN 负缓存。
 
-### 构建参数
-
-| 变量 | 默认值 | 作用 |
-|---|---|---|
-| `VITE_LUTA_API_BASE` | `https://api.lutaai.com` | 编译进静态资源的 Luta API origin；只允许 HTTPS，localhost 开发例外 |
-| `PUBLIC_SMOKE_BASE_URL` | `https://lutaai.com` | 发布后公网 smoke 域名；生产保持默认 |
-| `LUTA_API_BASE_URL` | `https://api.lutaai.com` | 发布脚本验证的 API origin |
-| `CORS_SMOKE_ORIGIN` | `PUBLIC_SMOKE_BASE_URL` | API 必须明确允许的官网 origin |
-| `ADMIN_CORS_SMOKE_ORIGIN` | `https://admin.lutaai.com` | API 必须明确允许的 Admin origin |
-| `CADDY_NETWORK_NAME` | `caddy_default` | 官网容器与 Caddy 共享的外部 Docker 网络 |
-
-### 手动验收
+### 下载与 API 兼容验收
 
 ```bash
 curl --fail https://lutaai.com/healthz
