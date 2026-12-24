@@ -1,4 +1,6 @@
-# Temporary production llms.txt observation
+# Historical llms.txt observation
+
+> Read-only history. Do not use the former reading runner or Compose switch for deployment, recovery or logging. See [current website operations](../website/README.md) and [reading publication](../reading/README.md).
 
 This is an opt-in, single 28-day experiment. The base Compose service has
 no observation mount. Only the pinned reading runner can add it during an
@@ -21,11 +23,6 @@ for changes including ops/llms, ops/reading, nginx.conf and docker-compose.yml.
 
 ## Operating contract
 
-* Follow [same-catalogue maintenance](../reading/README.md). A new checkout
-  alone cannot update the installed host runner. Verify its exact version,
-  the maintenance and rollback candidates, the next approved prefix and the
-  local Docker/Compose bind error messages before a separately approved
-  cutover. Do not run a plain public deploy. QA has no observation mount.
 * Use a local, persistent, root-controlled directory outside all Git trees and
   web roots. No symlinks, untrusted writers, network mounts or shared QA data.
   Before the first container bind, provision a persistent, bounded filesystem

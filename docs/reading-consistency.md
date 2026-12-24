@@ -1,15 +1,16 @@
 # 經咒閱讀頁一致性檢查
 
+> 下列靜態檢查僅供本機預覽及歷史比對，不得據此上線或回退。正式發布請遵循[現行流程](../ops/reading/README.md)。
+
 新增經書沿用 `Reader`、`EditionNotes` 與同一書目入口；不要複製頁面元件。共用結構及操作一致，經文、版本、附文等由本經來源決定，不硬套《心經》的內容。
 
-本次基準為已發布的 `1a7e2c83efd42830ee2b6d3f50a226dc36550ee3`（官網 PR #56、Workspace PR #264）。《心經》僅作未改內容的參照；《金剛經》、〈普門品〉沿用 r6 App 原白話及宇豪確認的共用修復。完整復盤見 [Workspace 一致性交付方案](https://github.com/lutaSci/luta-team-workspace/blob/main/docs/domains/official-website-experience/operations/reading-page-consistency.md)；共用檢查已經 PR #57 合入 main。
+本次基準為已發布的 `1a7e2c83efd42830ee2b6d3f50a226dc36550ee3`（官網 PR #56、Workspace PR #264）。《心經》僅作未改內容的參照；《金剛經》、〈普門品〉沿用 r6 App 原白話及宇豪確認的共用修復。共用檢查已經 PR #57 合入 main。
 
-## 製作與審閱
+## 歷史樣例的製作與審閱
 
 1. 先確認底本、譯者、經號、卷品起訖、App 書目／句 ID、封面、音訊和白話來源。網站只做對應映射與已確認字形轉換。發現白話疑義另列給內容負責人，禁止另寫覆蓋稿。缺素材明列缺件，不靜默刪功能。
-2. 在獨立候選分支加入書目與資料；逐項比對正文、頁末說明、目錄、分享及入口。內容來源審閱後，才把核定段數、讀本內容及媒體 SHA-256 納入 `tests/fixtures/reading-baselines.json`，附審閱出處。不得只重算雜湊來消除失敗；測試通過不代簽內容批准。
+2. 僅在本機加入公開樣例書目與資料；逐項比對正文、頁末說明、目錄、分享及入口。內容來源審閱後，才把核定段數、讀本內容及媒體 SHA-256 納入 `tests/fixtures/reading-baselines.json`，附審閱出處。不得只重算雜湊來消除失敗；測試通過不代簽內容批准。
 3. 跑以下檢查。`editions` 為實際路由清單；每個路由必須有基準，基準也不能留失效書目。新增書目會自動加入構建與瀏覽器測試，不再修改「只檢查首批兩頁」的清單。
-4. 送審記錄精確內容／程式版本、素材來源、產物指紋、差異及實測範圍。由使用者本人逐頁體驗確認，不再預設宇豪審核或固定體驗時刻；做好即可提前體驗，確認版本留待按批發布。正式發布仍須當批授權；檢查腳本不發布頁面。
 
 ```sh
 npm ci
@@ -20,11 +21,11 @@ npm run build
 PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium webkit
 npm run test:reading:browser
 node scripts/reading-artifact.mjs snapshot /absolute/review/receipt.json dist
-# 發布前對實際候選目錄再比對，不重新產生回執掩蓋差異
+# 比對本機預覽目錄，不重新產生回執掩蓋差異
 node scripts/reading-artifact.mjs verify /absolute/review/receipt.json dist
 ```
 
-Linux CI 安裝瀏覽器加 `--with-deps`。產物回執放在 `dist` 外；snapshot 拒絕覆蓋既有檔案，初始狀態一律 `pending_review`。verify 會拒絕檔案增減或變更，但不驗人員身分、內容批准或發布權限。每頁批准必須引用此回執與實際送審版本，發布流程目前尚未自動強制執行此人工關聯。
+Linux CI 安裝瀏覽器加 `--with-deps`。產物回執放在 `dist` 外；snapshot 拒絕覆蓋既有檔案，初始狀態一律 `pending_review`。verify 會拒絕檔案增減或變更，但不驗人員身分、內容批准或發布權限。
 
 ## 實際覆蓋與限制
 
