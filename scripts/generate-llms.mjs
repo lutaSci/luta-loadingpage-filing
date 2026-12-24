@@ -35,6 +35,13 @@ function section(html, id) {
   return html.slice(tag.index + tag[0].length).split('</' + tag[1] + '>')[0]
 }
 
+function sourceIds(book) {
+  const ids = book.sourceParts?.map(part => part.teiId) ?? [book.teiId]
+  assert.ok(ids.length && ids.includes(book.teiId), 'Missing primary source')
+  for (const id of ids) assert.match(field(id), /^T\d+n\d+[a-zA-Z]?$/)
+  return ids
+}
+
 function collect(books) {
   const pairs = new Map()
   for (const book of books) {
@@ -47,7 +54,7 @@ function collect(books) {
       for (const key of ['version', 'title', 'introduction']) field(book[key])
       assert.equal(book.pageId, slug)
     } else {
-      assert.match(field(book.teiId), /^T\d+n\d+[a-z]?$/)
+      sourceIds(book)
       for (const key of ['version', 'title', 'translatorName']) field(book[key])
       if (slug !== 'heart-sutra') field(book.scopeLabel)
     }
@@ -60,6 +67,7 @@ function collect(books) {
   for (const pair of pairs.values()) {
     const tw = pair['zh-tw'], cn = pair['zh-cn']
     assert.ok(tw && cn && tw.contentKind === cn.contentKind && tw.teiId === cn.teiId && tw.version === cn.version, 'Unpaired edition')
+    if (tw.contentKind !== 'guide') assert.deepEqual(sourceIds(tw), sourceIds(cn), 'Unpaired sources')
   }
   return pairs
 }
@@ -93,7 +101,7 @@ function generate(source, stage, books) {
   assert.deepEqual(mapped.sort(), books.map(book => origin + book.path).sort(), 'Sitemap mismatch')
   const ard = JSON.parse(read('.well-known/ard.json')).entries.map(({ data }) => [data.url, data.identifier])
   assert.deepEqual(ard.sort(), books.filter(b => b.locale === 'zh-tw')
-    .map(b => [origin + b.path, b.contentKind === 'guide' ? b.pageId : 'CBETA ' + b.teiId]).sort(), 'ARD mismatch')
+    .map(b => [origin + b.path, b.contentKind === 'guide' ? b.pageId : b.sourceParts ? sourceIds(b).map(id => 'CBETA ' + id) : 'CBETA ' + b.teiId]).sort(), 'ARD mismatch')
 
   const pages = new Map()
   function page(file, path, locale) {
@@ -128,9 +136,9 @@ function generate(source, stage, books) {
       const copy = descriptions[slug]
       const current = copy && copy.version === book.version && copy.teiId === book.teiId
       const [label, note] = current ? copy[locale] : genericLabel(book)
-      assert.ok(html.includes('id="text"') && html.includes(book.teiId), 'Missing text or source')
+      assert.ok(html.includes('id="text"') && sourceIds(book).every(id => html.includes(id)), 'Missing text or source')
       if (/朗[讀读]/.test(note)) assert.ok(html.includes('id="listen"'), 'Missing listening option')
-      links.push(entry(book, label, 'CBETA ' + book.teiId + ' · ' + note))
+      links.push(entry(book, label, 'CBETA ' + sourceIds(book).join('、') + ' · ' + note))
       const shortcut = current && shortcuts[slug]
       if (shortcut) {
         const [name, description, ...terms] = shortcut[locale]

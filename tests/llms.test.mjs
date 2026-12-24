@@ -178,3 +178,42 @@ test('paused, broken module, partial write and incomplete output all retain the 
     f.fallback()
   }
 })
+
+function sourceFixture(t, ids) {
+  const f = fixture(t, [heart, 'part-one'])
+  const key = 'dist/.well-known/ard.json'
+  const ard = JSON.parse(f.read(key))
+  ard.entries[1].data.identifier = ids.length > 1 ? ids.map(id => 'CBETA ' + id) : 'CBETA ' + ids[0]
+  f.write(key, JSON.stringify(ard))
+  const parts = f.books.filter(b => b.path.endsWith('/part-one'))
+  for (const book of parts) {
+    const file = 'documents' + book.path + '.html'
+    const html = f.read('dist/' + file).replace(book.teiId, ids.join(' '))
+    f.pages.set(file, html)
+    f.write('dist/' + file, html)
+    book.teiId = ids.at(-1)
+    if (ids.length > 1) book.sourceParts = ids.map(teiId => ({ teiId }))
+  }
+  return { f, key, ard, parts }
+}
+
+test('preserve uppercase CBETA suffix and reject malformed source number', t => {
+  const { f } = sourceFixture(t, ['T19n1022A'])
+  f.run()
+  assert.equal(f.read('dist/llms.txt').split('T19n1022A').length, 3)
+  sourceFixture(t, ['T19n1022AA']).f.fallback()
+})
+
+test('show both identifiers and reject incomplete ARD or mismatched source order', t => {
+  const ids = ['T20n1161', 'T12n0325']
+  const { f } = sourceFixture(t, ids)
+  f.run()
+  assert.equal(f.read('dist/llms.txt').split(ids.join('、')).length, 3)
+  const incomplete = sourceFixture(t, ids)
+  incomplete.ard.entries[1].data.identifier.pop()
+  incomplete.f.write(incomplete.key, JSON.stringify(incomplete.ard))
+  incomplete.f.fallback()
+  const mismatch = sourceFixture(t, ids)
+  mismatch.parts[1].sourceParts.reverse()
+  mismatch.f.fallback()
+})
