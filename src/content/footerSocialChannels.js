@@ -13,8 +13,8 @@ export const FOOTER_SOCIAL_CHANNELS = Object.freeze([
     Object.freeze({
         id: 'line',
         name: 'LINE',
-        group: 'https://line.me/ti/g/LC2rUUw-NH',
-        contact: 'https://line.me/ti/p/7JtyLgmLgH',
+        group: 'https://line.me/ti/g/d6uL3kS94B',
+        contact: 'https://line.me/ti/p/Qbfv-hkDeF',
     }),
     Object.freeze({
         id: 'telegram',
