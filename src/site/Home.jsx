@@ -24,8 +24,8 @@ import {
   NotebookPen,
 } from 'lucide-react'
 import { ActionLink, ArrowLink, Daylight, LanguageLinks, SectionTitle } from './SiteFrame.jsx'
-import { editions, readingEntryTitle, readingPathFor } from './edition.js'
-import { useSite } from './SiteContext.js'
+import { readingEntryTitle, readingPathFor } from './editionShared.js'
+import { useReadings, useSite } from './SiteContext.js'
 import ProductDemo, { TabaoWelcome } from './ProductDemo.jsx'
 import TimedTabs from './TimedTabs.jsx'
 import './home.css'
@@ -552,11 +552,11 @@ function Capabilities() {
     [
       BookOpen,
       tx('經典原文', '经典原文'),
-      tx(
+      bookPath ? tx(
         '連續閱讀玄奘譯《心經》，按經句回查 CBETA 的冊頁與行號。',
         '连续阅读玄奘译《心经》，按经句核对 CBETA 的册页与行号。'
-      ),
-      bookPath,
+      ) : tx('在閱讀專區選擇經典，核對譯本與出處。', '在阅读专区选择经典，核对译本和出处。'),
+      bookPath || libraryPath,
     ],
     [
       MessageCircle,
@@ -659,6 +659,7 @@ function Capabilities() {
 }
 
 function ReadingDirectory() {
+  const { editions } = useReadings()
   const { locale, tx } = useSite()
   return (
     <section id="reading-directory" className="home-directory" aria-labelledby="directory-title">
@@ -687,7 +688,7 @@ function ReadingDirectory() {
 }
 
 export default function Home() {
-  const { tx } = useSite()
+  const { tx, heart } = useSite()
   const isRoot = useLocation().pathname === '/'
   const heading = isRoot ? tx('汝塔經典閱讀', '汝塔经典阅读') : tx('遇見汝塔', '遇见汝塔')
   return (
@@ -718,7 +719,7 @@ export default function Home() {
             </p>
           )}
         </div>
-        <ProductDemo />
+        {heart && <ProductDemo />}
       </section>
       {isRoot && <ReadingDirectory />}
       <ScrollStory />

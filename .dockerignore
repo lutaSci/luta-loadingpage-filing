@@ -10,5 +10,5 @@ output/playwright
 .idea
 tmp
 *.local
-
-
+dist-website
+dist-website-ssr

@@ -1,4 +1,4 @@
-import { quoteId } from './edition.js'
+import { quoteId } from './editionShared.js'
 
 // The Heart Sutra has a custom notes layout; the other editions carry these links in their questions.
 export function citationQuestions(edition) {

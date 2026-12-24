@@ -11,7 +11,7 @@ import { config } from '../config/index.js'
 import { observeDownloadOption } from './downloadOptionVisibility.js'
 import { useSite } from './SiteContext.js'
 import { trackReaderUse } from '../lib/analytics.js'
-import { tabaoEntry, sutra } from './edition.js'
+import { tabaoEntry } from './editionShared.js'
 
 const analyticsContext = { download_path: 'dialog' }
 
@@ -200,7 +200,7 @@ export default function DownloadDialog({ handoff, region, close, seen }) {
           <a
             className="site-action"
             href={nativeLink}
-            onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? sutra.id : undefined))}
+            onClick={() => trackReaderUse('app_open_clicked', editionId || (quote ? 'T0251' : undefined))}
           >
             {viaTabao
               ? tx('在汝塔 App 開啟塔寶', '在汝塔 App 打开塔宝')

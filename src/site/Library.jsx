@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, ChevronRight, Search, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
-import { useSite } from './SiteContext.js'
-import { editions as bookEditions, hasStoredProgress, loadEdition, readProgress, readingEntryTitle } from './edition.js'
+import { useReadings, useSite } from './SiteContext.js'
+import { hasStoredProgress, readProgress, readingEntryTitle } from './editionShared.js'
 import CatalogCover from './CatalogCover.jsx'
 import LibraryTypeFilter from './LibraryTypeFilter.jsx'
 import { catalogSearchIndex, libraryBookType, libraryResults, parentTitle } from './librarySearch.js'
 import './reading.css'
 
 function LibraryBook({ edition: sutra, onParent }) {
+  const { loadEdition } = useReadings()
   const { tx } = useSite()
   const simplified = sutra.locale === 'zh-cn'
   const parent = parentTitle(sutra)
@@ -38,7 +39,7 @@ function LibraryBook({ edition: sutra, onParent }) {
       window.removeEventListener('pageshow', refresh)
       window.removeEventListener('storage', refresh)
     }
-  }, [sutra, simplified])
+  }, [sutra, simplified, loadEdition])
   return (
     <article className="library-window">
       <a
@@ -110,6 +111,7 @@ function LibraryBook({ edition: sutra, onParent }) {
 }
 
 export default function Library() {
+  const { editions: bookEditions } = useReadings()
   const { tx, locale, libraryPath } = useSite()
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
@@ -125,7 +127,7 @@ export default function Library() {
     if (window.location.hash === '#guides' && bookEditions.some(book => book.locale === locale && book.contentKind === 'guide')) {
       setType('guide')
     }
-  }, [locale])
+  }, [locale, bookEditions])
   const { results, counts } = libraryResults(editions, searchIndex, query, type)
   const types = [
     ['', '全部'], ['full', tx('全經', '全经')], ['chapter', tx('章品選讀', '章品选读')],

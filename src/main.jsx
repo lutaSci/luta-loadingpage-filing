@@ -3,8 +3,8 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './index.css'
-import { editions, libraryPath, loadCatalog, loadEdition, readingPathFor } from './site/edition.js'
-import { BrowserOnly } from './site/SiteContext.js'
+import { libraryPath, readingPathFor } from './site/editionShared.js'
+import { BrowserOnly, ReadingContext } from './site/SiteContext.js'
 import { LanguageProvider } from './contexts/LanguageContext.jsx'
 import { SmartLinkJourneyProvider } from './contexts/SmartLinkJourneyContext.jsx'
 import { PublicPageLanguage, PageLoading } from './components/PublicPageLanguage.jsx'
@@ -25,12 +25,16 @@ async function attachClient() {
   let RootHomepage = lazy(loadRootHomepage)
   let MarketingLanding = lazy(loadPublicSite)
 
-  // Load the decoupled reading catalog in parallel with route chunks so incrementally
-  // published sutras hydrate cleanly without adding a serial pre-hydration waterfall.
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/'
-  const catalogReady = loadCatalog()
-  // Keep the readable document in the browser while the interactive route arrives.
   const prerendered = Boolean(mount.querySelector('.luta-site'))
+  // Vite removes the static catalogue, including the bundled Heart Sutra, in website mode.
+  const readings = import.meta.env.MODE === 'website'
+    ? (await import('./site/websiteSnapshot.js')).clientSnapshot(document, cleanPath, prerendered)
+    : await import('./site/edition.js')
+  // Never replace an intact server document with an unrelated client fallback.
+  if (!readings) return
+  const { editions, loadEdition } = readings
+  const catalogReady = readings.loadCatalog?.()
   if (prerendered) {
     if (cleanPath === '/') {
       const [rootMod] = await Promise.all([loadRootHomepage(), catalogReady])
@@ -47,37 +51,39 @@ async function attachClient() {
 
   const app = (
     <StrictMode>
-      <LanguageProvider>
-        <Router>
-          <PublicPageLanguage />
-          <SmartLinkJourneyProvider>
-            <Suspense fallback={<PageLoading />}>
-              {/* Commit the destination page before starting a native handoff so
-                  returning from a store does not restore an unloaded route. */}
-              <BrowserOnly><MobileAppHandoff /></BrowserOnly>
-              <Routes>
-                <Route path="/" element={<RootHomepage />} />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="/tw/privacy" element={<TaiwanLegal documentType="privacy" />} />
-                <Route path="/tw/terms" element={<TaiwanLegal documentType="terms" />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/install" element={<SmartLinkInstallEntry />} />
-                <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
-                <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
-                {['zh-tw', 'zh-cn'].map(locale => <Route key={locale} path={readingPathFor(libraryPath, locale)} element={<MarketingLanding locale={locale} page="library" />} />)}
-                {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale={edition.locale} page="reader" />} />)}
-                <Route path="/global/zh-tw/sutras/:slug" element={<MarketingLanding locale="zh-tw" page="reader" />} />
-                <Route path="/global/zh-cn/sutras/:slug" element={<MarketingLanding locale="zh-cn" page="reader" />} />
-                <Route path="/global/en" element={<RetiredMarketingLocaleRedirect />} />
-                <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
-                <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />
-              </Routes>
-              <BrowserOnly><MeasurementConsentBanner /></BrowserOnly>
-            </Suspense>
-          </SmartLinkJourneyProvider>
-        </Router>
-      </LanguageProvider>
+      <ReadingContext.Provider value={readings}>
+        <LanguageProvider>
+          <Router>
+            <PublicPageLanguage />
+            <SmartLinkJourneyProvider>
+              <Suspense fallback={<PageLoading />}>
+                {/* Commit the destination page before starting a native handoff so
+                    returning from a store does not restore an unloaded route. */}
+                <BrowserOnly><MobileAppHandoff /></BrowserOnly>
+                <Routes>
+                  <Route path="/" element={<RootHomepage />} />
+                  <Route path="/privacy" element={<Privacy />} />
+                  <Route path="/terms" element={<Terms />} />
+                  <Route path="/tw/privacy" element={<TaiwanLegal documentType="privacy" />} />
+                  <Route path="/tw/terms" element={<TaiwanLegal documentType="terms" />} />
+                  <Route path="/contact" element={<Contact />} />
+                  <Route path="/install" element={<SmartLinkInstallEntry />} />
+                  <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
+                  <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
+                  {['zh-tw', 'zh-cn'].map(locale => <Route key={locale} path={readingPathFor(libraryPath, locale)} element={<MarketingLanding locale={locale} page="library" />} />)}
+                  {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale={edition.locale} page="reader" />} />)}
+                  <Route path="/global/zh-tw/sutras/:slug" element={<MarketingLanding locale="zh-tw" page="reader" />} />
+                  <Route path="/global/zh-cn/sutras/:slug" element={<MarketingLanding locale="zh-cn" page="reader" />} />
+                  <Route path="/global/en" element={<RetiredMarketingLocaleRedirect />} />
+                  <Route path="/global/ja" element={<RetiredMarketingLocaleRedirect />} />
+                  <Route path="/global/ko" element={<RetiredMarketingLocaleRedirect />} />
+                </Routes>
+                <BrowserOnly><MeasurementConsentBanner /></BrowserOnly>
+              </Suspense>
+            </SmartLinkJourneyProvider>
+          </Router>
+        </LanguageProvider>
+      </ReadingContext.Provider>
     </StrictMode>
   )
   if (prerendered) hydrateRoot(mount, app)

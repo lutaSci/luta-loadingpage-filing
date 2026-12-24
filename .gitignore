@@ -25,3 +25,5 @@ output/playwright/
 *.njsproj
 *.sln
 *.sw?
+dist-website
+dist-website-ssr
