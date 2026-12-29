@@ -11,7 +11,7 @@ import { catalogSearchIndex, libraryBookType, libraryResults, parentTitle } from
 import { guideSummaries } from './guideSummary.js'
 import './reading.css'
 
-function LibraryBook({ edition: sutra, onParent }) {
+function LibraryBook({ edition: sutra, onParent, loading }) {
   const { loadEdition } = useReadings()
   const { tx } = useSite()
   const simplified = sutra.locale === 'zh-cn'
@@ -44,16 +44,17 @@ function LibraryBook({ edition: sutra, onParent }) {
   }, [sutra, simplified, loadEdition])
   return (
     <article className="library-window">
-      <a
-        className="library-photo"
-        href={bookPath}
-        aria-label={sutra.contentKind === 'chapter' || sutra.contentKind === 'sutra' || (sutra.motherTitle && sutra.contentKind !== 'dharani' && sutra.titleBrackets !== 'book')
-          ? tx('閱讀', '阅读') + readingEntryTitle(sutra, sutra.title) : cover
-          ? `${cover.category} · ${cover.shortName}｜${readLabel}`
-          : `${tx('閱讀', '阅读')}《${sutra.title}》`}
-      >
-        <CatalogCover edition={sutra} simplified={simplified} />
-      </a>
+      <div className="library-art">
+        <a
+          className="library-photo"
+          href={bookPath}
+          aria-label={sutra.contentKind === 'chapter' || sutra.contentKind === 'sutra' || (sutra.motherTitle && sutra.contentKind !== 'dharani' && sutra.titleBrackets !== 'book')
+            ? tx('閱讀', '阅读') + readingEntryTitle(sutra, sutra.title) : cover
+            ? `${cover.category} · ${cover.shortName}｜${readLabel}`
+            : `${tx('閱讀', '阅读')}《${sutra.title}》`}
+        />
+        <CatalogCover loading={loading} edition={sutra} simplified={simplified} />
+      </div>
       <div className="library-info">
         <span className="site-chip">CBETA · {sutra.sourceParts?.map(part => part.id).join(' / ') || sutra.id}</span>
         <h2>{sutra.title}</h2>
@@ -315,7 +316,9 @@ export default function Library() {
           <span>共 {books.length} 篇</span>
         </div>
       )}
-      {books.map(edition => <LibraryBook key={edition.path} edition={edition} onParent={search} />)}
+      {books.map((edition, i) => (
+        <LibraryBook key={edition.path} edition={edition} onParent={search} loading={i < 2 ? 'eager' : 'lazy'} />
+      ))}
       <section className="library-guide">
         <h2>{tx('下次怎麼接著讀？', '下次怎么接着读？')}</h2>
         <p>{tx('閱讀進度儲存在目前的瀏覽器。用同一台裝置和瀏覽器回到這裡，點「繼續閱讀」即可回到上次的段落。想把某句留給自己或分享給朋友，可以點選那一句，再從「⋯」複製經句連結。', '阅读进度保存在目前的浏览器。用同一台设备和浏览器回到这里，点「继续阅读」即可回到上次的段落。想把某句留给自己或分享给朋友，可以点击那一句，再从「⋯」复制经句链接。')}</p>

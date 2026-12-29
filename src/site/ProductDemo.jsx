@@ -56,7 +56,7 @@ function BookResult() {
   const title = tx(sutra.title, sutra.resources?.simplified?.title || sutra.title)
   return (
     <a className="demo-book" href={bookPath} aria-description={tx('線上閱讀全文', '在线阅读全文')}>
-      <CatalogCover edition={sutra} simplified={locale === 'zh-cn'} />
+      <CatalogCover compact edition={sutra} simplified={locale === 'zh-cn'} />
       <div>
         <strong>{title}</strong>
         <small>{sutra.translatorName}</small>

@@ -373,7 +373,9 @@ for (const book of books) {
     await page.goto('/global/zh-cn/sutras')
     const card = page.locator('.library-window').filter({ has: page.locator(`a[href="${book.path.replace('zh-tw', 'zh-cn')}"]`) })
     await expect(card.locator('.library-actions > a').first()).toHaveAttribute('href', book.path.replace('zh-tw', 'zh-cn') + '#' + middle.id)
-    expect(await card.locator('img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true)
+    // A cover outside the viewport may still be waiting for native lazy loading.
+    await card.scrollIntoViewIfNeeded()
+    await expect.poll(() => card.locator('img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true)
     await card.locator('.library-actions > a').first().click()
     await ready(page)
     await page.locator('.script-switch').click()
