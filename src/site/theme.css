@@ -360,7 +360,8 @@
   object-fit: cover;
   opacity: 0.35;
 }
-.catalog-cover > span {
+.catalog-cover > span,
+.cover-face > span {
   position: absolute;
   inset: 0 auto auto 0;
   color: white;
@@ -389,6 +390,63 @@
 .catalog-cover b:has(> span:nth-child(6)) span:first-child {
   font-size: 2em;
 }
+.cover-face {
+  position: relative;
+  display: block;
+  height: 100%;
+  font-style: normal;
+}
+.catalog-cover[data-cover-state="waiting"] .cover-face { opacity: 0; }
+.catalog-cover[data-cover-state]::before,
+.catalog-cover[data-cover-state="waiting"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.catalog-cover[data-cover-state]::before {
+  background: linear-gradient(126deg, #fbf6eb 2%, #f0e7d6 39%, #f7f1e6 79%, #f1e7db);
+}
+.catalog-cover[data-cover-state="waiting"]::after {
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 26%, #ffffff2e 38%, #fffffce6 50%, #fffefa52 60%, transparent 74%);
+  animation: cover-shimmer 1.85s linear 250ms 2;
+}
+@keyframes cover-shimmer {
+  0% { transform: translateX(-98%); opacity: 0; }
+  12.5%, 87.5% { opacity: 1; }
+  100% { transform: translateX(98%); opacity: 0; }
+}
+.catalog-cover[data-cover-state="ready"]::before { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-cover[data-cover-state="ready"]::before,
+  .catalog-cover[data-cover-state="ready"] .cover-face { transition: opacity 300ms ease-in-out; }
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .catalog-cover[data-cover-state="waiting"]::after { display: none; }
+}
+@media (scripting: none) {
+  .catalog-cover[data-cover-state="waiting"]::before { display: none; }
+  .catalog-cover[data-cover-state="waiting"] .cover-face { opacity: 1; }
+}
+.luta-site .cover-retry {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: #795c39;
+  font-size: 14px;
+  background: linear-gradient(137deg, #fffcf4, #f7f2e8 62%, #faf5eb);
+}
+.cover-placeholder { position: absolute; inset: 0; margin: auto; }
+.cover-placeholder, .cover-retry svg { width: 30%; height: auto; color: #ae946b; stroke-width: 1.35; }
+.luta-site .cover-retry:focus-visible { outline-offset: -4px; }
 .site-chip {
   display: inline-flex;
   align-items: center;

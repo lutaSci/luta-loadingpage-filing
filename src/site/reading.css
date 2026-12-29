@@ -168,6 +168,11 @@
   grid-template-columns: 0.86fr 1.14fr;
   gap: 0;
 }
+.library-art {
+  display: grid;
+  place-items: center;
+}
+.library-art > * { grid-area: 1 / 1; }
 .library-photo {
   display: grid;
   place-items: center;
@@ -178,7 +183,8 @@
   max-height: 395px;
   border-radius: 18px;
 }
-.library-photo .catalog-cover {
+.library-art .catalog-cover {
+  pointer-events: none;
   width: min(160px, 65%);
   box-shadow:
     0 14px 35px #60401f17,
@@ -1071,7 +1077,7 @@
     height: 170px;
     min-height: 0;
   }
-  .library-photo .catalog-cover {
+  .library-art .catalog-cover {
     width: 94px;
   }
   .library-info {

@@ -150,3 +150,28 @@ test('HEAD and readiness check the public service and never accept a missing dir
   assert.equal((await get('/healthz')).status, 200)
   assert.equal((await get(heart, { method: 'POST' })).status, 405)
 })
+
+test('both scripts share thumbnails by published art, with lazy loading beyond the first two books', async t => {
+  const { data, get } = await start(t)
+  const cdn = 'https://static.lutaai.co/website-reading/media/'
+  const diamond = data.catalog.find(book => book.pageId === 'diamond-sutra')
+  diamond.resources.catalog.cover = cdn + '9c509aa2c6b68a8d703cbb8f321d1831765a8dd646cbe380a81522a54393a13a.png'
+  for (const locale of ['zh-cn', 'zh-tw']) {
+    const home = (await (await get('/global/' + locale)).text()).split('id="reading-directory"')[1].split('</section>')[0]
+    const shelf = await (await get('/global/' + locale + '/sutras')).text()
+    const images = [...shelf.matchAll(/class="catalog-cover".*?(<img [^>]+>)/gs)].map(m => m[1])
+    assert.equal(images.length, data.catalog.length)
+    for (const [i, image] of images.entries()) {
+      assert.equal(image.includes('loading="lazy"'), i >= 2)
+      if (i < 2) {
+        const src = image.match(/src="([^"]+)"/)[1]
+        assert.match(src, /^\/assets\/.+\.webp$/)
+        assert.ok(home.includes(src))
+      }
+    }
+  }
+  data.revision++
+  const changed = cdn + 'a'.repeat(64) + '.png'
+  diamond.resources.catalog.cover = changed
+  assert.ok((await (await get(library)).text()).includes('src="' + changed + '"'))
+})

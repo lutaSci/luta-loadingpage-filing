@@ -143,7 +143,7 @@ export function ReadingDirectory({ playing, setPlaying }) {
           return (
             <li key={slug} id={'book-' + slug}>
               <div className="volume">
-                <CatalogCover edition={book} simplified={locale === 'zh-cn'} />
+                <CatalogCover loading="eager" edition={book} simplified={locale === 'zh-cn'} />
                 <div className="detail">
                   <h3><a href={book.path}>{title}</a></h3>
                   <p>{tx(tw, cn)}</p>
