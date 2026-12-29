@@ -95,6 +95,12 @@ test('rebirth: template geometry, notes, contents and entrances match the existi
     const html = await (await page.request.get(path)).text()
     expect(html.match(/id="site-book-links"/g)).toHaveLength(1)
     expect(html.slice(html.indexOf('<header'), html.indexOf('</header>'))).toContain(`href="${slug}"`)
-    expect(html.slice(html.indexOf('<footer'))).toContain(`href="${slug}"`)
+    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'))
+    if (path === '/global/zh-tw') {
+      expect(footer).not.toContain(`href="${slug}"`)
+      expect(footer).toContain('class="footer-more" href="/global/zh-tw/sutras"')
+    } else {
+      expect(footer).toContain(`href="${slug}"`)
+    }
   }
 })

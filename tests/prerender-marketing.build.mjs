@@ -24,14 +24,16 @@ test('the first HTTP document contains localized marketing content and resolvabl
         assert.ok(html.includes(`rel="canonical" href="${MARKETING_ORIGIN}${pathname}"`))
         assert.match(html, /<main[^>]*>[\s\S]*<h1\b/)
         assert.equal(html.match(/<h1\b/g)?.length, 1, pathname)
-        const heading = pathname === '/' ? ['汝塔經典閱讀', '汝塔经典阅读'] : ['遇見汝塔', '遇见汝塔']
+        const heading = ['汝塔經典閱讀', '汝塔经典阅读']
         assert.ok(html.includes(`<h1 aria-label="${heading[locale === 'zh-tw' ? 0 : 1]}"`))
         assert.match(html, /<a href="#download-app" aria-haspopup="dialog" class="site-action">/)
         const firstTap = html.match(/<div id="download-app"[\s\S]*?<\/div>\s*<p class="download-fallback-status"/)?.[0]
         assert.ok(firstTap?.includes('https://apps.apple.com/app/id6778084383'))
         assert.ok(firstTap.includes('https://play.google.com/store/apps/details?id=com.luta.reader'))
         const readingEntry = html.match(/<section[^>]*id="try-reading"[^>]*>([\s\S]*?)<\/section>/)?.[1]
-        assert.ok(readingEntry?.includes(locale === 'zh-tw' ? '選一部經典，從第一句讀起。' : '选一部经典，从第一句读起。'))
+        assert.ok(readingEntry?.includes(locale === 'zh-tw' ? '開始今天的修學。' : '开始今天的修学。'))
+        assert.ok(readingEntry.includes('href="#download-app"'))
+        assert.ok(readingEntry.includes(locale === 'zh-tw' ? '線上閱讀經典' : '在线阅读经典'))
         assert.ok(readingEntry.includes(`href="/global/${locale}/sutras"`))
         assert.ok(readingEntry.includes('turning-page-840.png'))
         assert.ok(html.includes(`href="/global/${locale}/sutras/heart-sutra"`))
@@ -66,7 +68,7 @@ test('the first HTTP document contains localized marketing content and resolvabl
     }
 })
 
-test('root documents offer both languages and all published editions before JavaScript', async () => {
+test('homepages offer both languages, three picks and access to the full library before JavaScript', async () => {
     const sitemap = await load('sitemap.xml')
     const urls = { 'zh-TW': '/global/zh-tw', 'zh-CN': '/global/zh-cn', 'x-default': '/' }
     for (const path of Object.values(urls)) {
@@ -82,14 +84,21 @@ test('root documents offer both languages and all published editions before Java
                 assert.ok(html.includes(`hreflang="${lang}" href="${MARKETING_ORIGIN}${path}"`))
             }
         }
-        assert.doesNotMatch(home, /id="reading-directory"/)
         assert.notEqual(home.match(/<title>(.*?)<\/title>/)[1], entry.match(/<title>(.*?)<\/title>/)[1])
-        const languages = entry.match(/<nav class="home-languages".*?<\/nav>/s)?.[0]
-        for (const lang of ['zh-tw', 'zh-cn']) assert.ok(languages?.includes(`href="/global/${lang}"`))
-        const directory = entry.match(/<section id="reading-directory".*?<\/section>/s)?.[0]
-        for (const book of editions) {
-            assert.ok(directory?.includes(`href="${book.path}"`), book.path)
-            if (book.locale === locale) assert.ok(directory.includes(book.introduction))
+        for (const html of [entry, home]) {
+            const languages = html.match(/<nav class="home-languages".*?<\/nav>/s)?.[0]
+            for (const lang of ['zh-tw', 'zh-cn']) assert.ok(languages?.includes(`href="/global/${lang}"`))
+            const directory = html.match(/<section id="reading-directory".*?<\/section>/s)?.[0]
+            assert.ok(directory?.includes(`href="/global/${locale}/sutras"`))
+            assert.deepEqual([...directory.matchAll(/<h3><a href="([^"]+)"/g)].map(m => m[1]),
+                ['heart-sutra', 'diamond-sutra', 'great-compassion-dharani'].map(slug => `/global/${locale}/sutras/${slug}`))
+            assert.equal((directory.match(/class="listen"/g) || []).length, 2)
+            assert.doesNotMatch(directory, /<audio/)
+        }
+        const library = await load(`documents/global/${locale}/sutras.html`)
+        for (const book of editions.filter(b => b.locale === locale)) {
+            assert.ok(library.includes(`href="${book.path}"`), book.path)
+            assert.ok(library.includes(book.introduction), book.path)
         }
     }
 })

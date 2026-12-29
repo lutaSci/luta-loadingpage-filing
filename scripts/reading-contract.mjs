@@ -115,7 +115,10 @@ export function validateEntrances(document, pagePath) {
   assert.deepEqual(hrefs(header), [...featured, ...featured], 'missing header/footer entry or unexpected featured book')
   const allowed = new Set(editions.map(book => book.path))
   assert.ok(hrefs(footer).every(path => allowed.has(path)), 'missing header/footer entry or unpublished book')
-  assert.deepEqual(hrefs(footer.slice(0, footer.indexOf('</div>'))), books.map(book => book.path), 'missing header/footer entry or unpublished book')
+  const home = document.includes('data-page="home"')
+  const expected = home ? featured.slice(0, 5) : books.map(book => book.path)
+  assert.deepEqual(hrefs(footer.slice(0, footer.indexOf('</div>'))), expected, 'missing header/footer entry or unpublished book')
+  if (home) assert.ok(footer.includes('class="footer-more" href="' + library + '"'), 'missing more readings entry')
 }
 
 export async function checkReadings() {

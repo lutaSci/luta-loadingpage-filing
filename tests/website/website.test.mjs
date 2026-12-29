@@ -18,7 +18,16 @@ test('SSR, metadata, compatible JSON and discovery use one published revision', 
     assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '"'))
     assert.ok(html.includes('hreflang="x-default"'))
     assert.doesNotMatch(html, /<meta[^>]*noindex|<!--\$!-->/)
-    if (path === '/') for (const url of paths) assert.ok(html.includes('href="' + url + '"'))
+    if (path === '/' || /^\/global\/zh-(tw|cn)$/.test(path)) {
+      const locale = path.split('/')[2] || 'zh-tw'
+      const directory = html.match(/<section id="reading-directory".*?<\/section>/s)?.[0]
+      assert.equal((directory.match(/<h3>/g) || []).length, 3)
+      assert.ok(directory.includes('href="/global/' + locale + '/sutras"'))
+      assert.ok(html.includes('class="footer-more" href="/global/' + locale + '/sutras"'))
+    }
+    if (path.endsWith('/sutras')) {
+      for (const url of paths.filter(url => url.startsWith(path + '/'))) assert.ok(html.includes('href="' + url + '"'))
+    }
     if (path.endsWith('heart-sutra')) {
       assert.ok(html.includes('<meta name="reading-revision" content="' + 'a'.repeat(64) + '"'))
       assert.equal((html.match(/data-sutra-paragraph/g) || []).length, 7)
