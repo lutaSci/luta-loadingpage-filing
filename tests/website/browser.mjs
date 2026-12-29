@@ -38,13 +38,41 @@ async function open(t, width, javaScriptEnabled = true) {
 }
 
 for (const width of [390, 1280]) {
+  test('home keeps both reading menus and gates count instructions at width ' + width, async t => {
+    const { page, origin, data, errors } = await open(t, width)
+    const pageId = 'beginner-sutra-reading-guide'
+    data.catalog.push({
+      pageId, path: library + '/' + pageId, locale: 'zh-tw', contentKind: 'guide',
+      title: 'Fixture', seo: { title: 'Fixture', description: 'Fixture' }, localized: { 'zh-cn': {} },
+    })
+    await page.goto(origin + '/global/zh-tw')
+    await page.getByRole('button', { name: '僅必要', exact: true }).click()
+    assert.equal(await page.locator('.footer-picks .footer-more').getAttribute('href'), library)
+    assert.equal(await page.locator('.footer-guides .footer-more').getAttribute('href'), library + '#guides')
+    assert.equal(await page.locator('#download-options').count(), 1)
+    const button = page.locator('#features #reading-tip')
+    const copy = page.locator('#count-copy')
+    if (process.env.VITE_SEO_PREVIEW === '1') {
+      await button.click()
+      assert.equal(await button.getAttribute('aria-expanded'), 'true')
+      assert.equal(await copy.isVisible(), true)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await button.click()
+      assert.equal(await copy.isVisible(), false)
+    } else {
+      assert.equal(await button.count(), 0)
+      assert.equal(await copy.count(), 0)
+    }
+    assert.deepEqual(errors, [])
+  })
+
   test('hydrate, search, open and switch scripts from a single revision at width ' + width, async t => {
     const { page, origin, data, errors, json } = await open(t, width)
     await page.goto(origin + '/')
     await page.getByRole('button', { name: '僅必要', exact: true }).click()
     assert.equal(await page.locator('#reading-directory h3 a').count(), 3)
     assert.equal(await page.locator('.footer-picks a').count(), 6)
-    assert.equal(await page.locator('.footer-more').getAttribute('href'), library)
+    assert.equal(await page.locator('.footer-picks .footer-more').getAttribute('href'), library)
     assert.equal(await page.locator('#try-reading .secondary').getAttribute('href'), library)
     if (width < 500) {
       await page.locator('.site-menu-button').click()
@@ -146,6 +174,30 @@ test('homepage audio uses the reader revision on demand, with a safe link on a m
   await link.waitFor()
   assert.equal(await link.getAttribute('href'), '/global/zh-cn/sutras/diamond-sutra#listen')
   assert.equal(await page.locator('.recording audio').count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('one click retries failed audio when paused is false', async t => {
+  const { page, origin, data, errors } = await open(t, 390)
+  const url = origin + data.books['heart-sutra'].audio.src
+  await page.route(url, route => route.abort(), { times: 1 })
+  await page.goto(origin + heart)
+  await page.getByRole('button', { name: '僅必要', exact: true }).click()
+  await page.locator('#listen').click()
+  await page.locator('.reading-player [role=status]').waitFor()
+
+  // WebKit can leave paused false after a failed initial load.
+  const audio = page.locator('audio')
+  await audio.evaluate(el => Object.defineProperty(el, 'paused', { configurable: true, value: false }))
+  await Promise.all([
+    page.waitForRequest(url),
+    page.getByRole('button', { name: '播放朗讀' }).click(),
+  ])
+  await audio.evaluate(el => delete el.paused)
+  await page.waitForFunction(() => {
+    const el = document.querySelector('audio')
+    return !el.paused && el.currentTime > 0
+  })
   assert.deepEqual(errors, [])
 })
 

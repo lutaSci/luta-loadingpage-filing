@@ -614,7 +614,38 @@ function FeatureSample({ index }) {
   )
 }
 
+function CountInstructions({ open }) {
+  const { tx } = useSite()
+  return (
+    <div id="count-copy" hidden={!open}>
+      <strong>{tx('持咒與念佛，怎麼用塔寶計數？', '持咒和念佛，怎样用塔宝计数？')}</strong>
+      <div>
+        <h4>{tx('開始與接續', '开始与接续')}</h4>
+        <p>{tx(
+          <>在塔寶選「<strong>現在開始計數</strong>」，用「點按」，每念完一遍點一下。多按了就選「減一遍」。<strong>中途回來</strong>，先核對暫存，確認是同一筆再接著念。</>,
+          <>在塔宝选“<strong>现在开始计数</strong>”，用“点按”，每念完一遍点一下。多按了就选“撤回一遍”。<strong>中途回来</strong>，先核对暂存，确认是同一笔再接着念。</>
+        )}</p>
+      </div>
+      <div>
+        <h4>{tx('念完後補記', '念完后补记')}</h4>
+        <p>{tx(
+          <><strong>已經念完</strong>，先查當日紀錄。若還沒記，選「記下已念的遍數」，說出或輸入功課和遍數。若塔寶問起已有的紀錄，同一次就不用新增。若是另一次，請告訴塔寶。看到確認卡後，核對卡片上的日期、功課和遍數，再點「記下這一項」。若提示智慧珠不足，依畫面提示處理後回到原卡片。</>,
+          <><strong>已经念完</strong>，先查当天的记录。若还没记，选“记下已念的遍数”，说出或输入功课和遍数。如果塔宝问起已有的记录，同一次就不用新增。如果是另一次，请告诉塔宝。看到确认卡后，核对卡片上的日期、功课和遍数，再点“记下这一项”。若提示智慧珠不足，按提示处理后回到原卡片。</>
+        )}</p>
+      </div>
+      <div>
+        <h4>{tx('核對與儲存', '核对与保存')}</h4>
+        <p>{tx(
+          <>點按計數後，選「<strong>結束並核對</strong>」，核對功課、日期和遍數，再點「<strong>儲存紀錄</strong>」。「已記下」可能只存在本機，請到「修學日曆」查當日紀錄。若顯示「已儲存在本機」，恢復連線後如有「重新載入」，點一次再核對。結果不明時先查紀錄，確定儲存失敗才重試，以免重複。</>,
+          <>点按计数后，选“<strong>结束并核对</strong>”，核对功课、日期和遍数，再点“<strong>保存记录</strong>”。“已记下”可能只保存在本机，请到“修学日历”查当天的记录。若显示“已保存在本机”，恢复网络后如有“重新加载”，点一次再核对。结果不明时先查记录，确定保存失败才重试，以免重复。</>
+        )}</p>
+      </div>
+    </div>
+  )
+}
+
 function Capabilities() {
+  const [countOpen, setCountOpen] = useState(false)
   const { tx, bookPath, libraryPath } = useSite()
   const { pathname } = useLocation()
   const question = tx('汝塔能幫我做什麼？', '汝塔能帮我做什么？')
@@ -698,6 +729,15 @@ function Capabilities() {
           )
         })}
       </ul>
+      {import.meta.env.VITE_SEO_PREVIEW === '1' && (
+        <div className="count-instructions">
+          <button id="reading-tip" type="button" aria-controls="count-copy" aria-expanded={countOpen}
+            onClick={() => setCountOpen(open => !open)}>
+            {tx('計數說明', '计数说明')}
+          </button>
+          <CountInstructions open={countOpen} />
+        </div>
+      )}
       <ArrowLink href={libraryPath}>{tx('前往閱讀專區', '前往阅读专区')}</ArrowLink>
       <script type="application/ld+json">
         {JSON.stringify({

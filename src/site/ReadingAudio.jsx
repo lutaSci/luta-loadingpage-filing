@@ -26,7 +26,7 @@ export default function ReadingAudio({ ref, edition, onProgress }) {
   }
   function toggle(id) {
     const el = node.current
-    if (range?.id === id && !el.paused) {
+    if (!error && range?.id === id && !el.paused) {
       el.pause()
       return
     }

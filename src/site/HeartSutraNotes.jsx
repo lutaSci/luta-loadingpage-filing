@@ -1,3 +1,4 @@
+import { AggregatesTip } from './ReadingTips.jsx'
 import { useSite } from './SiteContext.js'
 import { ArrowRight, ArrowUpRight, ExternalLink, Plus } from 'lucide-react'
 import { ActionLink, ArrowLink } from './SiteFrame.jsx'
@@ -30,6 +31,7 @@ export default function HeartSutraNotes({ simplified, edition: sutra, citations,
         <blockquote>{aggregates.quote}</blockquote>
         {plain(aggregates)}
         <p>{tx('五蘊指色、受、想、行、識。「照見五蘊皆空」見於玄奘譯《心經》第一段。第二段先說色與空的關係，再說「受、想、行、識，亦復如是」。', '五蕴指色、受、想、行、识。「照见五蕴皆空」见于玄奘译《心经》第一段。第二段先说色与空的关系，再说「受、想、行、识，亦复如是」。')}</p>
+        <AggregatesTip />
         <div className="note-links">
           <CitationLink question={aggregates} citations={citations} onReturn={onReturn}>{tx('讀', '读')}「{aggregates.quote}」</CitationLink>
           <a href={textSource('0848c06')}>{tx('核對 CBETA 原文 ', '核对 CBETA 原文 ')}<ExternalLink size={14} />

@@ -111,14 +111,16 @@
 .luta-site[data-page='home'] .site-language summary {
   display: inline-flex;
 }
-.luta-site[data-page='home'] .site-footer-inner .footer-picks {
+.luta-site[data-page='home'] .site-footer-inner .footer-home-readings {
   align-items: stretch;
   gap: 10px;
 }
-.luta-site[data-page='home'] .footer-picks nav {
+.luta-site[data-page='home'] :is(.footer-picks, .footer-guides) {
   display: grid;
   row-gap: 10px;
 }
+.luta-site[data-page='home'] .footer-guides { margin-top: 14px; }
+.luta-site[data-page='home'] .footer-guides h2 { grid-column: 1 / -1; }
 .luta-site[data-page='home'] .footer-picks a {
   display: flex;
   align-items: center;
@@ -154,7 +156,7 @@
     gap: 15px 18px;
   }
   .luta-site[data-page='home'] .site-footer-inner > div { gap: 0; }
-  .luta-site[data-page='home'] .site-footer-inner .footer-picks {
+  .luta-site[data-page='home'] .site-footer-inner .footer-home-readings {
     grid-area: books;
     gap: 0;
     border-bottom: 1px solid #e6ebe7;
@@ -172,7 +174,7 @@
     align-items: center;
     min-height: 40px;
   }
-  .luta-site[data-page='home'] .footer-picks nav {
+  .luta-site[data-page='home'] :is(.footer-picks, .footer-guides) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 18px;
   }
@@ -191,7 +193,7 @@
 }
 @media (max-width: 360px) {
   .luta-site[data-page='home'] .site-footer { padding-inline: 16px; }
-  .luta-site[data-page='home'] :is(.site-footer-inner, .footer-picks nav) { column-gap: 12px; }
+  .luta-site[data-page='home'] :is(.site-footer-inner, .footer-picks, .footer-guides) { column-gap: 12px; }
   .luta-site[data-page='home'] .footer-channel a:first-child { min-width: 0; }
   .luta-site[data-page='home'] .site-footer-inner > div:nth-child(2) :is(a, summary) { font-size: 14px; }
 }

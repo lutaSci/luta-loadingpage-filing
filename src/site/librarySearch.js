@@ -17,7 +17,9 @@ export function catalogSearchIndex(editions) {
   for (const book of editions) {
     const slug = book.path.split('/').pop()
     const terms = index.get(slug) || new Set()
-    for (const value of [book.title, book.alternateName, book.motherTitle, book.id, ...(book.aliases || []), ...(parentAliases.get(book.motherTitle) || [])]) {
+    const questions = book.contentKind === 'guide' ? book.topics?.map(([, title]) => title) : []
+    for (const value of [book.resources?.catalog?.shortName, book.resources?.simplified?.shortName,
+      ...(questions || []), book.title, book.alternateName, book.motherTitle, book.id, ...(book.aliases || []), ...(parentAliases.get(book.motherTitle) || [])]) {
       if (value) terms.add(normalize(value))
     }
     index.set(slug, terms)
