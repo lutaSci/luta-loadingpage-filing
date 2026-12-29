@@ -407,8 +407,23 @@ for (const book of books) {
     await page.getByRole('button', { name: '結束朗讀', exact: true }).click()
     const notes = page.locator('.book-notes')
     await notes.scrollIntoViewIfNeeded()
-    await expect(notes.locator('details')).toHaveCount((book.notes?.supplementary.items ?? book.prefaces).length)
-    for (const detail of await notes.locator('details').all()) {
+    if (book.pageId === 'diamond-sutra') {
+      const passages = notes.locator('.verse-tip details')
+      await expect(passages).toHaveCount(1)
+      await expect(passages).toHaveJSProperty('open', false)
+      const summary = passages.locator('summary')
+      await summary.click()
+      await expect(passages).toHaveJSProperty('open', true)
+      await expect(passages.getByRole('link')).toHaveCount(6)
+      await summary.focus()
+      await expect(summary).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(passages).toHaveJSProperty('open', false)
+      await expect(summary).toBeFocused()
+    }
+    const prefaces = notes.locator('details.preface')
+    await expect(prefaces).toHaveCount((book.notes?.supplementary.items ?? book.prefaces).length)
+    for (const detail of await prefaces.all()) {
       await detail.locator('summary').click()
       await expect(detail).toHaveAttribute('open', '')
     }

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 303 435">
+  <defs>
+    <linearGradient id="pool" x2=".4" y2="1">
+      <stop stop-color="#72cabc"/><stop offset=".53" stop-color="#f2fff3"/><stop offset="1" stop-color="#008c91"/>
+    </linearGradient>
+    <radialGradient id="drop" cx=".4" cy=".69" r=".59">
+      <stop stop-color="#93f6dd"/><stop offset=".82" stop-color="#00777c"/><stop offset="1" stop-color="#00484f"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#pool)" d="M0 0h303v435H0z"/>
+  <path fill="none" stroke="#00513e" stroke-width="5" d="M312-6Q164 20 183 155M272 8q-32 80-7 155"/>
+  <path fill="#007855" d="M210 44Q144 34 92 127q60-17 118-83M184 100q-39 24-50 108 47-46 50-108M253 81q-38 46 2 125-9-53-2-125M265 158q-7 56 38 93z"/>
+  <path fill="#459d44" d="M195 64q-6 70 54 92-24-20-54-92M271 8q-1 76 32 87V53zM127 0q6 33-20 78 57-32 64-78z"/>
+  <g fill="none" stroke="#005f68" stroke-width="6">
+    <ellipse cx="190" cy="324" rx="47" ry="12"/>
+    <ellipse cx="190" cy="324" rx="92" ry="29"/>
+    <ellipse cx="190" cy="324" rx="145" ry="54" stroke="white"/>
+  </g>
+  <path fill="url(#drop)" d="M184 154c-3 33-42 64-42 97a46 46 0 0 0 92 0c0-34-43-64-50-97"/>
+  <path fill="none" stroke="white" stroke-width="10" stroke-linecap="round" d="M172 219q-20 27-9 45"/>
+  <circle fill="white" cx="202" cy="274" r="7"/>
+</svg>

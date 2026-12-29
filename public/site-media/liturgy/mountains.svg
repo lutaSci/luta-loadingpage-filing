@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 303 435">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#ecb059"/><stop offset=".54" stop-color="#fff6da"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop stop-color="#fffaf0"/><stop offset=".5" stop-color="#fffaf0" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h303v435H0z"/>
+  <circle cx="204" cy="102" r="51" fill="#db5015"/>
+  <path fill="#fff4cd" d="M94 126q28-4 41-16 12-8 31 6 16 8 62 10zm98-39q44-6 58-21 13-11 32-1l21-4v26z"/>
+  <path fill="#e4a041" d="M0 249l77-60 13 4 38-31 33 35 24-13 45 39 73-82v294H0z"/>
+  <path fill="#af5219" d="M0 263l95 17 39-46 14-4 45-66 25 53 17 5 68 76v137H0z"/>
+  <path fill="#f6c458" d="M193 164l-16 71-54 39 25-44z"/>
+  <path fill="#fff5dc" d="M0 260q107 40 211 3-49 36-211 43zm154 56q99-32 149-65v47z"/>
+  <path fill="#97431a" d="M0 304q72 48 168 23l72-38 19-23 44-37v206H0z"/>
+  <path fill="#51250e" d="M0 326q76 0 143 53l104-41 56-48v145H0z"/>
+  <path fill="url(#mist)" d="M0 0h303v435H0z"/>
+</svg>
