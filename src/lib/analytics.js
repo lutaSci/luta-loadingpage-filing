@@ -698,6 +698,7 @@ export function trackReaderUse(action, edition) {
         || !readerUses.has(action) || (edition !== undefined && !/^[A-Z]\d{4}[a-z]?$/.test(edition))) return false
     return capturePosthogEvent('website_reading_interaction', {
         surface: 'official_website',
+        traffic_purpose: sanitizeApprovedWebsiteValue('traffic_purpose', getTrafficPurpose()),
         page_path: sanitizePagePath(window.location.pathname),
         device_os: resolveWebsiteDeviceOs(detectDevice()),
         ...(edition ? { content_id: edition } : {}),
