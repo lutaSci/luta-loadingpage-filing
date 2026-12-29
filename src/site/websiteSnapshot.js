@@ -61,7 +61,7 @@ export function createSnapshot({ revision, catalog, book }, slug) {
 }
 
 // Use exactly the snapshot that produced this HTML. Fetch a different book
-// only after hydration, for an existing "continue reading" marker in the library.
+// only after hydration, for a library bookmark or a homepage listening request.
 export function clientSnapshot(doc, path, prerendered) {
   if (!prerendered) return createSnapshot({ revision: 0, catalog: [] })
   try {
@@ -72,7 +72,7 @@ export function clientSnapshot(doc, path, prerendered) {
     const slug = path.match(/\/sutras\/([a-z0-9-]+)$/)?.[1]
     if (Boolean(slug) !== Boolean(data.contentRevision)) return null
     const snapshot = createSnapshot(data, slug)
-    if (path.endsWith('/sutras')) {
+    if (!slug) {
       snapshot.loadEdition = async pathname => {
         const entry = snapshot.editions.find(book => book.path === pathname)
         if (!entry) return null

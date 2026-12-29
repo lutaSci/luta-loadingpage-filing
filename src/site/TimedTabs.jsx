@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSite } from './SiteContext.js'
 
 // The fill animation is the clock. Pausing it also pauses the slide, at the same position.
@@ -10,14 +9,34 @@ export default function TimedTabs({
   view,
   selected,
   onSelect,
-  duration,
-  toggleOnActive = false,
-  clockKey,
+  paused,
+  onAdvance,
+  onPause,
 }) {
-  const { motion, tx } = useSite()
+  const { motion } = useSite()
   const [visible, setVisible] = useState(false)
-  const [paused, setPaused] = useState(false)
-  const toggleLabel = (paused ? tx('播放', '播放') : tx('暫停', '暂停')) + label
+  const glass = useRef(null)
+  const previous = useRef(null)
+
+  // Use the actual tab bounds. Across rows and on wrap, avoid sweeping over unrelated labels.
+  useLayoutEffect(() => {
+    const next = glass.current
+    const last = previous.current
+    previous.current = next
+    if (!motion || !last || last === next) return
+    const from = last.getBoundingClientRect()
+    const to = next.getBoundingClientRect()
+    const dx = from.left - to.left
+    const adjacent = from.top === to.top && Math.abs(dx) < 2 * Math.max(from.width, to.width)
+    const start = adjacent
+      ? { transform: `translateX(${dx}px) scaleX(${from.width / to.width})` }
+      : { transform: 'scale(.93)', opacity: 0 }
+    const animation = next.animate([start, { transform: 'none', opacity: 1 }], {
+      duration: adjacent ? 430 : 260,
+      easing: 'cubic-bezier(.22,.8,.25,1)',
+    })
+    return () => animation.cancel()
+  }, [selected, motion])
 
   useEffect(() => {
     if (!motion) return
@@ -55,46 +74,26 @@ export default function TimedTabs({
   }
 
   return (
-    <div className="timed-controls" data-running={visible && !paused} style={{ '--cycle': duration + 's' }}>
-      <div className="timed-tabs" role="tablist" aria-label={label}>
-        {labels.map((content, i) => (
-          <button
-            key={i}
-            id={panel + '-' + i}
-            type="button"
-            role="tab"
-            aria-controls={panel}
-            aria-selected={i === selected}
-            title={toggleOnActive && i === selected && motion ? toggleLabel : undefined}
-            tabIndex={i === selected ? 0 : -1}
-            onClick={() => {
-              if (toggleOnActive && motion && i === selected) setPaused(!paused)
-              else onSelect(i)
-            }}
-            onKeyDown={(event) => moveFocus(event, i)}
-          >
-            {i === selected && motion && (
-              <span
-                key={clockKey}
-                className="tab-progress"
-                aria-hidden="true"
-                onAnimationEnd={() => onSelect((i + 1) % labels.length)}
-              />
-            )}
-            {content}
-          </button>
-        ))}
-      </div>
-      {motion && !toggleOnActive && (
+    <div className="pager" role="tablist" aria-label={label} data-running={motion && visible && !paused}>
+      {labels.map((content, i) => (
         <button
-          className="cycle-toggle"
+          key={i}
+          id={panel + '-' + i}
           type="button"
-          aria-label={toggleLabel}
-          onClick={() => setPaused(!paused)}
+          role="tab"
+          aria-controls={panel}
+          aria-selected={i === selected}
+          tabIndex={i === selected ? 0 : -1}
+          onClick={() => onSelect(i)}
+          onFocus={event => { if (event.target.matches(':focus-visible')) onPause() }}
+          onKeyDown={event => moveFocus(event, i)}
         >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
+          {content}
+          <i ref={i === selected ? glass : null} aria-hidden="true">
+            {i === selected && motion && <em onAnimationEnd={onAdvance} />}
+          </i>
         </button>
-      )}
+      ))}
     </div>
   )
 }

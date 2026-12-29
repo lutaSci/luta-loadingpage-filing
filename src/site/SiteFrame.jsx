@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowRight, BookOpen, ChevronDown, Globe, Menu, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { saveLanguagePreference } from '../lib/languagePreference.js'
 import { buildInstallEntryUrl } from '../lib/attributionState.js'
@@ -22,6 +22,7 @@ import { readingEntryTitle, libraryPath, tabaoEntry, readingPathFor } from './ed
 import { useReadings, SiteContext, useHydrating, useSite } from './SiteContext.js'
 import useMenu from './useMenu.js'
 import './theme.css'
+import './home-frame.css'
 
 const downloadAnchor = 'download-app'
 
@@ -148,13 +149,43 @@ function ReadingMenu({ page }) {
   )
 }
 
+function HeaderLanguage() {
+  const { tx } = useSite()
+  const { open, setOpen, container, trigger } = useMenu()
+  return (
+    <div
+      className="top-locale"
+      ref={container}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        aria-expanded={open}
+        aria-controls="lang-options"
+        aria-label={tx('切換語言，目前為繁體中文', '切换语言，当前为简体中文')}
+        onClick={() => setOpen(!open)}
+      >
+        <Globe size={19} strokeWidth={1.7} />
+        {tx('繁體中文', '简体中文')}
+        <ChevronDown size={15} />
+      </button>
+      <nav id="lang-options" aria-label={tx('選擇語言', '选择语言')} hidden={!open}>
+        <LanguageLinks check onSelect={() => setOpen(false)} />
+      </nav>
+    </div>
+  )
+}
+
 function Header({ page }) {
   const { home, tx, libraryPath } = useSite()
   const [compact, setCompact] = useState(false)
   const { open, setOpen, container, trigger } = useMenu()
   const items = [
     [home + '#remember', tx('閱讀日常', '阅读日常')],
-    [home + '#scenes', tx('使用情境', '使用场景')],
+    ...(page === 'home' ? [] : [[home + '#scenes', tx('使用情境', '使用场景')]]),
     [home + '#features', tx('App 功能', 'App 功能')],
   ]
   useEffect(() => {
@@ -190,6 +221,7 @@ function Header({ page }) {
           <ReadingMenu page={page} />
         </nav>
         <div className="site-header-end">
+          {page === 'home' && <HeaderLanguage />}
           <ActionLink>{tx('下載 App', '下载 App')}</ActionLink>
         </div>
       </div>
@@ -268,13 +300,13 @@ function PrivacySettings() {
   )
 }
 
-export function LanguageLinks({ onSelect, home = false }) {
+export function LanguageLinks({ onSelect, check = false }) {
   const location = useLocation()
   const { locale, page, hydrating } = useSite()
   const query = new URLSearchParams(hydrating ? '' : location.search)
   for (const key of ['locale', 'state', 'click_id', 'legacy_slug']) query.delete(key)
   const suffix = query.size ? '?' + query : ''
-  const hash = hydrating || location.hash === '#reading-directory' ? '' : location.hash
+  const hash = hydrating ? '' : location.hash
   return ['zh-tw', 'zh-cn'].map((lang) => (
     <Link
       to={(location.pathname === '/' ? '/global/' + lang : readingPathFor(location.pathname, lang)) + suffix + hash}
@@ -287,16 +319,16 @@ export function LanguageLinks({ onSelect, home = false }) {
       }}
       key={lang}
       lang={lang}
-      aria-current={!home && lang === locale ? 'true' : undefined}
+      aria-current={lang === locale ? 'true' : undefined}
     >
       {lang === 'zh-tw' ? '繁體中文' : '简体中文'}
-      {home && (lang === 'zh-tw' ? '首頁' : '首页')}
+      {check && lang === locale && <Check size={17} aria-hidden="true" />}
     </Link>
   ))
 }
 
 function LanguageMenu() {
-  const { tx } = useSite()
+  const { tx, page } = useSite()
   const { open, setOpen, container, trigger } = useMenu()
   const openedByHover = useRef(false)
   return (
@@ -318,6 +350,8 @@ function LanguageMenu() {
         }
       }}
       onBlur={(e) => {
+        // WebKit may blur the summary without focusing the clicked language link.
+        if (page === 'home' && !e.relatedTarget) return
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
       }}
     >
@@ -340,32 +374,60 @@ function LanguageMenu() {
   )
 }
 
-function SiteFooter() {
+function FooterReadings() {
   const { editions } = useReadings()
-  const { tx, languageKey, locale, libraryPath } = useSite()
+  const { tx, page, locale, libraryPath } = useSite()
+  const books = editions.filter(book => book.locale === locale)
+  if (page === 'home') {
+    return (
+      <div className="footer-picks">
+        <h2 id="footer-reading-title">{tx('經典閱讀', '经典阅读')}</h2>
+        <nav aria-labelledby="footer-reading-title">
+          {featuredEditions(books).slice(0, 5).map(book => (
+            <a key={book.path} href={book.path}>《{book.alternateName}》</a>
+          ))}
+          <a className="footer-more" href={libraryPath}>
+            {tx('更多經典', '更多经典')} <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </nav>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <h2>{tx('經典閱讀', '经典阅读')}</h2>
+      <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
+      {books.map(book =>
+        <a key={book.path} href={book.path}>{book.contentKind === 'guide' ? book.title
+            : readingEntryTitle(book) + (book.isExcerpt ? tx('選讀', '选读') : '全文')}</a>
+      )}
+      <ActionLink chooseStore id="download-options" className="text-link">
+        {tx('選擇 App 下載方式', '选择 App 下载方式')}
+      </ActionLink>
+    </div>
+  )
+}
+
+function SiteFooter() {
+  const { tx, languageKey, locale, page } = useSite()
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <div>
-          <h2>{tx('經典閱讀', '经典阅读')}</h2>
-          <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
-          {editions.filter(book => book.locale === locale).map(book =>
-            <a key={book.path} href={book.path}>{book.contentKind === 'guide' ? book.title
-                : readingEntryTitle(book) + (book.isExcerpt ? tx('選讀', '选读') : '全文')}</a>
-          )}
-          <ActionLink chooseStore id="download-options" className="text-link">
-            {tx('選擇 App 下載方式', '选择 App 下载方式')}
-          </ActionLink>
-        </div>
+        <FooterReadings />
         <div>
           <h2>{tx('關於汝塔', '关于汝塔')}</h2>
           <a href={localizedPageHref('/contact', languageKey)}>{tx('聯絡我們', '联系我们')}</a>
           <a href={localizedPageHref('/privacy', languageKey)}>{tx('隱私政策', '隐私政策')}</a>
           <a href={localizedPageHref('/terms', languageKey)}>{tx('使用條款', '使用条款')}</a>
           <PrivacySettings />
+          {page === 'home' && (
+            <ActionLink chooseStore id="download-options" className="text-link">
+              {tx('App 下載方式', 'App 下载方式')}
+            </ActionLink>
+          )}
         </div>
         <div>
-          <h2>{tx('社群', '社群')}</h2>
+          <h2>{page === 'home' ? tx('加入讀經社群', '加入读经社群') : '社群'}</h2>
           {FOOTER_SOCIAL_CHANNELS.map((ch) => (
             <div key={ch.id} className="footer-channel">
               <a href={ch.group} target="_blank" rel="noreferrer">
