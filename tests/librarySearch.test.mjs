@@ -22,3 +22,14 @@ test('clearing restores the published catalog, including older entries without a
   assert.equal(libraryBookType(published.find(book => book.id === 'T0251')), 'full')
   assert.equal(libraryBookType({ isExcerpt: true, motherTitle: '母經' }), 'chapter')
 })
+
+test('guide questions and cover names match across scripts without loading book text', () => {
+  const guide = { path: '/zh-tw/guide', contentKind: 'guide', topics: [['ask-1', '早課十小咒都出自同一部經嗎？']] }
+  const cn = { ...guide, path: '/zh-cn/guide', topics: [['ask-1', '早课十小咒都出自同一部经吗？']] }
+  const book = { path: '/zh-cn/book', resources: { catalog: { shortName: '藥師經' } } }
+  const index = catalogSearchIndex([guide, cn, book])
+  assert.ok(matchesLibraryBook(cn, index, '早課十小咒', 'guide'))
+  assert.ok(matchesLibraryBook(guide, index, '早课十小咒', ''))
+  assert.ok(matchesLibraryBook(book, index, '藥師經', 'full'))
+  assert.equal(matchesLibraryBook(guide, index, '早课十小咒', 'full'), false)
+})

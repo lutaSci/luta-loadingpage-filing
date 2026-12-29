@@ -2,6 +2,19 @@ import { expect, test } from '@playwright/test'
 import { MARKETING_CONTENT } from '../../src/content/marketingLanding.js'
 import { getMarketingSeoModel } from '../../src/lib/marketingSeo.js'
 
+test('footer language links switch the homepage both ways by mouse', async ({ page, baseURL }) => {
+  await page.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort())
+  await page.goto('/global/zh-tw')
+  const menu = page.locator('.site-language')
+  await expect(menu.locator('summary')).toHaveText('繁體中文')
+  for (const locale of ['zh-cn', 'zh-tw']) {
+    await menu.locator('summary').click()
+    await menu.locator(`a[lang="${locale}"]`).click()
+    await expect(page).toHaveURL(baseURL + '/global/' + locale)
+    await expect(menu.locator('summary')).toHaveText(locale === 'zh-cn' ? '简体中文' : '繁體中文')
+  }
+})
+
 for (const locale of ['zh-tw', 'zh-cn']) {
   test(`the ${locale} entry links to both editions and keeps a manual language choice`, async ({ page, baseURL }) => {
     const other = locale === 'zh-tw' ? 'zh-cn' : 'zh-tw'

@@ -79,6 +79,30 @@ for (const width of [390, 1280]) {
   })
 }
 
+test('one click retries failed audio when paused is false', async t => {
+  const { page, origin, data, errors } = await open(t, 390)
+  const url = origin + data.books['heart-sutra'].audio.src
+  await page.route(url, route => route.abort(), { times: 1 })
+  await page.goto(origin + heart)
+  await page.getByRole('button', { name: '僅必要', exact: true }).click()
+  await page.locator('#listen').click()
+  await page.locator('.reading-player [role=status]').waitFor()
+
+  // WebKit can leave paused false after a failed initial load.
+  const audio = page.locator('audio')
+  await audio.evaluate(el => Object.defineProperty(el, 'paused', { configurable: true, value: false }))
+  await Promise.all([
+    page.waitForRequest(url),
+    page.getByRole('button', { name: '播放朗讀' }).click(),
+  ])
+  await audio.evaluate(el => delete el.paused)
+  await page.waitForFunction(() => {
+    const el = document.querySelector('audio')
+    return !el.paused && el.currentTime > 0
+  })
+  assert.deepEqual(errors, [])
+})
+
 test('links, paragraph anchors and text work without JavaScript', async t => {
   const { page, origin, data } = await open(t, 390, false)
   await page.goto(origin + '/?locale=zh-cn')

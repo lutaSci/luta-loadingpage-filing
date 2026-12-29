@@ -333,7 +333,13 @@ function LanguageMenu() {
         {tx('繁體中文', '简体中文')}
         <ChevronDown size={14} />
       </summary>
-      <nav aria-label={tx('選擇語言', '选择语言')}>
+      <nav
+        aria-label={tx('選擇語言', '选择语言')}
+        onMouseDown={(e) => {
+          // WebKit can blur the summary and close the menu before the link receives its click.
+          if (e.button === 0 && e.target.closest('a[lang]')) e.preventDefault()
+        }}
+      >
         <LanguageLinks onSelect={() => setOpen(false)} />
       </nav>
     </details>
@@ -342,27 +348,53 @@ function LanguageMenu() {
 
 function SiteFooter() {
   const { editions } = useReadings()
-  const { tx, languageKey, locale, libraryPath } = useSite()
+  const { tx, languageKey, locale, libraryPath, page } = useSite()
+  const books = editions.filter(book => book.locale === locale)
+  const titles = new Map([
+    ['dedication-verses-guide', tx('讀經迴向文', '读经回向文')],
+    ['daily-liturgy-sutras-dharanis-guide', tx('在家早晚課', '在家早晚课')],
+    ['beginner-sutra-reading-guide', tx('初讀佛經', '初读佛经')],
+  ])
+  const guides = books.filter(book => book.contentKind === 'guide')
+  const featured = [
+    ...Array.from(titles.keys(), id => guides.find(book => book.pageId === id)).filter(Boolean),
+    ...guides.filter(book => !titles.has(book.pageId)),
+  ].slice(0, 3)
+  const download = (
+    <ActionLink chooseStore id="download-options" className="text-link">
+      {tx('選擇 App 下載方式', '选择 App 下载方式')}
+    </ActionLink>
+  )
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="site-footer">
       <div className="site-footer-inner">
-        <div>
-          <h2>{tx('經典閱讀', '经典阅读')}</h2>
-          <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
-          {editions.filter(book => book.locale === locale).map(book =>
-            <a key={book.path} href={book.path}>{book.contentKind === 'guide' ? book.title
-                : readingEntryTitle(book) + (book.isExcerpt ? tx('選讀', '选读') : '全文')}</a>
-          )}
-          <ActionLink chooseStore id="download-options" className="text-link">
-            {tx('選擇 App 下載方式', '选择 App 下载方式')}
-          </ActionLink>
-        </div>
+        {featured.length ? (
+          <div className="footer-guides">
+            <h2>{tx('專題閱讀', '专题阅读')}</h2>
+            {featured.map(book =>
+              <a key={book.path} href={book.path}>{titles.get(book.pageId) ?? book.title}</a>
+            )}
+            <Link className="footer-more" to={libraryPath + '#guides'} reloadDocument={page !== 'library'}>
+              {tx('更多專題', '更多专题')} <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        ) : (
+          <div>
+            <h2>{tx('經典閱讀', '经典阅读')}</h2>
+            <a href={libraryPath}>{tx('閱讀專區', '阅读专区')}</a>
+            {books.map(book =>
+              <a key={book.path} href={book.path}>{readingEntryTitle(book) + (book.isExcerpt ? tx('選讀', '选读') : '全文')}</a>
+            )}
+            {download}
+          </div>
+        )}
         <div>
           <h2>{tx('關於汝塔', '关于汝塔')}</h2>
           <a href={localizedPageHref('/contact', languageKey)}>{tx('聯絡我們', '联系我们')}</a>
           <a href={localizedPageHref('/privacy', languageKey)}>{tx('隱私政策', '隐私政策')}</a>
           <a href={localizedPageHref('/terms', languageKey)}>{tx('使用條款', '使用条款')}</a>
           <PrivacySettings />
+          {featured.length > 0 && download}
         </div>
         <div>
           <h2>{tx('社群', '社群')}</h2>
