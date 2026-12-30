@@ -63,6 +63,11 @@ const sizeKey = 'luta.read.font-size'
 // The original Heart Sutra was published without a pageId.
 const progressKey = edition => 'luta.read.' + (edition.pageId && edition.pageId !== 'heart-sutra'
   ? edition.pageId : edition.id + '.' + edition.version)
+export function matchesProgressKey(edition, key) {
+  const current = progressKey(edition)
+  return key === null || key === current ||
+    (Boolean(edition.pageId) && typeof key === 'string' && key.startsWith(current + '.'))
+}
 const paragraphIds = new WeakMap()
 function hasParagraph(edition, id) {
   const { paragraphs } = edition

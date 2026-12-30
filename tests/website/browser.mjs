@@ -423,3 +423,79 @@ for (const width of [390, 1440]) {
     })
   }
 }
+
+test('library limits bookmark requests and reuses books through filters and storage events', async t => {
+  const { page, origin, data, errors } = await open(t, 1280)
+  const books = data.catalog.slice(0, 5)
+  const keys = books.map(entry => 'luta.read.' + (entry.pageId === 'heart-sutra'
+    ? entry.id + '.' + entry.version : entry.pageId))
+  const pageId = 'beginner-sutra-reading-guide'
+  const path = library + '/' + pageId
+  data.catalog.push({
+    pageId, path, locale: 'zh-tw', contentKind: 'guide', title: '第一次讀佛經',
+    seo: { title: 'Fixture', description: 'Fixture' }, localized: { 'zh-cn': {} },
+  })
+  const guide = {
+    questions: [{ id: 'ask-1', title: '第一問', target: 'quote' }, { id: 'ask-2', title: '第二問', target: 'quote' }],
+    excerpts: [{ id: 'quote', title: '心經', heading: '經句', quote: '觀自在菩薩', teiId: 'T08n0251',
+      line: '0848c06', translator: '玄奘', extent: '一卷' }],
+    sourceNote: 'Fixture',
+  }
+  data.books[pageId] = { 'zh-tw': guide, 'zh-cn': guide }
+  const other = await page.context().newPage()
+  await other.goto(origin + '/global/zh-tw')
+  await other.getByRole('button', { name: '僅必要', exact: true }).click()
+  await other.evaluate(items => {
+    for (const [key, id] of items) localStorage.setItem(key, id)
+  }, books.map((entry, i) => [keys[i], data.books[entry.pageId].paragraphs[0].id]))
+
+  const requests = []
+  let active = 0, peak = 0
+  await page.route('**/reading-data/books/*.json', async route => {
+    requests.push(new URL(route.request().url()).pathname)
+    peak = Math.max(peak, ++active)
+    try {
+      const response = await route.fetch()
+      await new Promise(resolve => setTimeout(resolve, 80))
+      await route.fulfill({ response })
+    } finally {
+      active--
+    }
+  })
+  await page.goto(origin + library)
+  const waitForCards = () => page.locator('.last-read').nth(books.length - 1).waitFor()
+  await waitForCards()
+  assert.deepEqual([...requests].sort(), books.map(e => '/reading-data/books/' + e.pageId + '.json').sort())
+  assert.ok(peak <= 2, 'peak requests: ' + peak)
+  const types = page.locator('.library-types')
+  await types.getByText('專題導覽').click()
+  await page.locator('.guide-card').waitFor()
+  await types.getByText('全部').click()
+  await waitForCards()
+  assert.equal(requests.length, books.length)
+
+  await other.evaluate(() => {
+    localStorage.setItem('ph_test_key', '1')
+    localStorage.setItem('preferred-language', 'zhTW')
+  })
+  const [, second, third] = data.books['heart-sutra'].paragraphs
+  const card = page.locator('.library-window').filter({ has: page.locator('a.library-photo[href="' + heart + '"]') })
+  async function checkProgress(paragraph) {
+    await card.locator('a[href="' + heart + '#' + paragraph.id + '"]').filter({ hasText: '繼續閱讀' }).waitFor()
+    assert.ok((await card.locator('.last-read').textContent()).includes(paragraph.text.replace(/^「/, '').slice(0, 12)))
+    assert.equal(requests.length, books.length)
+  }
+  await other.evaluate(([key, id]) => localStorage.setItem(key, id), [keys[0], second.id])
+  await checkProgress(second)
+  await page.evaluate(([key, id]) => {
+    localStorage.setItem(key, id)
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  }, [keys[0], third.id])
+  await checkProgress(third)
+  const navigation = page.waitForResponse(response => response.url() === origin + path && response.request().isNavigationRequest())
+  await page.locator('.guide-tile h3 a').click()
+  assert.equal((await navigation).status(), 200)
+  await page.locator('.reading-guide h1').waitFor()
+  assert.equal(requests.length, books.length)
+  assert.deepEqual(errors, [])
+})

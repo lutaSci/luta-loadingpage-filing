@@ -4,15 +4,29 @@ import { ArrowRight, Bookmark, ChevronRight, Search, X } from 'lucide-react'
 import { trackReaderUse } from '../lib/analytics.js'
 import { ActionLink, Daylight } from './SiteFrame.jsx'
 import { useReadings, useSite } from './SiteContext.js'
-import { hasStoredProgress, readProgress, readingEntryTitle } from './editionShared.js'
+import { hasStoredProgress, matchesProgressKey, readProgress, readingEntryTitle } from './editionShared.js'
 import CatalogCover from './CatalogCover.jsx'
 import LibraryTypeFilter from './LibraryTypeFilter.jsx'
 import { catalogSearchIndex, libraryBookType, libraryResults, parentTitle } from './librarySearch.js'
 import { guideSummaries } from './guideSummary.js'
 import './reading.css'
 
+const progressQueue = []
+let activeLoads = 0
+
+async function loadProgressBook(load) {
+  if (activeLoads >= 2) await new Promise(resolve => progressQueue.push(resolve))
+  else activeLoads++
+  try {
+    return await load()
+  } finally {
+    if (progressQueue.length) progressQueue.shift()()
+    else activeLoads--
+  }
+}
+
 function LibraryBook({ edition: sutra, onParent, loading }) {
-  const { loadEdition } = useReadings()
+  const { loadEdition, loadedEdition } = useReadings()
   const { tx } = useSite()
   const simplified = sutra.locale === 'zh-cn'
   const parent = parentTitle(sutra)
@@ -22,26 +36,38 @@ function LibraryBook({ edition: sutra, onParent, loading }) {
   const [paragraph, setParagraph] = useState(null)
   useEffect(() => {
     let active = true
+    let pending = false
     const refresh = async () => {
       if (!hasStoredProgress(sutra)) {
         setParagraph(null)
         return
       }
-      const book = await loadEdition(sutra.path).catch(() => null)
+      if (pending) return
+      pending = true
+      const book = loadedEdition(sutra.path) || await loadProgressBook(() =>
+        active && hasStoredProgress(sutra) ? loadEdition(sutra.path) : null
+      ).catch(() => null)
+      pending = false
       if (!active || !book) return
       const id = readProgress(book)
       const found = book.paragraphs.find(p => p.id === id)
       setParagraph(found ? { id, text: (simplified && book.resources.paragraphs[id]?.simplified?.join('')) || found.text } : null)
     }
+    const onPageShow = event => {
+      if (event.persisted === true) refresh()
+    }
+    const onStorage = event => {
+      if (matchesProgressKey(sutra, event.key)) refresh()
+    }
     refresh()
-    window.addEventListener('pageshow', refresh)
-    window.addEventListener('storage', refresh)
+    window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('storage', onStorage)
     return () => {
       active = false
-      window.removeEventListener('pageshow', refresh)
-      window.removeEventListener('storage', refresh)
+      window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('storage', onStorage)
     }
-  }, [sutra, simplified, loadEdition])
+  }, [sutra, simplified, loadEdition, loadedEdition])
   return (
     <article className="library-window">
       <div className="library-art">

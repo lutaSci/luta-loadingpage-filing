@@ -38,13 +38,12 @@ function resolveEdition(summary, book) {
   return edition
 }
 
-export function createSnapshot({ revision, catalog, book }, slug) {
+export function createSnapshot({ revision, catalog, book }, slug, loaded = new Map()) {
   if (!Array.isArray(catalog) || !['number', 'string'].includes(typeof revision) || !String(revision)) {
     throw Error('Invalid public directory')
   }
   const editions = catalog.flatMap(expand)
   const readingPages = { ...libraryPages }
-  const loaded = new Map()
   for (const entry of editions) {
     if (readingPages[entry.path]) throw Error('Duplicate route')
     readingPages[entry.path] = entry.seo
@@ -71,14 +70,31 @@ export function clientSnapshot(doc, path, prerendered) {
         data.contentRevision !== revision('reading-revision')) return null
     const slug = path.match(/\/sutras\/([a-z0-9-]+)$/)?.[1]
     if (Boolean(slug) !== Boolean(data.contentRevision)) return null
-    const snapshot = createSnapshot(data, slug)
+    const loaded = new Map()
+    const snapshot = createSnapshot(data, slug, loaded)
     if (!slug) {
-      snapshot.loadEdition = async pathname => {
+      const pending = new Map()
+      async function loadBook(pageId, entries) {
+        const result = await fetch('/reading-data/books/' + pageId + '.json', { cache: 'no-store' })
+        if (!result.ok || result.headers.get('X-Website-Revision') !== String(snapshot.revision)) return
+        const book = await result.json()
+        // Validate both scripts before publishing either one.
+        const editions = entries.map(entry => resolveEdition(entry, book))
+        for (const edition of editions) loaded.set(edition.path, edition)
+      }
+      snapshot.loadEdition = pathname => {
+        if (loaded.has(pathname)) return Promise.resolve(loaded.get(pathname))
+        if (pending.has(pathname)) return pending.get(pathname)
         const entry = snapshot.editions.find(book => book.path === pathname)
-        if (!entry) return null
-        const result = await fetch('/reading-data/books/' + entry.pageId + '.json', { cache: 'no-store' })
-        if (!result.ok || result.headers.get('X-Website-Revision') !== String(snapshot.revision)) return null
-        return resolveEdition(entry, await result.json())
+        if (!entry) return Promise.resolve(null)
+        const entries = snapshot.editions.filter(book => book.pageId === entry.pageId)
+        const request = loadBook(entry.pageId, entries).catch(() => null).finally(() => {
+          for (const item of entries) pending.delete(item.path)
+        })
+        for (const item of entries) {
+          pending.set(item.path, request.then(() => loaded.get(item.path) || null))
+        }
+        return pending.get(pathname)
       }
     }
     return snapshot
