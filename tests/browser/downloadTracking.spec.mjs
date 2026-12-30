@@ -42,7 +42,7 @@ async function openPage(page, path, scripts = true, query = '?probe=private-mark
     if (url.origin !== origin) return route.abort()
     if (url.pathname === sdk) return route.fulfill({ body: posthogStub, contentType: 'text/javascript' })
     if (url.pathname === path) {
-      const folder = path === heart ? 'dist/documents' : 'dist'
+      const folder = path === heart || path.endsWith('/about-luta') ? 'dist/documents' : 'dist'
       return route.fulfill({ path: folder + path + '.html', contentType: 'text/html; charset=utf-8' })
     }
     if (!/^\/assets\/[\w.-]+\.(js|css)$/.test(url.pathname)) return route.abort()
@@ -627,4 +627,18 @@ test.describe('Android measurement run', () => {
     expect(await events(page, viewed)).toEqual([])
     expect(await events(page, clicked)).toEqual([pair('google_play', 'direct')])
   })
+})
+
+test('about store links measure visible options and preserve native destinations', async ({ page }) => {
+  const path = home + '/about-luta'
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const resume = await openPage(page, path)
+  const links = page.locator('#downloads .store-inline-link')
+  await links.first().scrollIntoViewIfNeeded()
+  await expect.poll(async () => (await events(page, viewed)).map(row => row[0]).sort())
+    .toEqual(['apple_app_store', 'google_play'])
+  await links.first().click()
+  await links.last().click()
+  await check(page, path, [['apple_app_store', apple], ['google_play', google]])
+  resume()
 })

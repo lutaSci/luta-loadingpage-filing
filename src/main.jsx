@@ -1,3 +1,4 @@
+import { ABOUT_PATHS, isAboutPath } from './site/aboutLuta.js'
 import { startMeasurementPage } from './lib/measurementRun.js'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
@@ -42,7 +43,7 @@ async function attachClient() {
     } else {
       const initialEdition = editions.some(item => item.path === cleanPath) ? loadEdition(cleanPath) : null
       const [site] = await Promise.all([loadPublicSite(), catalogReady, initialEdition])
-      await loadEdition(cleanPath)
+      if (!isAboutPath(cleanPath)) await loadEdition(cleanPath)
       MarketingLanding = site.default
     }
   } else {
@@ -70,6 +71,8 @@ async function attachClient() {
                   <Route path="/install" element={<SmartLinkInstallEntry />} />
                   <Route path="/global/zh-cn" element={<MarketingLanding locale="zh-cn" />} />
                   <Route path="/global/zh-tw" element={<MarketingLanding locale="zh-tw" />} />
+                  {Object.entries(ABOUT_PATHS).map(([locale, path]) =>
+                    <Route key={path} path={path} element={<MarketingLanding locale={locale} page="about" />} />)}
                   {['zh-tw', 'zh-cn'].map(locale => <Route key={locale} path={readingPathFor(libraryPath, locale)} element={<MarketingLanding locale={locale} page="library" />} />)}
                   {editions.map(edition => <Route key={edition.path} path={edition.path} element={<MarketingLanding locale={edition.locale} page="reader" />} />)}
                   <Route path="/global/zh-tw/sutras/:slug" element={<MarketingLanding locale="zh-tw" page="reader" />} />

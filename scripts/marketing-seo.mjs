@@ -17,11 +17,11 @@ export function escapeHtml(value) {
 export function renderSeoBlock(content, pathname, documentSeo, readingPages = {}, readingAlternates) {
   const seo = { ...getMarketingSeoModel(content, pathname) }
   if (documentSeo) {
-    Object.assign(seo, documentSeo, { canonicalUrl: MARKETING_ORIGIN + pathname, ogLocaleAlternates: [] })
+    Object.assign(seo, documentSeo, { canonicalUrl: MARKETING_ORIGIN + pathname, ogLocaleAlternates: documentSeo.ogLocaleAlternates ?? [] })
   }
   const isReading = Boolean(readingPages[pathname])
   if (isReading) seo.ogLocaleAlternates = [content.localeKey === 'zh-cn' ? 'zh_TW' : 'zh_CN']
-  const alternateLinks = (isReading ? readingAlternates(pathname) : documentSeo ? [] : MARKETING_HREFLANG_LINKS)
+  const alternateLinks = (isReading ? readingAlternates(pathname) : documentSeo ? documentSeo.alternates ?? [] : MARKETING_HREFLANG_LINKS)
     .map(({ hreflang, href }) => (
       `    <link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(href)}" />`
     ))

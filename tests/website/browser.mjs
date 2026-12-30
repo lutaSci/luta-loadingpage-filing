@@ -281,3 +281,145 @@ test('covers reveal together, retry independently of reading and respect reduced
   assert.equal(page.url(), origin + library)
   assert.deepEqual(errors, [])
 })
+
+for (const width of [390, 1440]) {
+  for (const js of [false, true]) {
+    test(`about product facts, natural scroll, keyboard and accessibility at ${width}, JS=${js}`, async t => {
+      const { page, origin, errors } = await open(t, width, js)
+      if (width === 1440) await page.setViewportSize({ width, height: 900 })
+      await page.goto(origin + '/global/zh-tw/about-luta')
+      for (const locale of ['zh-tw', 'zh-cn']) {
+        const path = '/global/' + locale + '/about-luta'
+        if (js) {
+          await page.waitForSelector('.chapter-rail a[aria-current=location]', { state: 'attached' })
+          if (locale === 'zh-tw') await page.getByRole('button', { name: '僅必要', exact: true }).click()
+        }
+        assert.equal(new URL(page.url()).pathname, path)
+        assert.deepEqual(await page.locator('h1').allTextContents(), [locale === 'zh-tw' ? '關於汝塔' : '关于汝塔'])
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://lutaai.com' + path)
+        assert.equal(await page.locator('link[hreflang]').count(), 3)
+        const schema = JSON.parse(await page.locator('#about-schema').textContent())
+        assert.equal(schema.name, await page.title())
+        assert.equal(schema.dateModified, '2026-12-30')
+        const updated = page.locator('.about-updated time')
+        assert.equal(await updated.getAttribute('datetime'), schema.dateModified)
+        assert.equal(await updated.textContent(), (locale === 'zh-tw' ? '資料更新：' : '资料更新：') + '2026年12月30日')
+
+        assert.equal(await page.locator('.chapter-screen').count(), 5)
+        assert.equal(await page.locator('.about-luta .features-grid > li').count(), 6)
+        assert.equal(await page.locator('.specimen-plane').count(), 3)
+        assert.equal(await page.locator('#downloads .site-action').getAttribute('href'), '#download-app')
+        assert.equal(await page.locator('#downloads .store-inline-link').count(), 2)
+        assert.equal(await page.locator('.site-footer a[aria-current=page]').getAttribute('href'), path)
+        assert.equal(await page.locator(':is(.site-nav,.site-mobile-menu) > a[href$="#scenes"]').count(), 0)
+        assert.deepEqual(
+          await page.locator('.site-nav > a, .site-nav > .site-reading-menu > a').allTextContents(),
+          ['App 功能', locale === 'zh-tw' ? '閱讀日常' : '阅读日常', locale === 'zh-tw' ? '閱讀專區' : '阅读专区', '了解汝塔'],
+        )
+        assert.equal(await page.locator('.site-nav > a[aria-current=page]').getAttribute('href'), path)
+        assert.equal(await page.locator('.scripture-more-link').getAttribute('href'), '/global/' + locale + '/sutras')
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+
+        // Natural continuous scrolling everywhere: no forced scroll-snap, no blur/dimming on any section.
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType), 'none')
+        const sectionVisuals = await page.evaluate(() => Array.from(document.querySelectorAll('.chapter-screen')).map(sec => {
+          const inner = sec.querySelector('.chapter-inner') || sec
+          const cs = getComputedStyle(inner)
+          return { id: sec.id, opacity: cs.opacity, filter: cs.filter, snap: getComputedStyle(sec).scrollSnapAlign }
+        }))
+        for (const item of sectionVisuals) {
+          assert.equal(item.opacity, '1', item.id)
+          assert.equal(item.filter, 'none', item.id)
+          assert.equal(item.snap, 'none', item.id)
+        }
+
+        // Heading outline integrity & valid link targets / accessible names.
+        const a11yAudit = await page.evaluate(() => {
+          const headings = Array.from(document.querySelectorAll('main h1, main h2, main h3, main h4')).map(h => Number(h.tagName[1]))
+          let skippedHeading = false
+          for (let i = 1; i < headings.length; i++) {
+            if (headings[i] - headings[i - 1] > 1) skippedHeading = true
+          }
+          const links = Array.from(document.querySelectorAll('main a, footer a'))
+          const badLinks = links.filter(a => !a.getAttribute('href') || !(a.textContent.trim() || a.getAttribute('aria-label'))).length
+          const falseAriaCurrent = document.querySelectorAll('[aria-current="false"]').length
+          return { headings, skippedHeading, badLinks, falseAriaCurrent }
+        })
+        assert.equal(a11yAudit.headings[0], 1)
+        assert.equal(a11yAudit.skippedHeading, false)
+        assert.equal(a11yAudit.badLinks, 0)
+        assert.equal(a11yAudit.falseAriaCurrent, 0)
+
+        if (width === 1440 && js) {
+          const brandInk = 'rgb(11, 114, 76)'
+          const arrows = page.locator('.about-luta .site-arrow-link')
+          assert.equal(await arrows.count(), 3)
+          for (const arrow of await arrows.all()) {
+            assert.equal(await arrow.evaluate(el => getComputedStyle(el).borderBottomWidth), '0px')
+            assert.equal(await arrow.evaluate(el => getComputedStyle(el).color), brandInk)
+          }
+          assert.doesNotMatch(await page.locator('#downloads-title').evaluate(el => getComputedStyle(el).fontFamily), /Noto Serif|Songti/i)
+          const current = page.locator('.site-footer a[aria-current=page]')
+          assert.equal(await current.evaluate(el => getComputedStyle(el).color), brandInk)
+          assert.ok(await current.evaluate(el => Number(getComputedStyle(el).fontWeight) >= 500))
+
+          // Bidirectional scroll enter/exit motion without blur or scroll-snap.
+          await page.waitForSelector('.about-luta[data-motion-ready=true]')
+          assert.equal(await page.locator('#page-title').getAttribute('data-reveal'), 'in')
+          await page.locator('#downloads').scrollIntoViewIfNeeded()
+          await page.waitForSelector('#downloads[data-reveal=in]')
+          assert.equal(await page.locator('#page-title').getAttribute('data-reveal'), 'above')
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+          await page.waitForSelector('#page-title[data-reveal=in]')
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await page.waitForFunction(() => document.querySelectorAll('[data-reveal]:not([data-reveal=in])').length === 0)
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+        }
+
+        if (js) {
+          // Keyboard & ARIA interaction on the 3-layer role comparison controls.
+          const firstLayer = page.locator('.layer-btn[data-layer=classic]')
+          await firstLayer.focus()
+          await page.keyboard.press('ArrowDown')
+          assert.equal(await page.evaluate(() => document.activeElement?.dataset.layer), 'plain')
+          await page.keyboard.press('ArrowDown')
+          assert.equal(await page.evaluate(() => document.activeElement?.dataset.layer), 'ai')
+          await page.keyboard.press('Enter')
+          assert.equal(await page.locator('#distinction-window').getAttribute('data-focus'), 'ai')
+          assert.equal(await page.locator('.layer-btn[data-layer=ai]').getAttribute('aria-pressed'), 'true')
+          const controlsId = await page.locator('.layer-btn[data-layer=ai]').getAttribute('aria-controls')
+          assert.equal(await page.locator('#' + controlsId).count(), 1)
+          await page.keyboard.press('Escape')
+          assert.equal(await page.locator('#distinction-window').getAttribute('data-focus'), null)
+
+          await page.locator('[data-layer=classic]').click()
+          assert.equal(await page.locator('#distinction-window').getAttribute('data-focus'), 'classic')
+          await page.locator('#layer-reset').click()
+          assert.equal(await page.locator('#distinction-window').getAttribute('data-focus'), null)
+
+          // Keyboard open & Escape close on the download dialog.
+          const downloadCta = page.locator('#downloads .site-action')
+          await downloadCta.focus()
+          await page.keyboard.press('Enter')
+          await page.waitForSelector('dialog.download-modal[open]')
+          await page.keyboard.press('Escape')
+        } else {
+          assert.ok(await page.locator('#boundaries').isVisible())
+          assert.ok(await updated.isVisible())
+          assert.ok(await page.locator('#download-app').count())
+        }
+
+        if (locale === 'zh-tw') {
+          if (js) {
+            await page.locator(width === 390 ? '.site-menu-button' : '.top-locale button').click()
+            await page.locator('.site-header a[lang=zh-cn]:visible').click()
+          } else {
+            await page.locator('.site-header-end a[href="/global/zh-cn/about-luta"]').click()
+          }
+          await page.waitForURL('**/zh-cn/about-luta')
+        }
+      }
+      assert.deepEqual(errors, [])
+    })
+  }
+}

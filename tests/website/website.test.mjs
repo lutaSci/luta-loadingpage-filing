@@ -175,3 +175,33 @@ test('both scripts share thumbnails by published art, with lazy loading beyond t
   diamond.resources.catalog.cover = changed
   assert.ok((await (await get(library)).text()).includes('src="' + changed + '"'))
 })
+
+test('about routes render localized product facts without requesting a book', async t => {
+  const { get, requests } = await start(t)
+  const map = await (await get('/sitemap.xml')).text()
+  assert.equal(map.match(/\/about-luta<\/loc>/g)?.length, 2)
+  for (const locale of ['zh-tw', 'zh-cn']) {
+    const path = '/global/' + locale + '/about-luta'
+    assert.ok(map.includes('<loc>' + origin + path + '</loc>'))
+    for (const suffix of ['', '/']) {
+      const response = await get(path + suffix)
+      assert.equal(response.status, 200)
+      const html = await response.text()
+      assert.equal(html.match(/<h1\b/g)?.length, 1)
+      assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'))
+      assert.equal(html.match(/hreflang="/g)?.length, 3)
+      assert.doesNotMatch(html, /<meta[^>]*noindex|id="reading-schema"|Plus|同行[權权]益|[會会][員员]|[訂订][閱阅]/)
+      assert.match(html, /<time datetime="2026-12-30">[資资]料更新：2026年12月30日<\/time>/i)
+      assert.match(html, /智慧珠/)
+      assert.match(html, /部分中文[介界]面/)
+      const schema = JSON.parse(html.match(/id="about-schema">([^<]+)/)[1])
+      assert.equal(schema['@type'], 'WebPage')
+      assert.equal(schema.about['@type'], 'SoftwareApplication')
+      assert.equal(schema.dateModified, '2026-12-30')
+      assert.equal(schema.url, origin + path)
+      assert.ok(html.includes(schema.about.description))
+      for (const url of schema.about.downloadUrl) assert.ok(html.includes('href="' + url + '"'))
+    }
+  }
+  assert.ok(requests.every(path => path === '/api/v1/website/readings'))
+})

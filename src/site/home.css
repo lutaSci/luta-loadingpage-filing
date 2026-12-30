@@ -371,3 +371,50 @@ body:has(.luta-site[data-page='home']) [data-measurement-prompt] a:is(:hover, :f
   #count-copy h4 { display: block; margin: 0; color: #305f50; font-size: 16px; font-weight: 600; line-height: 1.5; }
   #count-copy p { margin-top: 6px; }
 }
+
+.feature-links {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 14px;
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: var(--pill);
+  border: 1px solid rgb(28 32 33 / 0.12);
+  background: #ffffff;
+  color: #34403b;
+  font-size: 15.5px;
+  font-weight: 480;
+  gap: 7px;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.2s var(--ease);
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link:first-child {
+  background: #eef7f2;
+  border-color: rgb(11 114 76 / 0.08);
+  color: var(--brand-ink);
+  font-weight: 520;
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link:is(:hover, :focus-visible) {
+  background: #f5faf7;
+  border-color: rgb(11 114 76 / 0.28);
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link:first-child:is(:hover, :focus-visible) {
+  background: #e2f2e9;
+  border-color: rgb(11 114 76 / 0.2);
+  color: #07593b;
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link svg {
+  transition: transform 0.2s var(--ease);
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link:is(:hover, :focus-visible) svg {
+  transform: translateX(3px);
+}
+.luta-site[data-page='home'] .feature-links .site-arrow-link:active {
+  transform: scale(0.98);
+}

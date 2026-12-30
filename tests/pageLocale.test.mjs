@@ -24,3 +24,8 @@ test('public navigation preserves unrelated params/hash; store, attribution and 
     assert.equal(localizedPageHref('/install?click_id=lclk_fixture&locale=zh-CN','zhTW'), '/install?click_id=lclk_fixture&locale=zh-TW')
     for(const href of ['https://go.lutaai.com/r/example?x=1','//go.lutaai.com/r/example','/r/example','/global/zh-cn']) assert.equal(localizedPageHref(href,'zhTW'),href)
 })
+
+test('about page language wins over the query', () => {
+    assert.equal(explicitPageLanguage('/global/zh-cn/about-luta', '?locale=zh-TW'), 'zh')
+    assert.equal(explicitPageLanguage('/global/zh-tw/about-luta/', '?locale=zh-CN'), 'zhTW')
+})

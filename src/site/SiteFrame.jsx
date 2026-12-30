@@ -1,3 +1,4 @@
+import { aboutPathFor } from './aboutLuta.js'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, BookOpen, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -180,13 +181,13 @@ function HeaderLanguage() {
 }
 
 function Header({ page }) {
-  const { home, tx, libraryPath } = useSite()
+  const hydrating = useHydrating()
+  const { home, tx, libraryPath, aboutPath } = useSite()
   const [compact, setCompact] = useState(false)
   const { open, setOpen, container, trigger } = useMenu()
   const items = [
-    [home + '#remember', tx('閱讀日常', '阅读日常')],
-    ...(page === 'home' ? [] : [[home + '#scenes', tx('使用情境', '使用场景')]]),
     [home + '#features', tx('App 功能', 'App 功能')],
+    [home + '#remember', tx('閱讀日常', '阅读日常')],
   ]
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 48)
@@ -219,9 +220,14 @@ function Header({ page }) {
         <nav className="site-nav" aria-label={tx('主導覽', '主导航')}>
           {links}
           <ReadingMenu page={page} />
+          <a href={aboutPath} aria-current={page === 'about' ? 'page' : undefined}>
+            了解汝塔
+          </a>
         </nav>
         <div className="site-header-end">
-          {page === 'home' && <HeaderLanguage />}
+          {page === 'about' && hydrating
+            ? <a href={aboutPathFor(tx('zh-cn', 'zh-tw'))}>{tx('简体', '繁體')}</a>
+            : (page === 'home' || page === 'about') && <HeaderLanguage />}
           <ActionLink>{tx('下載 App', '下载 App')}</ActionLink>
         </div>
       </div>
@@ -239,6 +245,14 @@ function Header({ page }) {
         >
           {tx('閱讀專區', '阅读专区')}
         </a>
+        <a
+          href={aboutPath}
+          aria-current={page === 'about' ? 'page' : undefined}
+          onClick={() => setOpen(false)}
+        >
+          了解汝塔
+        </a>
+        {page === 'about' && <LanguageLinks onSelect={() => setOpen(false)} />}
         <ReadingBookLinks mobile onNavigate={() => setOpen(false)} />
         <ActionLink>{tx('選擇 App 下載方式', '选择 App 下载方式')}</ActionLink>
       </nav>
@@ -382,7 +396,7 @@ function LanguageMenu() {
 
 function SiteFooter() {
   const { editions } = useReadings()
-  const { tx, languageKey, locale, libraryPath, page } = useSite()
+  const { tx, languageKey, locale, libraryPath, aboutPath, page } = useSite()
   const books = editions.filter(book => book.locale === locale)
   const titles = new Map([
     ['dedication-verses-guide', tx('讀經迴向文', '读经回向文')],
@@ -438,6 +452,7 @@ function SiteFooter() {
         )}
         <div>
           <h2>{tx('關於汝塔', '关于汝塔')}</h2>
+          <a href={aboutPath} aria-current={page === 'about' ? 'page' : undefined}>了解汝塔</a>
           <a href={localizedPageHref('/contact', languageKey)}>{tx('聯絡我們', '联系我们')}</a>
           <a href={localizedPageHref('/privacy', languageKey)}>{tx('隱私政策', '隐私政策')}</a>
           <a href={localizedPageHref('/terms', languageKey)}>{tx('使用條款', '使用条款')}</a>
@@ -591,6 +606,7 @@ export default function SiteFrame({ locale = 'zh-tw', page = 'home', quickDownlo
         page,
         locale,
         home: '/global/' + locale,
+        aboutPath: aboutPathFor(locale),
         libraryPath: readingPathFor(libraryPath, locale),
         heart,
         bookPath: heart && readingPathFor(heart.path, locale),

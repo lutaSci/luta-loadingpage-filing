@@ -23,7 +23,7 @@ export function explicitPageLanguage(pathname, search = '') {
     if (pathname === '/tw/privacy' || pathname === '/tw/terms') return 'zhTW'
     const routeLanguage = getMarketingLocaleByPath(pathname)?.languageKey
     if (routeLanguage) return routeLanguage
-    const reader = pathname.match(/^\/global\/(zh-cn|zh-tw)\/sutras(?:\/|$)/)
+    const reader = pathname.match(/^\/global\/(zh-cn|zh-tw)\/(?:sutras|about-luta)(?:\/|$)/)
     if (reader) return languageFromLocale(reader[1])
     if (!PUBLIC_PATHS.has(pathname)) return undefined
     return languageFromLocale(new URLSearchParams(search).get('locale'))

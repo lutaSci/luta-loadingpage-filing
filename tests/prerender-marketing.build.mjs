@@ -197,3 +197,19 @@ test('Luta audio, vernacular text and script variants follow the same seven CBET
     }
     assert.equal(end, media.audio.duration)
 })
+
+test('both static about documents include product facts, visible update dates and compliance boundaries', async () => {
+    for (const locale of ['zh-tw', 'zh-cn']) {
+        const path = '/global/' + locale + '/about-luta'
+        const html = await load('documents' + path + '.html')
+        assert.ok(html.includes('data-page="about"'))
+        assert.ok(html.includes('rel="canonical" href="' + MARKETING_ORIGIN + path + '"'))
+        assert.equal(html.match(/<h1\b/g)?.length, 1)
+        assert.match(html, /AI 回答[並并]非原典。/)
+        assert.match(html, /<time datetime="2026-12-30">[資资]料更新：2026年12月30日<\/time>/i)
+        assert.match(html, /非 App [實实]景[畫画]面/)
+        assert.match(html, /非上句[實实][際际]解[說说]/)
+        assert.doesNotMatch(html, /<meta[^>]*noindex|Plus|同行[權权]益|[會会][員员]|[訂订][閱阅]/)
+        assert.equal(JSON.parse(html.match(/id="about-schema">([^<]+)/)[1]).dateModified, '2026-12-30')
+    }
+})

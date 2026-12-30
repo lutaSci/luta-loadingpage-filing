@@ -1,3 +1,4 @@
+import { isAboutPath } from '../site/aboutLuta.js'
 import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { explicitPageLanguage } from '../lib/pageLocale.js';
 import { resolvePreferredLanguage, saveLanguagePreference } from '../lib/languagePreference.js';
@@ -603,6 +604,7 @@ export const LanguageProvider = ({ children, initialLanguage }) => {
         const isInstallGate = window.location.pathname === '/install';
         // Website sets the reading edition's metadata independently of the browser language.
         if (readingPages[window.location.pathname.replace(/\/+$/, '')]) return;
+        if (isAboutPath(window.location.pathname)) return;
         const isMarketingLanding = isMarketingPath(window.location.pathname);
         const isStandaloneDocument = isStandaloneDocumentPath(window.location.pathname);
         if (!isMarketingLanding) {
