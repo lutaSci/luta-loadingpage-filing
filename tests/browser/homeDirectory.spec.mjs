@@ -50,6 +50,18 @@ for (const locale of ['zh-tw', 'zh-cn']) {
     await titles.first().hover()
     await expect(titles.first()).toHaveCSS('text-decoration-line', 'none')
     await expect(page.locator('.footer-picks a:not(.footer-more)')).toHaveCount(5)
+    for (const section of ['.feature-links', '.site-footer']) {
+      const about = page.locator(section).getByRole('link', { name: '了解汝塔', exact: true })
+      await expect(about).toHaveAttribute('href', `/global/${locale}/about-luta`)
+    }
+    await expect(page.locator('.site-nav > a, .site-nav > .site-reading-menu > a')).toHaveText([
+      'App 功能',
+      locale === 'zh-tw' ? '閱讀日常' : '阅读日常',
+      locale === 'zh-tw' ? '閱讀專區' : '阅读专区',
+      '了解汝塔',
+    ])
+    await expect(page.locator('.site-nav > a[href$="/about-luta"]')).toHaveAttribute('href', `/global/${locale}/about-luta`)
+    await expect(page.locator('.site-mobile-menu > a[href$="/about-luta"]')).toHaveAttribute('href', `/global/${locale}/about-luta`)
     for (const selector of ['.rowhead a', '.footer-picks .footer-more', '#try-reading .secondary']) {
       await expect(page.locator(selector)).toHaveAttribute('href', `/global/${locale}/sutras`)
     }

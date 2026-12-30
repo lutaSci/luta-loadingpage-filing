@@ -1,3 +1,4 @@
+import { aboutAlternates, aboutCopy, aboutSchemaFor, isAboutPath } from './aboutLuta.js'
 import { use, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { getMarketingContent } from '../content/marketingLanding.js'
@@ -11,6 +12,7 @@ import { bookSchema, readingAlternates } from './editionShared.js'
 import SiteFrame from './SiteFrame.jsx'
 import { useHydrating, useReadings } from './SiteContext.js'
 import { useWebsiteDownloadRegion } from './useWebsiteDownloadRegion.js'
+import AboutLuta from './AboutLuta.jsx'
 import Home from './Home.jsx'
 import Library from './Library.jsx'
 import Reader from './Reader.jsx'
@@ -22,7 +24,7 @@ import { embeddedBookCards } from './reflectionArchive.js'
 const shortcutContext = { download_path: 'direct' }
 const bookNotes = { T0251: HeartSutraNotes }
 
-export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards }) {
+export function WebsiteView({ locale, page = 'home', recovery = false, quickDownload, downloadRegion, initialCards, smartDownload }) {
   const { loadedEdition, loadEdition } = useReadings()
   const { pathname } = useLocation()
   const path = pathname.replace(/\/+$/, '')
@@ -45,6 +47,8 @@ export function WebsiteView({ locale, page = 'home', recovery = false, quickDown
       ) : page === 'reader' && edition ? (
         <Reader key={edition.pageId || edition.id} edition={edition} Notes={Notes}
           initialCards={initialCards ?? embeddedBookCards(edition.catalogUUID, getMarketingContent(locale).locale)} />
+      ) : page === 'about' ? (
+        <AboutLuta smartDownload={smartDownload} />
       ) : page === 'library' ? (
         <Library />
       ) : (
@@ -81,7 +85,8 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
     return shortcutStores.activatePrimary()
   }
   useEffect(() => {
-    const book = readingPages[pathname.replace(/\/+$/, '')]
+    const about = isAboutPath(pathname)
+    const book = about ? aboutCopy[content.localeKey] : readingPages[pathname.replace(/\/+$/, '')]
     changeLanguage(content.languageKey, { persist: false })
     if (!book) {
       applyMarketingMetadata(content, { pathname })
@@ -105,7 +110,15 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
     }
     document.querySelector('meta[property="og:locale:alternate"]')
       ?.setAttribute('content', content.localeKey === 'zh-cn' ? 'zh_TW' : 'zh_CN')
-    updateMarketingAlternates(document, readingAlternates(pathname.replace(/\/+$/, '')))
+    updateMarketingAlternates(document, about ? aboutAlternates : readingAlternates(pathname.replace(/\/+$/, '')))
+    if (about) {
+      const schema = document.getElementById('about-schema') || document.createElement('script')
+      schema.id = 'about-schema'
+      schema.type = 'application/ld+json'
+      schema.textContent = JSON.stringify(aboutSchemaFor(content.localeKey))
+      if (!schema.isConnected) document.head.appendChild(schema)
+      return () => schema.remove()
+    }
   }, [changeLanguage, content, pathname, readingPages, search])
   return (
     <WebsiteView
@@ -113,6 +126,7 @@ export default function Website({ locale = 'zh-tw', page = 'home' }) {
       page={page}
       quickDownload={quickDownload}
       downloadRegion={downloadRegion}
+      smartDownload={!hydrating && journey.usesHomepageSurface}
       recovery={!hydrating && page === 'home'}
     />
   )

@@ -646,7 +646,7 @@ function CountInstructions({ open }) {
 
 function Capabilities() {
   const [countOpen, setCountOpen] = useState(false)
-  const { tx, bookPath, libraryPath } = useSite()
+  const { tx, bookPath, libraryPath, aboutPath } = useSite()
   const { pathname } = useLocation()
   const question = tx('汝塔能幫我做什麼？', '汝塔能帮我做什么？')
   const features = [
@@ -738,7 +738,10 @@ function Capabilities() {
           <CountInstructions open={countOpen} />
         </div>
       )}
-      <ArrowLink href={libraryPath}>{tx('前往閱讀專區', '前往阅读专区')}</ArrowLink>
+      <div className="feature-links">
+        <ArrowLink href={libraryPath}>{tx('前往閱讀專區', '前往阅读专区')}</ArrowLink>
+        <ArrowLink href={aboutPath}>了解汝塔</ArrowLink>
+      </div>
       <script type="application/ld+json">
         {JSON.stringify({
           '@context': 'https://schema.org',

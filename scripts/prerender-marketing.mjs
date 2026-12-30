@@ -1,3 +1,4 @@
+import { ABOUT_PATHS, aboutCopy, aboutSchemaFor } from '../src/site/aboutLuta.js'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { renderMarketing, renderDocument, bookSchema, editions, getCatalogEntries, loadEdition, readingPages, readingAlternates, fetchEditionCards } from '../dist-ssr/render-marketing.js'
@@ -68,6 +69,18 @@ for (const [pathname, documentSeo] of Object.entries(STANDALONE_DOCUMENT_SEO)) {
         .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, documentSeo))
         .replace(rootMarker, () => `<div id="root">${renderDocument(pathname)}</div>`)
     const destination = path.join(distDirectory, 'documents', `${pathname}.html`)
+    await mkdir(path.dirname(destination), { recursive: true })
+    await writeFile(destination, html)
+}
+
+for (const [locale, pathname] of Object.entries(ABOUT_PATHS)) {
+    const content = MARKETING_CONTENT[locale]
+    const schema = JSON.stringify(aboutSchemaFor(locale)).replaceAll('<', '\\u003c')
+    const html = builtIndex.replace(/<html lang="[^"]+">/, `<html lang="${content.locale}">`)
+        .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, pathname, aboutCopy[locale]))
+        .replace('</head>', () => `${styleLinks}<script type="application/ld+json" id="about-schema">${schema}</script></head>`)
+        .replace(rootMarker, () => '<div id="root">' + renderMarketing(content, pathname, 'about') + '</div>')
+    const destination = path.join(distDirectory, 'documents', pathname + '.html')
     await mkdir(path.dirname(destination), { recursive: true })
     await writeFile(destination, html)
 }

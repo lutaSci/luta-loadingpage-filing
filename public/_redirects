@@ -3,6 +3,8 @@
 /global/ko / 302
 /global/zh-cn /global/zh-cn.html 200
 /global/zh-tw /global/zh-tw.html 200
+/global/zh-tw/about-luta /documents/global/zh-tw/about-luta.html 200
+/global/zh-cn/about-luta /documents/global/zh-cn/about-luta.html 200
 /global/zh-tw/sutras /documents/global/zh-tw/sutras.html 200
 /global/zh-tw/sutras/:book /documents/global/zh-tw/sutras/:book.html 200
 /install /app-shell.html 200

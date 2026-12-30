@@ -1,3 +1,4 @@
+import { aboutCopy, aboutSchemaFor } from '../../src/site/aboutLuta.js'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -32,6 +33,8 @@ function route(url, headers) {
   if (types[url.pathname]) return { path: url.pathname, type: types[url.pathname] }
   const book = url.pathname.match(/^\/reading-data\/books\/([a-z0-9-]+)\.json$/)
   if (book) return { path: url.pathname, type: 'application/json', slug: book[1] }
+  const about = url.pathname.match(/^\/global\/(zh-tw|zh-cn)\/about-luta\/?$/)
+  if (about) return { path: url.pathname.replace(/\/$/, ''), locale: about[1], page: 'about', type: 'text/html' }
   const page = url.pathname.match(/^\/global\/(zh-tw|zh-cn)(?:\/sutras(?:\/([a-z0-9-]+))?)?\/?$/)
   if (page) return { path: url.pathname.replace(/\/$/, ''), locale: page[1], slug: page[2], type: 'text/html' }
 }
@@ -48,13 +51,16 @@ function render(template, baseMap, target, data, snapshot) {
   if (type === 'application/json') return JSON.stringify(book)
 
   const content = MARKETING_CONTENT[locale]
-  const page = slug ? 'reader' : readingPages[path] ? 'library' : 'home'
+  const page = slug ? 'reader' : readingPages[path] ? 'library' : target.page || 'home'
   const markup = renderView(content, path, page, null, snapshot)
   // renderToString can swallow an exception inside a Suspense boundary.
   if (markup.includes('<!--$!-->') || !markup.includes('data-page="' + page + '"') ||
       (slug && !markup.includes('id="text"'))) throw Error('Incomplete page')
   let meta = '<meta name="website-revision" content="' + revision + '" />' +
     '<link rel="describedby" href="/llms.txt" />'
+  if (page === 'about') {
+    meta += '<script type="application/ld+json" id="about-schema">' + scriptJson(aboutSchemaFor(locale)) + '</script>'
+  }
   if (slug) {
     meta += '<meta name="reading-revision" content="' + contentRevision + '" />' +
       '<script type="application/ld+json" id="reading-schema">' +
@@ -62,7 +68,7 @@ function render(template, baseMap, target, data, snapshot) {
   }
   const state = scriptJson({ path, revision, catalog, ...(slug && { contentRevision, book }) })
   return template.replace(/<html lang="[^"]+">/, '<html lang="' + content.locale + '">')
-    .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, path, readingPages[path], readingPages, readingAlternates))
+    .replace(SEO_BLOCK_PATTERN, () => renderSeoBlock(content, path, page === 'about' ? aboutCopy[locale] : readingPages[path], readingPages, readingAlternates))
     .replace('</head>', () => meta + '\n</head>')
     .replace('<div id="root"></div>', () => '<div id="root">' + markup + '</div>' +
       '<script type="application/json" id="website-snapshot">' + state + '</script>')

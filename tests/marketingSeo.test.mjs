@@ -252,3 +252,16 @@ test('terms markdown isolates bare URLs so remark-gfm cannot swallow following C
     assert.equal(hrefs.some(href => href.includes('以下简称')), false)
     assert.equal(hrefs.some(href => href.includes('该隐私政策')), false)
 })
+
+test('about metadata links both editions and defaults to traditional Chinese', async () => {
+    const { renderSeoBlock } = await import('../scripts/marketing-seo.mjs')
+    const { ABOUT_PATHS, aboutCopy } = await import('../src/site/aboutLuta.js')
+    for (const [locale, path] of Object.entries(ABOUT_PATHS)) {
+        const html = renderSeoBlock(MARKETING_CONTENT[locale], path, aboutCopy[locale])
+        for (const lang of ['zh-TW', 'zh-CN', 'x-default']) {
+            const target = lang === 'zh-CN' ? 'zh-cn' : 'zh-tw'
+            assert.ok(html.includes(`hreflang="${lang}" href="https://lutaai.com/global/${target}/about-luta"`))
+        }
+        assert.ok(html.includes(`property="og:locale:alternate" content="${locale === 'zh-cn' ? 'zh_TW' : 'zh_CN'}"`))
+    }
+})
